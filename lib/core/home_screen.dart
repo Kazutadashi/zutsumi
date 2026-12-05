@@ -172,7 +172,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // under it is clearly cut off by the bar, not blended into it.
           bottomNavigationBar: DecoratedBox(
             decoration: BoxDecoration(
-              color: colors.surfaceContainer,
+              color: Theme.of(context).navigationBarTheme.backgroundColor,
               border: Border(
                 top: BorderSide(color: colors.outline.withValues(alpha: 0.5)),
               ),

@@ -175,6 +175,12 @@ ThemeData buildTheme(
   // The accent is kept for what is chosen or acted on. A selected
   // choice gets this faint wash of it; nothing else is tinted.
   final selected = Color.alphaBlend(main.withValues(alpha: 0.12), card);
+  // The bottom bar: a surface of its own, unlike the cards, so a card
+  // going under it is plainly cut off: a deeper wash of the accent in
+  // light mode, darker than the page in dark mode.
+  final bar = isDark
+      ? darkSurfaces[1]
+      : Color.alphaBlend(main.withValues(alpha: 0.13), Colors.white);
   final colorScheme = generated.copyWith(
     // Main text a soft white in dark mode: pure white glares on the
     // navy; gray text stays gray.
@@ -263,10 +269,14 @@ ThemeData buildTheme(
     // The open tab: the selected wash behind its icon, as for any other
     // choice.
     navigationBarTheme: NavigationBarThemeData(
-      indicatorColor: selected,
+      // A stronger wash than elsewhere, to show on the bar's own tint.
+      indicatorColor: Color.alphaBlend(
+        main.withValues(alpha: isDark ? 0.28 : 0.2),
+        bar,
+      ),
       // Its own surface, set apart from the tinted page and the white
       // cards (see the border in `home_screen.dart`).
-      backgroundColor: colorScheme.surfaceContainer,
+      backgroundColor: bar,
       elevation: 0,
     ),
     navigationRailTheme: NavigationRailThemeData(indicatorColor: selected),

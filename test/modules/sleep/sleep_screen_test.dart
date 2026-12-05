@@ -63,7 +63,7 @@ void main() {
     expect(find.text(formatShortDate(day)), findsOneWidget);
     expect(find.text('07:00'), findsOneWidget);
     expect(find.text('Not set'), findsOneWidget);
-    expect(find.text('Clear this day'), findsNothing);
+    expect(find.byTooltip('Clear this day'), findsNothing);
   });
 
   testWidgets('a picked wake-up is saved at once, and alone', (tester) async {
@@ -86,7 +86,7 @@ void main() {
     final log = SleepLog.fromEvents(appState.eventLog!.events);
     expect(log.wakeUpOn(date)!.clock, const ClockTime(7, 0));
     expect(log.bedtimeOf(date), isNull);
-    expect(find.text('Clear this day'), findsOneWidget);
+    expect(find.byTooltip('Clear this day'), findsOneWidget);
   });
 
   testWidgets('one tap saves waking up now; going to bed in the evening', (
@@ -148,7 +148,7 @@ void main() {
     expect(find.text(formatShortDate(addDays(day, 1))), findsOneWidget);
 
     await tester.runAsync(() async {
-      await tester.tap(find.text('Clear this day'));
+      await tester.tap(find.byTooltip('Clear this day'));
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();

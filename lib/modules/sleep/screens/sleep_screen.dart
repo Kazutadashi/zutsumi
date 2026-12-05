@@ -103,6 +103,18 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                     CardHeader(
                       icon: Icons.schedule,
                       title: showsToday ? 'Today' : 'This day',
+                      // Clearing, quiet in the header: it is rare, and
+                      // can be undone right after.
+                      action: wakeUp == null && bedtime == null
+                          ? null
+                          : IconButton(
+                              tooltip: 'Clear this day',
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () => _clearDay([?wakeUp, ?bedtime]),
+                            ),
                     ),
                     const SizedBox(height: 8),
                     _DayEntry(
@@ -179,6 +191,29 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
     ];
   }
 
+  /// Deletes the day's saved times ([saved]), with Undo.
+  Future<void> _clearDay(List<SleepMoment> saved) async {
+    final actions = SleepActions(widget.appState);
+    final messenger = ScaffoldMessenger.of(context);
+    final cleared = await saveOrShowError(context, () async {
+      for (final moment in saved) {
+        await actions.deleteMoment(moment);
+      }
+    });
+    if (!cleared) {
+      return;
+    }
+    showUndoMessage(
+      messenger,
+      message: 'Cleared this day\'s times.',
+      onUndo: () async {
+        for (final moment in saved) {
+          await actions.restoreMoment(moment);
+        }
+      },
+    );
+  }
+
   void _editNap(Nap nap) {
     _open(NapFormScreen.editNap(appState: widget.appState, nap: nap));
   }
@@ -228,9 +263,6 @@ class _DayEntryState extends State<_DayEntry> {
   DateTime get _bedSuggestion {
     return bedtimeMoment(widget.day, widget.bedGuess, _wokeClock);
   }
-
-  bool get _hasSomethingSaved =>
-      widget.wakeUp != null || widget.bedtime != null;
 
   /// The wake-up clock time, for working out the bedtime's date.
   ClockTime? get _wokeClock {
@@ -332,31 +364,6 @@ class _DayEntryState extends State<_DayEntry> {
     }
   }
 
-  Future<void> _clear() async {
-    final actions = SleepActions(widget.appState);
-    final messenger = ScaffoldMessenger.of(context);
-    final wakeUp = widget.wakeUp;
-    final bedtime = widget.bedtime;
-    final saved = [if (wakeUp != null) wakeUp, if (bedtime != null) bedtime];
-    final cleared = await saveOrShowError(context, () async {
-      for (final moment in saved) {
-        await actions.deleteMoment(moment);
-      }
-    });
-    if (!cleared) {
-      return;
-    }
-    showUndoMessage(
-      messenger,
-      message: 'Cleared this day\'s times.',
-      onUndo: () async {
-        for (final moment in saved) {
-          await actions.restoreMoment(moment);
-        }
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -411,19 +418,6 @@ class _DayEntryState extends State<_DayEntry> {
             ),
           ),
         ],
-        if (_hasSomethingSaved)
-          Align(
-            alignment: Alignment.centerRight,
-            // Quiet, not red: clearing can be undone right after.
-            child: TextButton.icon(
-              onPressed: _clear,
-              style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              icon: const Icon(Icons.delete_outline, size: 18),
-              label: const Text('Clear this day'),
-            ),
-          ),
       ],
     );
   }

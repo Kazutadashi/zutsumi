@@ -20,7 +20,13 @@ class TimeField extends StatelessWidget {
     required this.time,
     required this.onChanged,
     this.suggestion,
+    this.onCleared,
   });
+
+  /// Called when the small clear button inside the field is pressed; the
+  /// button shows only while a time is set, in place of the clock. Null
+  /// for a time that cannot be left empty.
+  final VoidCallback? onCleared;
 
   /// What the time is, for example `Start`.
   final String label;
@@ -51,13 +57,24 @@ class TimeField extends StatelessWidget {
   Widget build(BuildContext context) {
     final time = this.time;
     final textTheme = Theme.of(context).textTheme;
+    final onCleared = this.onCleared;
     return InkWell(
       onTap: () => _pick(context),
       borderRadius: BorderRadius.circular(4),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          suffixIcon: const Icon(Icons.schedule),
+          // Inside the field, small and gray: part of it, not a second
+          // control beside it.
+          suffixIcon: time != null && onCleared != null
+              ? IconButton(
+                  tooltip: 'Clear $label',
+                  iconSize: 18,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  icon: const Icon(Icons.close),
+                  onPressed: onCleared,
+                )
+              : const Icon(Icons.schedule),
         ),
         child: Text(
           time == null ? 'Not set' : time.shown,

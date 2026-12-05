@@ -14,8 +14,8 @@ import '../../../core/widgets/time_fields.dart';
 import '../sleep_actions.dart';
 import '../sleep_log.dart';
 
-/// "In bed by" and "Up by", side by side, each with a button to clear
-/// it. A change saves at once, from today on.
+/// "In bed by" and "Up by", side by side, each clearable from inside
+/// the field. A change saves at once, from today on.
 class SleepGoalFields extends StatelessWidget {
   /// Creates the fields.
   const SleepGoalFields({super.key, required this.appState});
@@ -60,7 +60,8 @@ class SleepGoalFields extends StatelessWidget {
   }
 }
 
-/// A [TimeField] with a small button to clear it, shown while it is set.
+/// A [TimeField] that can be cleared, with the small clear button inside
+/// it, shown while it is set.
 class _ClearableTime extends StatelessWidget {
   const _ClearableTime({
     required this.label,
@@ -78,23 +79,12 @@ class _ClearableTime extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: TimeField(
-            label: label,
-            time: time,
-            suggestion: suggestion,
-            onChanged: onChanged,
-          ),
-        ),
-        if (time != null)
-          IconButton(
-            tooltip: 'Clear $label',
-            icon: const Icon(Icons.close),
-            onPressed: () => onChanged(null),
-          ),
-      ],
+    return TimeField(
+      label: label,
+      time: time,
+      suggestion: suggestion,
+      onChanged: onChanged,
+      onCleared: () => onChanged(null),
     );
   }
 }
