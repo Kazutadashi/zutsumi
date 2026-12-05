@@ -216,7 +216,7 @@ class _QuickEntryFormScreenState extends State<QuickEntryFormScreen> {
           children: [
             SectionCard(
               children: [
-                const CardHeader(title: 'Food'),
+                const CardHeader(icon: Icons.edit_note, title: 'Food'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _nameField,
@@ -240,7 +240,10 @@ class _QuickEntryFormScreenState extends State<QuickEntryFormScreen> {
             ),
             SectionCard(
               children: [
-                const CardHeader(title: 'Nutrition'),
+                const CardHeader(
+                  icon: Icons.pie_chart_outline,
+                  title: 'Nutrition',
+                ),
                 const SizedBox(height: 8),
                 NutritionFields(
                   fields: _nutrientFields,

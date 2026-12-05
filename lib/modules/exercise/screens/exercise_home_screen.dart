@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/theme.dart';
 import '../../../core/links.dart';
 import '../../../core/dates.dart';
 import '../../../core/widgets/follows_today.dart';
@@ -63,10 +64,11 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
         day: shownDay,
         onDayChanged: showDay,
         actions: [
-          TextButton(
+          ActionButton(
+            icon: Icons.format_list_bulleted,
+            label: 'Exercises',
             onPressed: () =>
                 _open(ExerciseListScreen(appState: widget.appState)),
-            child: const Text('Exercises'),
           ),
         ],
       ),
@@ -85,10 +87,11 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             final others = log.activeExercises
                 .where((exercise) => !isPlanned(exercise))
                 .toList();
-            final newExercise = TextButton(
+            final newExercise = ActionButton(
+              icon: Icons.add,
+              label: 'New',
               onPressed: () =>
                   _open(ExerciseFormScreen(appState: widget.appState)),
-              child: const Text('New exercise'),
             );
             return ListView(
               // Pull to refresh works even when the content is short.
@@ -110,7 +113,11 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                 // planned says so, and shows no other day's exercises.
                 SectionCard(
                   children: [
-                    CardHeader(title: 'Planned', action: newExercise),
+                    CardHeader(
+                      icon: Icons.event_available,
+                      title: 'Planned',
+                      action: newExercise,
+                    ),
                     if (planned.isEmpty)
                       NoteText(
                         log.activeExercises.isEmpty
@@ -134,6 +141,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                   SectionCard(
                     children: [
                       CardHeader(
+                        icon: Icons.format_list_bulleted,
                         title: 'Other exercises',
                         action: TextButton.icon(
                           onPressed: () =>
@@ -185,108 +193,111 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final goal = log.goalOn(exercise.id, date);
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
-    final details = textTheme.bodyMedium?.copyWith(color: muted);
+    final colors = Theme.of(context).colorScheme;
     final linkCount = findLinks(exercise.description ?? '').length;
-    return Column(
+    // Each exercise is a block of its own, on a faint tint of the page,
+    // so the card reads as a list of exercises, not a run of fields.
+    return Container(
       // A key per exercise and day, so typed numbers stay with the right
       // exercise and a new day starts clean.
       key: ValueKey('${exercise.id}/$date'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // A hairline between exercises, so each reads as one row.
-        if (!isFirst) const Divider(height: Spacing.medium),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 2),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // The name and its goal open the exercise itself, as the
-              // chevron says: one press, one level.
-              InkWell(
-                borderRadius: BorderRadius.circular(8),
-                onTap: () => _open(
-                  ExerciseFormScreen(
-                    appState: widget.appState,
-                    exercise: exercise,
+      margin: const EdgeInsets.only(top: Spacing.small),
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.medium,
+        Spacing.tight,
+        Spacing.tight,
+        Spacing.medium,
+      ),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(controlRadius),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // The name and its goal open the exercise itself, as the
+          // chevron says: one press, one level.
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _open(
+              ExerciseFormScreen(appState: widget.appState, exercise: exercise),
+            ),
+            child: Row(
+              children: [
+                // The name, two lines if it is long (never cut
+                // short); under it, only when its notes have links,
+                // how many, small and gray. The goal (or the unit)
+                // is at the right.
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          exercise.name,
+                          style: textTheme.titleMedium,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (linkCount > 0)
+                          Row(
+                            children: [
+                              Icon(Icons.link, size: 16, color: muted),
+                              const SizedBox(width: Spacing.tight),
+                              Text(
+                                linkCount == 1 ? '1 link' : '$linkCount links',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-                child: Row(
-                  children: [
-                    // The name, two lines if it is long (never cut
-                    // short); under it, only when its notes have links,
-                    // how many, small and gray. The goal (or the unit)
-                    // is at the right.
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              exercise.name,
-                              style: textTheme.titleMedium,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (linkCount > 0)
-                              Row(
-                                children: [
-                                  Icon(Icons.link, size: 16, color: muted),
-                                  const SizedBox(width: Spacing.tight),
-                                  Text(
-                                    linkCount == 1
-                                        ? '1 link'
-                                        : '$linkCount links',
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                          ],
+                const SizedBox(width: Spacing.small),
+                // The goal as a badge with a target: a deliberate part
+                // of the row. At most about half the row, so with very
+                // large text it gives way rather than run off.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                  ),
+                  child: sameUnit
+                      ? ValueBadge(
+                          icon: Icons.track_changes,
+                          text: goal.describe(),
+                        )
+                      : ValueBadge(
+                          text: exercise.measuredIn == MeasuredIn.reps
+                              ? 'reps'
+                              : 'seconds',
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: Spacing.small),
-                    // At most about half the row, so with very large text
-                    // the goal gives way rather than run off the card.
-                    ConstrainedBox(
-                      constraints: BoxConstraints(
-                        maxWidth: MediaQuery.sizeOf(context).width * 0.4,
-                      ),
-                      child: Text(
-                        sameUnit
-                            ? goal.describe()
-                            : (exercise.measuredIn == MeasuredIn.reps
-                                  ? 'reps'
-                                  : 'seconds'),
-                        style: details,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    Tooltip(
-                      message: 'Edit ${exercise.name}',
-                      child: SizedBox(
-                        width: 32,
-                        height: 48,
-                        child: Icon(Icons.chevron_right, color: muted),
-                      ),
-                    ),
-                  ],
                 ),
-              ),
-              SetFields(
-                appState: widget.appState,
-                exercise: exercise,
-                date: date,
-                sets: log.setsOn(date, exercise.id),
-                slots: isPlanned && sameUnit ? goal.sets : 1,
-                hint: sameUnit ? goal.value : null,
-              ),
-            ],
+                Tooltip(
+                  message: 'Edit ${exercise.name}',
+                  child: SizedBox(
+                    width: 32,
+                    height: 48,
+                    child: Icon(Icons.chevron_right, color: muted),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+          SetFields(
+            appState: widget.appState,
+            exercise: exercise,
+            date: date,
+            sets: log.setsOn(date, exercise.id),
+            slots: isPlanned && sameUnit ? goal.sets : 1,
+            hint: sameUnit ? goal.value : null,
+          ),
+        ],
+      ),
     );
   }
 }

@@ -98,16 +98,29 @@ class _WeightCardState extends State<WeightCard> {
           : null,
       onSave: _save,
     );
-    // On the Food tab: the field alone, on the page.
+    // On the Food tab: one row of its own, easy to spot.
     if (widget.isCompact) {
-      return Padding(
-        padding: const EdgeInsets.only(top: Spacing.medium),
-        child: field,
+      return MetricCard(
+        icon: Icons.monitor_weight_outlined,
+        title: 'Weight',
+        subtitle: _savedText.isEmpty && earlier != null
+            ? 'Last ${formatWeight(earlier.weightKg)}, '
+                  '${describeDayOf(earlier.date)}'
+            : (isToday ? 'Today' : describeDayOf(widget.date)),
+        field: SaveOnLeaveField(
+          key: ValueKey(widget.date),
+          label: 'Weight',
+          savedText: _savedText,
+          suffixText: weightUnit,
+          allowsDecimals: true,
+          isCompact: true,
+          onSave: _save,
+        ),
       );
     }
     return SectionCard(
       children: [
-        const CardHeader(title: 'Weight'),
+        const CardHeader(icon: Icons.monitor_weight_outlined, title: 'Weight'),
         const SizedBox(height: Spacing.small),
         field,
         for (final weight in recent)

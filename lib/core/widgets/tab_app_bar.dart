@@ -8,10 +8,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
 import 'day_bar.dart';
+import '../theme.dart';
 import 'section_card.dart';
 
 /// How tall the row with the date and the day bar is.
-const double _dayRowHeight = 48;
+const double _dayRowHeight = 58;
 
 /// From this width on (in logical pixels), the date and the day bar sit
 /// on the title's row.
@@ -62,8 +63,11 @@ PreferredSizeWidget tabAppBar(
   );
 }
 
-/// The date on the left and the day bar on the right: under a tab's
-/// title, and under Home's landscape, so both look the same.
+/// The day being shown, as one contained bar under a tab's title (and
+/// on Home's tabs' pattern): a calendar icon and the date on the left,
+/// which open the calendar when pressed, with a "Today" tag on today;
+/// the arrows to step a day back or forward, and to jump to today, on
+/// the right. One shape, so the day is found at a glance.
 class DayRow extends StatelessWidget {
   /// Creates the row for [day], reporting a newly chosen day to
   /// [onChanged].
@@ -75,22 +79,112 @@ class DayRow extends StatelessWidget {
   /// Called with a newly chosen day.
   final ValueChanged<DateTime> onChanged;
 
+  Future<void> _pickDay(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: day,
+      firstDate: DateTime(2000),
+      // Only days that have been: there is no data ahead.
+      lastDate: today(),
+    );
+    if (picked != null) {
+      onChanged(picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final isToday = day == today();
     return Padding(
-      padding: const EdgeInsets.only(left: 16),
-      child: Row(
-        children: [
-          // One line: a long date shrinks a little rather than wrap.
-          Expanded(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: _DateText(day: day),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(controlRadius),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                button: true,
+                label: 'Pick a day, ${describeToday(day)} shown',
+                excludeSemantics: true,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(controlRadius),
+                  onTap: () => _pickDay(context),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.calendar_today_outlined,
+                          size: 18,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        // One line: a long date shrinks a little rather
+                        // than wrap.
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: _DateText(day: day),
+                          ),
+                        ),
+                        const SizedBox(width: Spacing.small),
+                        // Today says so; another day stands out in the
+                        // accent, as logging to the wrong day is easy to
+                        // miss otherwise.
+                        if (isToday)
+                          const Flexible(child: ValueBadge(text: 'Today'))
+                        else
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primary,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                describeDay(day),
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: colors.onPrimary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-          DayBar(day: day, onChanged: onChanged),
-        ],
+            IconButton(
+              tooltip: 'Previous day',
+              icon: const Icon(Icons.chevron_left),
+              onPressed: () => onChanged(addDays(day, -1)),
+            ),
+            // Grayed out on today: there is nothing ahead to show.
+            IconButton(
+              tooltip: 'Next day',
+              icon: const Icon(Icons.chevron_right),
+              onPressed: isToday ? null : () => onChanged(addDays(day, 1)),
+            ),
+            IconButton(
+              tooltip: 'Go to today',
+              icon: const Icon(Icons.keyboard_double_arrow_right),
+              onPressed: isToday ? null : () => onChanged(today()),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -112,9 +206,7 @@ class _DateText extends StatelessWidget {
           ? formatShortDate(day)
           : describeToday(day),
       maxLines: 1,
-      style: theme.textTheme.titleSmall?.copyWith(
-        color: theme.colorScheme.onSurfaceVariant,
-      ),
+      style: theme.textTheme.titleSmall,
     );
   }
 }

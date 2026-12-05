@@ -79,10 +79,11 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
         // A new habit is rare, so a text action at the top right, where
         // every tab keeps its labeled action; the order in a menu.
         actions: [
-          TextButton(
+          ActionButton(
+            icon: Icons.add,
+            label: 'New habit',
             onPressed: () =>
                 _open(context, HabitFormScreen(appState: appState)),
-            child: const Text('New habit'),
           ),
           _OrderButton(appState: appState),
         ],

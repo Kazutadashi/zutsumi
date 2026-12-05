@@ -98,7 +98,10 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                 ),
                 SectionCard(
                   children: [
-                    CardHeader(title: showsToday ? 'Today' : 'This day'),
+                    CardHeader(
+                      icon: Icons.schedule,
+                      title: showsToday ? 'Today' : 'This day',
+                    ),
                     const SizedBox(height: 8),
                     _DayEntry(
                       // A new key whenever the day or its saved times
@@ -124,6 +127,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                 SectionCard(
                   children: [
                     CardHeader(
+                      icon: Icons.airline_seat_flat_outlined,
                       title: 'Naps',
                       action: HeaderAddButton(
                         onPressed: () => _open(
@@ -447,7 +451,10 @@ class _LastNightCard extends StatelessWidget {
     final average = this.average;
     return SectionCard(
       children: [
-        CardHeader(title: isToday ? 'Last night' : 'The night before'),
+        CardHeader(
+          icon: Icons.nights_stay_outlined,
+          title: isToday ? 'Last night' : 'The night before',
+        ),
         if (slept == null)
           const NoteText('Not logged yet.')
         else ...[

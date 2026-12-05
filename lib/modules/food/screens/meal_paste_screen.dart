@@ -210,7 +210,7 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
             _FoundCard(appState: widget.appState, meal: meal),
             SectionCard(
               children: [
-                const CardHeader(title: 'When'),
+                const CardHeader(icon: Icons.event, title: 'When'),
                 DayAndTimeFields(
                   day: _day,
                   time: _time,
@@ -269,7 +269,10 @@ class _FoundCard extends StatelessWidget {
     }
     return SectionCard(
       children: [
-        CardHeader(title: meal.items.isEmpty ? 'Nothing to log' : 'Foods'),
+        CardHeader(
+          icon: Icons.restaurant,
+          title: meal.items.isEmpty ? 'Nothing to log' : 'Foods',
+        ),
         for (final item in meal.items)
           ListTile(
             contentPadding: EdgeInsets.zero,

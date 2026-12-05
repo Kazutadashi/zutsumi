@@ -7,6 +7,7 @@ library;
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/theme.dart';
 import '../../../core/widgets/section_card.dart';
 
 /// One symbol in a formula: how it is written (LaTeX), what it means,
@@ -327,7 +328,7 @@ class _FormulaPanel extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(cardRadius),
       ),
       // Too wide for the screen: shrunk to fit, so it is read whole.
       child: FittedBox(
@@ -445,7 +446,7 @@ class _WhyBox extends StatelessWidget {
     // Rounded corners come from the clip: a border on one side only
     // cannot have rounded corners of its own.
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(cardRadius),
       child: Container(
         padding: const EdgeInsets.all(Spacing.medium),
         decoration: BoxDecoration(

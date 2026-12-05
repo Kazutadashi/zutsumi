@@ -48,7 +48,7 @@ class AboutScreen extends StatelessWidget {
           const SizedBox(height: 16),
           SectionCard(
             children: [
-              const CardHeader(title: 'The name'),
+              const CardHeader(icon: Icons.translate, title: 'The name'),
               const SizedBox(height: 4),
               Text('千里の道も一歩から', style: theme.textTheme.titleMedium),
               const SizedBox(height: 2),
@@ -69,7 +69,7 @@ class AboutScreen extends StatelessWidget {
           ),
           SectionCard(
             children: [
-              const CardHeader(title: 'This build'),
+              const CardHeader(icon: Icons.info_outline, title: 'This build'),
               const SizedBox(height: 4),
               const _Fact('Version', appVersion),
               _Fact(
@@ -86,7 +86,7 @@ class AboutScreen extends StatelessWidget {
           ),
           SectionCard(
             children: [
-              const CardHeader(title: 'Privacy'),
+              const CardHeader(icon: Icons.lock_outline, title: 'Privacy'),
               const SizedBox(height: 4),
               const NoteText(
                 'Ippo has no internet permission: it cannot send anything '
@@ -97,7 +97,7 @@ class AboutScreen extends StatelessWidget {
           ),
           SectionCard(
             children: [
-              const CardHeader(title: 'License'),
+              const CardHeader(icon: Icons.gavel, title: 'License'),
               const SizedBox(height: 4),
               const NoteText(
                 'Ippo is free software under the GNU General Public '

@@ -7,6 +7,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ippo/core/widgets/section_card.dart';
 import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/dates.dart';
 import 'package:ippo/core/storage/settings_file.dart';
@@ -190,7 +191,7 @@ void main() {
     await openSleepScreen(tester);
 
     expect(find.text('Naps'), findsOneWidget);
-    expect(find.widgetWithText(TextButton, 'Add'), findsOneWidget);
+    expect(find.widgetWithText(ActionButton, 'Add'), findsOneWidget);
     expect(find.text('No naps on this day.'), findsOneWidget);
   });
 

@@ -315,7 +315,7 @@ ThemeData fullDayTheme(ThemeData base) {
     primaryTextTheme: base.primaryTextTheme,
     cardTheme: gold.cardTheme.copyWith(
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(cardRadius),
         side: BorderSide(color: fullDayGold.withValues(alpha: 0.55)),
       ),
     ),

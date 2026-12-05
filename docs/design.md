@@ -447,8 +447,8 @@ top right (the module's list or a rare create: **Your foods**,
 | Action | Where | Looks like | Examples |
 | --- | --- | --- | --- |
 | The tab's main, everyday action | In the page, above the list it adds to; with a second way to add, the two side by side, equal width | The screen's one filled button, icon and short label; the second outlined | **+ Add food** with **Quick food** |
-| A rare create, or a module's list | Top right of the tab's bar | Text button, no icon | **New habit**, **Exercises**, **Your foods** |
-| An action for one card or list | Right side of the card's header | Text button, no icon: `HeaderAddButton`, `HeaderEditButton` | **Add** (naps), **New exercise**, **Goals** |
+| A rare create, or a module's list | Top right of the tab's bar | `ActionButton`: icon and semibold label on an accent tint | **+ New habit**, **Exercises**, **Your foods** |
+| An action for one card or list | Right side of the card's header | `ActionButton` (`HeaderAddButton`, `HeaderEditButton` are ones) | **+ Add** (naps), **+ New** (exercise), **Goals** |
 | Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food**, **+ New exercise** |
 | Change one row of a list | The whole row | `ListTile` with `onTap` | a food entry, a nap |
 | Pick from a list (a chooser) | The whole row; changing the thing itself is on the next screen | `ListTile` with `onTap` | a food in "Add food" |
@@ -456,11 +456,21 @@ top right (the module's list or a rare create: **Your foods**,
 | Delete | Under the form | Red text button: `DeleteButton` | **Delete this nap** |
 
 - Button levels: **filled** (the accent) for the one main action in
-  view; **gray** (`FilledButton.tonal`, now neutral) or **outlined**
-  for a second; **text** for header and bar actions. Never two filled
-  buttons in view.
-- Cards inside a module's tab have **no header icon**; the title says
-  what the card is.
+  view; **outlined** or gray for a second; the **`ActionButton`** (icon,
+  label, accent tint) for every action that moves the work along from a
+  bar or a header, so these are plainly buttons and the same everywhere.
+  Plain text buttons only for small things (Show/Hide, Clear this day,
+  dialog buttons). Never two filled buttons in view.
+- **Every card header has an icon** on a small tinted square
+  (`IconBadge`), and every Settings row too: a page is scanned by its
+  shapes and symbols before its words. A single measure of the day
+  (steps, weight) is a `MetricCard`: one row with its icon, name and a
+  line of context (the goal, the last value), and the value at the
+  right. A value that qualifies a row (an exercise's goal "3 × 50
+  reps", a day's "Today") is a `ValueBadge`, never loose gray text.
+- The day shown is one contained bar under a tab's title (`DayRow`):
+  the calendar and date on the left (another day than today in an
+  accent tag), the arrows grouped on the right.
 - A card header has **at most one** action.
 - Every floating button has its own `heroTag`, and a screen with one
   leaves 96 pixels at the bottom so it never covers the last row.
@@ -672,9 +682,10 @@ module's icon, so a glance says which tab a tile belongs to.
 10. **Flat cards with an edge.** Cards have no shadow: in light mode
    they are white with a hairline border on a page of white with a
    faint (7 %) wash of the accent, so the app carries its color; in dark
-   mode a lighter navy with a faint white border. Cards have a 12
-   corner radius; every control (fields, buttons, choices, chips) has
-   10. No stadium-shaped pills.
+   mode a lighter navy with a faint white border. Corners are tight, so
+   the app looks precise rather than puffy: cards 8, every control
+   (fields, buttons, choices, chips, badges) 6. No stadium-shaped
+   pills.
 
 
 ## 10. Density, spacing and sizes

@@ -272,6 +272,7 @@ class _CalorieLimitField extends StatelessWidget {
   Widget build(BuildContext context) {
     final limit = BodyLog.of(appState).energyTargetOn(formatDate(today()));
     return SettingsRow(
+      icon: Icons.local_fire_department_outlined,
       title: 'Calorie limit',
       subtitle: limit == null ? 'None' : formatEnergy(limit),
       opensScreen: true,

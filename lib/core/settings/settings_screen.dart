@@ -80,6 +80,7 @@ class SettingsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       CardHeader(
+                        icon: Icons.smartphone,
                         title: 'This device',
                         action: appState.settings == null
                             ? null
@@ -102,12 +103,14 @@ class SettingsScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       CardHeader(
+                        icon: Icons.devices,
                         title: 'All devices',
                         action: appState.dataFolder == null
                             ? null
-                            : TextButton(
+                            : ActionButton(
+                                icon: Icons.refresh,
+                                label: 'Refresh',
                                 onPressed: appState.reloadEvents,
-                                child: const Text('Refresh'),
                               ),
                       ),
                       DevicesSection(appState: appState),
@@ -121,6 +124,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 _DemoSection(appState: appState),
                 SettingsRow(
+                  icon: Icons.info_outline,
                   title: 'About Ippo',
                   opensScreen: true,
                   onTap: () => Navigator.of(context).push(
@@ -360,9 +364,14 @@ class _DemoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (appState.isDemo) {
-      return SettingsRow(title: 'Back to my data', onTap: appState.endDemo);
+      return SettingsRow(
+        icon: Icons.logout,
+        title: 'Back to my data',
+        onTap: appState.endDemo,
+      );
     }
     return SettingsRow(
+      icon: Icons.science_outlined,
       title: 'Show example data',
       onTap: () async {
         await startDemo(appState);

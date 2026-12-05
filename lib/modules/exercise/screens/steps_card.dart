@@ -8,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_state.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/save_on_leave_field.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/number_input.dart';
 import '../exercise_actions.dart';
+import '../exercise_log.dart';
 import '../step_count.dart';
 
 /// The most steps one day can have; more is surely a typo.
@@ -39,14 +40,18 @@ class StepsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final saved = this.saved;
-    return Padding(
-      padding: const EdgeInsets.only(top: Spacing.medium),
-      child: SaveOnLeaveField(
+    final goal = ExerciseLog.of(appState).stepsGoalOn(date);
+    return MetricCard(
+      icon: Icons.directions_walk,
+      title: 'Steps',
+      subtitle: goal == null ? 'Today' : 'Goal ${formatThousands(goal)}',
+      field: SaveOnLeaveField(
         // A new field for each day, so typing never carries over.
         key: ValueKey(date),
         label: 'Steps',
+        isCompact: true,
         savedText: saved == null ? '' : '${saved.steps}',
-        suffixText: 'steps',
+
         onSave: (text) async {
           final steps = int.tryParse(text);
           if (steps == null || steps < 0 || steps > maximumStepsPerDay) {

@@ -8,6 +8,8 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'section_card.dart';
+
 /// A labeled field showing a saved value, which saves itself.
 ///
 /// When the field loses focus, or Done is pressed, with something new
@@ -28,7 +30,13 @@ class SaveOnLeaveField extends StatefulWidget {
     this.suffixText,
     this.helperText,
     this.allowsDecimals = false,
+    this.isCompact = false,
   });
+
+  /// Whether the field is the value of a [MetricCard]: no label of its
+  /// own (the card's title says what it is), the number right-aligned
+  /// and semibold.
+  final bool isCompact;
 
   /// What the value is, such as `Steps`.
   final String label;
@@ -129,8 +137,11 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _focus.unfocus(),
       onTapOutside: (_) => _focus.unfocus(),
+      textAlign: widget.isCompact ? TextAlign.end : TextAlign.start,
+      style: widget.isCompact ? Theme.of(context).textTheme.titleMedium : null,
       decoration: InputDecoration(
-        labelText: widget.label,
+        labelText: widget.isCompact ? null : widget.label,
+        hintText: widget.isCompact ? '–' : null,
         suffixText: widget.suffixText,
         helperText: _problem == null ? widget.helperText : null,
         errorText: _problem,
@@ -143,6 +154,73 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
                 child: Icon(Icons.check, color: colors.primary, size: 20),
               )
             : null,
+      ),
+    );
+  }
+}
+
+/// One measure of the day as a single, easy-to-spot row: its icon on a
+/// tinted square, its name and a line of context (such as the goal, or
+/// the last value), and at the right the value itself in a compact
+/// [SaveOnLeaveField]. Used for the steps and the weight.
+class MetricCard extends StatelessWidget {
+  /// Creates the card.
+  const MetricCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.field,
+    this.subtitle,
+  });
+
+  /// The measure's icon.
+  final IconData icon;
+
+  /// Its name, such as `Steps`.
+  final String title;
+
+  /// A line of context under the name, such as `Goal 8,000`.
+  final String? subtitle;
+
+  /// The value: a [SaveOnLeaveField] with `isCompact`.
+  final Widget field;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final subtitle = this.subtitle;
+    return Card(
+      margin: const EdgeInsets.only(top: Spacing.medium),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          Spacing.medium,
+          Spacing.small,
+          Spacing.small,
+          Spacing.small,
+        ),
+        child: Row(
+          children: [
+            IconBadge(size: 36, child: Icon(icon)),
+            const SizedBox(width: Spacing.medium),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: textTheme.titleMedium),
+                  if (subtitle != null)
+                    Text(
+                      subtitle,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: Spacing.small),
+            SizedBox(width: 150, child: field),
+          ],
+        ),
       ),
     );
   }

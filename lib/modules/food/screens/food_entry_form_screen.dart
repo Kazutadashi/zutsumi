@@ -6,6 +6,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/theme.dart';
 import '../../../core/clock_time.dart';
 import '../../../core/dates.dart';
 import '../../../core/number_input.dart';
@@ -510,7 +511,7 @@ class _IngredientsBox extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(cardRadius),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

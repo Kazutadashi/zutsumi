@@ -112,10 +112,10 @@ ThemeMode parseThemeMode(String? name) {
 const Color darkText = Color(0xFFE4E8EF);
 
 /// The corner radius of every control: fields, buttons, choices.
-const double controlRadius = 10;
+const double controlRadius = 6;
 
 /// The corner radius of cards.
-const double cardRadius = 12;
+const double cardRadius = 8;
 
 /// Builds the app's theme from the [accent] color, light or dark.
 ///

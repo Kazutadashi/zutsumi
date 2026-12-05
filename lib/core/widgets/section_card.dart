@@ -60,12 +60,12 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// A card's heading: a title on the left, and an optional action (such
-/// as an "Add" or "Edit" text button) on the right.
+/// A card's heading: the section's icon on a small tinted square (an
+/// [IconBadge]) and a semibold title on the left, and an optional action
+/// (an [ActionButton], such as Add or Edit) on the right.
 ///
-/// Cards inside a module's own tab have no icon: the words say what the
-/// card is. An icon is only for a card that stands for a whole module
-/// outside its tab (a Home tile, a Day goal, a chart's module).
+/// The icon is what makes a page scannable: each section has a shape and
+/// a symbol to spot before any word is read.
 class CardHeader extends StatelessWidget {
   /// Creates the heading.
   const CardHeader({
@@ -98,14 +98,8 @@ class CardHeader extends StatelessWidget {
       child: Row(
         children: [
           if (icon != null || iconWidget != null) ...[
-            IconTheme(
-              data: IconThemeData(
-                size: 20,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              child: iconWidget ?? Icon(icon),
-            ),
-            const SizedBox(width: Spacing.medium),
+            IconBadge(child: iconWidget ?? Icon(icon)),
+            const SizedBox(width: 10),
           ],
           Expanded(
             child: Text(
@@ -138,7 +132,7 @@ class HeaderAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(onPressed: onPressed, child: const Text('Add'));
+    return ActionButton(icon: Icons.add, label: 'Add', onPressed: onPressed);
   }
 }
 
@@ -152,7 +146,11 @@ class HeaderEditButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton(onPressed: onPressed, child: const Text('Edit'));
+    return ActionButton(
+      icon: Icons.edit_outlined,
+      label: 'Edit',
+      onPressed: onPressed,
+    );
   }
 }
 
@@ -466,7 +464,12 @@ class SettingsRow extends StatelessWidget {
     this.opensScreen = false,
     this.isDestructive = false,
     this.isInset = true,
+    this.icon,
   });
+
+  /// The row's icon, on an [IconBadge] (red for a destructive row), if
+  /// any.
+  final IconData? icon;
 
   /// Whether the row keeps its own room at the sides: true in a
   /// [SettingsGroup]; false inside a card that already has its padding.
@@ -491,10 +494,16 @@ class SettingsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final subtitle = this.subtitle;
+    final icon = this.icon;
     return ListTile(
       contentPadding: isInset
           ? const EdgeInsets.symmetric(horizontal: Spacing.medium)
           : EdgeInsets.zero,
+      leading: icon == null
+          ? null
+          : (isDestructive
+                ? Icon(icon, color: colors.error)
+                : IconBadge(child: Icon(icon))),
       title: Text(
         title,
         style: isDestructive ? TextStyle(color: colors.error) : null,
@@ -504,6 +513,125 @@ class SettingsRow extends StatelessWidget {
           ? Icon(Icons.chevron_right, color: colors.onSurfaceVariant)
           : null,
       onTap: onTap,
+    );
+  }
+}
+
+/// A section's icon on a small square tinted with the accent: the mark
+/// that tells sections apart at a glance (in card headers, metric rows,
+/// day goals). It takes any icon widget, sizing and coloring it.
+class IconBadge extends StatelessWidget {
+  /// Creates the badge around [child], an icon.
+  const IconBadge({super.key, required this.child, this.size = 30});
+
+  /// The icon.
+  final Widget child;
+
+  /// The square's side.
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.13),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      alignment: Alignment.center,
+      child: IconTheme(
+        data: IconThemeData(size: size * 0.6, color: colors.primary),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// The app's one style of button for actions that move the work along:
+/// creating something (New habit, New exercise, Add), or going to a
+/// list or settings that belong to the page (Your foods, Exercises,
+/// Goals). An icon and a semibold label on a tinted ground, so it is
+/// plainly a button, the same everywhere: in a tab's top bar and in
+/// card headers.
+class ActionButton extends StatelessWidget {
+  /// Creates the button.
+  const ActionButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  /// The icon before the label, such as `Icons.add`.
+  final IconData icon;
+
+  /// What it does, in a word or two.
+  final String label;
+
+  /// What to do when pressed.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.primary.withValues(alpha: 0.13),
+        foregroundColor: colors.primary,
+        // Drawn 36 high, with the full 48 to press around it.
+        minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.padded,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        textStyle: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      icon: Icon(icon, size: 18),
+      label: Text(label),
+    );
+  }
+}
+
+/// A short value shown as a small labeled block rather than loose text,
+/// such as an exercise's goal "3 × 50 reps": an optional icon and the
+/// value on a neutral ground, so it reads as a deliberate piece of the
+/// row.
+class ValueBadge extends StatelessWidget {
+  /// Creates the badge.
+  const ValueBadge({super.key, required this.text, this.icon});
+
+  /// The value.
+  final String text;
+
+  /// An icon before it, if any.
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final style = Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w600, color: colors.onSurfaceVariant);
+    final icon = this.icon;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 15, color: colors.onSurfaceVariant),
+            const SizedBox(width: 4),
+          ],
+          Flexible(
+            child: Text(text, style: style, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
     );
   }
 }

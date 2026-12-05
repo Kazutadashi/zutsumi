@@ -183,7 +183,11 @@ class _ProfileCardState extends State<_ProfileCard> {
   Widget build(BuildContext context) {
     return SectionCard(
       children: [
-        CardHeader(title: 'About you', action: _SourcesButton()),
+        CardHeader(
+          icon: Icons.person_outline,
+          title: 'About you',
+          action: _SourcesButton(),
+        ),
         const FieldLabel('Sex'),
         SegmentedButton<Sex>(
           expandedInsets: EdgeInsets.zero,
@@ -253,7 +257,11 @@ class _CaloriesCard extends StatelessWidget {
     );
     return SectionCard(
       children: [
-        CardHeader(title: 'Daily calories', action: _SourcesButton()),
+        CardHeader(
+          icon: Icons.local_fire_department_outlined,
+          title: 'Daily calories',
+          action: _SourcesButton(),
+        ),
         if (bmr != null) ...[
           InfoRow(
             values: [
@@ -297,6 +305,7 @@ class BodySettingsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SettingsRow(
+      icon: Icons.person_outline,
       title: 'Body and calories',
       opensScreen: true,
       onTap: () => Navigator.of(context).push(

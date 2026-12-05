@@ -307,11 +307,11 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       child: Material(
         color: isPicked ? colors.primary : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(controlRadius),
           side: BorderSide(color: isPicked ? colors.primary : colors.outline),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(controlRadius),
           onTap: () => setState(() {
             if (!_days.remove(day)) {
               _days.add(day);

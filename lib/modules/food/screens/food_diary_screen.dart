@@ -145,13 +145,14 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
         title: const Text('Food'),
         actions: [
           // Every saved food, to look over and change.
-          TextButton(
+          ActionButton(
+            icon: Icons.menu_book_outlined,
+            label: 'Your foods',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (context) => FoodsScreen(appState: widget.appState),
               ),
             ),
-            child: const Text('Your foods'),
           ),
         ],
         day: shownDay,
@@ -194,11 +195,13 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                 SectionCard(
                   children: [
                     CardHeader(
+                      icon: Icons.local_fire_department_outlined,
                       title: 'Total',
                       // Every daily goal, the calorie limit included.
-                      action: TextButton(
+                      action: ActionButton(
+                        icon: Icons.tune,
+                        label: 'Goals',
                         onPressed: _openGoals,
-                        child: const Text('Goals'),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -277,7 +280,10 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                 ),
                 SectionCard(
                   children: [
-                    const CardHeader(title: 'Eaten'),
+                    const CardHeader(
+                      icon: Icons.restaurant_menu,
+                      title: 'Eaten',
+                    ),
                     if (entries.isEmpty)
                       const NoteText('Nothing logged on this day.'),
                     // Tap a row to change it, or swipe it away to remove
