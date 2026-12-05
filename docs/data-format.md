@@ -22,10 +22,9 @@ Format version: **1**
 8. [Module: habits](#8-module-habits)
 9. [Module: exercise](#9-module-exercise)
 10. [Module: food](#10-module-food)
-11. [Module: time tracking](#11-module-time-tracking)
-12. [Module: sleep](#12-module-sleep)
-13. [Module: body](#13-module-body)
-14. [Using your data elsewhere](#14-using-your-data-elsewhere)
+11. [Module: sleep](#11-module-sleep)
+12. [Module: body](#12-module-body)
+13. [Using your data elsewhere](#13-using-your-data-elsewhere)
 
 
 ## 1. The big picture
@@ -260,7 +259,7 @@ Every event has these fields, in this order:
 | `device_name` | string | The device's name at the time, chosen by the user, for example `"my-phone"`. Only for display. |
 | `app_version` | string, optional | The version of the app that wrote the event, for example `"0.1.0"`. Lets an analysis tell which app behavior produced a value. Missing in events written before it was recorded. |
 | `time_zone` | string, optional | The [IANA time zone](https://www.iana.org/time-zones) the device was set to, for example `"Asia/Tokyo"`. The offset in each timestamp gives the exact moment; the zone name also tells a daylight saving change from a trip. Missing when the device could not say. |
-| `module` | string | The module the event belongs to: `"habits"`, `"exercise"`, `"food"`, `"body"`, `"time_tracking"` or `"sleep"`. |
+| `module` | string | The module the event belongs to: `"habits"`, `"exercise"`, `"food"`, `"body"` or `"sleep"`. |
 | `type` | string | What happened, for example `"habit_created"`. Each module lists its types below. |
 | `data` | object | The details. Its fields depend on `module` and `type`. |
 
@@ -893,69 +892,7 @@ complete, or say how they treated the others. A complete day with no
 entries means nothing was eaten that day.
 
 
-## 11. Module: time tracking
-
-`module` is `"time_tracking"`.
-
-This module records how you spend your time. You tap an activity to
-start it, and starting another activity ends the previous one. So the
-log is a list of **switches**, and the time blocks are worked out from
-them.
-
-### Things in this module
-
-| Thing | Created by | `_changed` | `_deleted` / `_restored` |
-| --- | --- | --- | --- |
-| activity | `activity_created` | yes | yes |
-| start | `activity_started` | yes | yes |
-| stop | `activity_stopped` | yes | yes |
-
-The `_changed` and `_deleted` events for starts and stops are named
-`activity_start_changed`, `activity_start_deleted`, and so on.
-
-### `activity_created`
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `name` | string | For example `"Reading"`. |
-| `category` | string, optional | A group, for example `"Leisure"`, used to combine activities in charts. |
-| `color` | string, optional | A display color, `"#RRGGBB"`. |
-
-### `activity_started`
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `activity_id` | string | The activity. |
-| `started_at` | timestamp | When it started. Usually the same as `recorded_at`, but you can set an earlier time ("I started ten minutes ago"). |
-
-### `activity_stopped`
-
-Ends the current activity without starting a new one, for example when
-going to sleep (unless you track sleep as an activity).
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `stopped_at` | timestamp | When it stopped. |
-
-### How time blocks are worked out
-
-1. Take all starts and stops that are not deleted, with their changes
-   applied.
-2. Sort them by `started_at` / `stopped_at` (ties sorted by id).
-3. Each start begins a block. The block ends at the next start or
-   stop, whichever comes first.
-4. A start with nothing after it is the **running** activity.
-5. Time between a stop and the next start is **untracked**. It is never
-   given to an activity.
-
-A block that crosses midnight is one block in the data. When showing a
-day, or making daily tables, it is split at midnight (local time).
-
-Because blocks are made from switches, they can never overlap, even when
-switches come from different devices.
-
-
-## 12. Module: sleep
+## 11. Module: sleep
 
 `module` is `"sleep"`.
 
@@ -1053,7 +990,7 @@ night, so analyses usually flag or leave out such nights. Clock times
 timestamp, which is the time on the clock where you were.
 
 
-## 13. Module: body
+## 12. Module: body
 
 `module` is `"body"`.
 
@@ -1124,7 +1061,7 @@ weight (kg) + 6.25 × height (cm) − 5 × age (years), plus 5 for men or
 minus 161 for women. It is not stored: it follows from these fields.
 
 
-## 14. Using your data elsewhere
+## 13. Using your data elsewhere
 
 Everything above is enough to write a reader in any language. Most
 people will not need to.

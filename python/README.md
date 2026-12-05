@@ -124,6 +124,11 @@ no times you made or changed them, and no deleted foods go into it.
 Each food keeps its own id, so the same list shared twice adds nothing
 twice. This repository's `foods/` folder is one, made this way.
 
+A text cell that would start with `=`, `+`, `-` or `@` gets an
+apostrophe in front, so spreadsheets never run it as a formula.
+`ippo.read_shared_foods(path)` reads such a file with the values
+exactly as logged.
+
 The food list itself is read from `tables/foods.csv` (see
 `ippo.tables.read_table`), with any sync conflict copy merged in.
 

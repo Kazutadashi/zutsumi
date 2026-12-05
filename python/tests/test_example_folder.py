@@ -464,3 +464,24 @@ class SharedFoodsTest(unittest.TestCase):
             self.assertEqual(count, len(data.foods().query("not deleted")))
             for column in ("recorded_utc", "updated_by", "created_at"):
                 self.assertNotIn(column, table.columns)
+
+    def test_formula_like_text_is_escaped_and_read_back_as_logged(self):
+        from ippo.shared_foods import _escaped
+
+        table = pd.DataFrame(
+            {
+                "name": ["=SUM(A1)", "+1 bar", "-dip", "@home", "'quoted", "Oats"],
+                "energy_kcal_per_100": [1.0, -2.0, 3.0, 4.0, 5.0, 6.0],
+            }
+        )
+        with tempfile.TemporaryDirectory() as out:
+            path = Path(out) / "foods.csv"
+            _escaped(table).to_csv(path, index=False)
+            written = pd.read_csv(path)
+            self.assertEqual(written.loc[0, "name"], "'=SUM(A1)")
+            self.assertEqual(written.loc[5, "name"], "Oats")
+            # Numbers stay numbers, negative or not.
+            self.assertEqual(written.loc[1, "energy_kcal_per_100"], -2.0)
+            back = ippo.read_shared_foods(out)
+            self.assertEqual(list(back["name"]), list(table["name"]))
+

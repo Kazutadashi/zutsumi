@@ -14,6 +14,13 @@ may be wrong.** Check anything that matters against the label.
 | `foods.csv` | One row per food, one column per nutrient (per 100 g or 100 ml, see `measured_in`), plus serving size and ingredients. An empty cell means the label did not give it, never zero. | Any spreadsheet or analysis tool. In Ippo: copy it into your data folder's `tables/` folder as `foods-shared.csv` (any name starting with `foods`), and the app adds the foods to your list. Adding it twice adds nothing twice. |
 | `datapackage.json` | A [Frictionless Data Package](https://datapackage.org): every column's type and meaning, its unit as a [UCUM](https://ucum.org) code, and each nutrient's [INFOODS](https://www.fao.org/infoods/infoods/standards-guidelines/food-component-identifiers-tagnames/en/) tagname and [USDA FoodData Central](https://fdc.nal.usda.gov) nutrient id and number. | Frictionless tools (Python, R, …) load and validate it directly |
 
+A text cell that would start with `=`, `+`, `-` or `@` (or an
+apostrophe) has an apostrophe added in front, so a spreadsheet shows it
+as text and never runs it as a formula. In Python,
+`ippo.read_shared_foods("foods/")` reads the file with that apostrophe
+taken off; with plain pandas, `pd.read_csv("foods/foods.csv")` works
+too (none of the current names needs it).
+
 Each food has a stable id (a UUIDv7, `food_id`), so the list can be
 matched to later versions of itself. The columns are those of Ippo's
 own food list, `tables/foods.csv` in a data folder (see

@@ -36,9 +36,9 @@ other people can use and extend. It is built from modules:
 5. Charts (in the core): every measure over time, from each module's
    `charts`.
 
-Ideas not built yet: a time tracker (tap to start an activity; starting
-the next one ends the last; how each day was spent), habits with numbers
-or durations, and a Loop-style habit strength score.
+Ideas not built yet: habits with numbers or durations, and a
+Loop-style habit strength score. (A time tracker was dropped,
+2026-12-05.)
 
 The main purpose of every module is longitudinal tracking: data must
 be easy to chart and to use for time series and machine learning.

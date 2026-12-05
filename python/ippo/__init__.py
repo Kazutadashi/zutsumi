@@ -26,6 +26,15 @@ except ImportError:
 from . import codebook, export  # noqa: E402
 from .data import IppoData, load  # noqa: E402
 from .reading import FORMAT_VERSION, Problem  # noqa: E402
+from .shared_foods import read_shared_foods  # noqa: E402
 
-__all__ = ["FORMAT_VERSION", "IppoData", "Problem", "codebook", "export", "load"]
+__all__ = [
+    "FORMAT_VERSION",
+    "IppoData",
+    "Problem",
+    "codebook",
+    "export",
+    "load",
+    "read_shared_foods",
+]
 __version__ = "0.1.0"
