@@ -614,9 +614,12 @@ Use `formatAmount`, `formatDuration`, `formatTimeAgo`,
 Pickers use British English, so they match: weeks start on Monday and
 the clock has 24 hours.
 
-**When a day starts.** A day lasts until 05:00 the next morning
-(`dayStartHour`), in every module: a snack at 01:00 or going to bed at
-02:00 counts for the evening you were still awake in. Use `today()` or
+**When a day starts.** At midnight, as on a calendar, in every
+module: a snack at 01:00 is the new day's (the owner's choice,
+2026-12-05; it was 05:00 before). Anything can still be moved to
+another day by hand. Sleep alone has a night that runs on until 05:00
+(`nightEndHour`): going to bed at 01:00 ends the day before, and
+"Going to bed now" in the small hours is saved there. Use `today()` or
 `currentDay(now)`, never the calendar date of `DateTime.now()`. Screens
 that show a day mix in `FollowsToday`, so they move on to the new day
 by themselves unless the user picked another day.

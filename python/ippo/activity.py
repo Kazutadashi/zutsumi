@@ -15,10 +15,11 @@ import pandas as pd
 
 from .things import as_dates
 
-#: A day lasts until this hour of the next morning, as in the app
-#: (``dayStartHour`` in ``lib/core/dates.dart``): an event recorded at
-#: 01:00 belongs to the evening before.
-DAY_START_HOUR = 5
+#: The hour a day starts, as in the app (``currentDay`` in
+#: ``lib/core/dates.dart``): midnight, as on a calendar. (Until
+#: 2026-12-05 the app used 05:00; logging delays of rows from before then
+#: may read a day late for entries made between midnight and 05:00.)
+DAY_START_HOUR = 0
 
 #: The modules this package knows. Events of others (from a newer app)
 #: are left out, as every other table leaves them out.
@@ -92,8 +93,7 @@ def logging_activity(events):
         last_recorded_utc=("recorded_utc", "max"),
         first_recorded_local=("recorded_local", "min"),
     ).reset_index()
-    # The day as lived when the first event was written: before 05:00 it
-    # is still the evening before.
+    # The calendar day the first event was written on.
     lived = (result["first_recorded_local"] - pd.Timedelta(hours=DAY_START_HOUR)).dt.normalize()
     result["first_logged_days_after"] = (lived - result["date"]).dt.days
     return result[columns].sort_values(["date", "module"]).reset_index(drop=True)

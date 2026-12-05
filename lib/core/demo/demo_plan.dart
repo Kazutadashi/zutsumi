@@ -113,7 +113,7 @@ class DemoPlan {
       return planned;
     }
     final latest = now.subtract(const Duration(minutes: 2));
-    final earliest = at(day, dayStartHour + 0.05);
+    final earliest = at(day, 0.05);
     if (planned.isBefore(latest)) {
       return planned;
     }

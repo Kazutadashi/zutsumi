@@ -14,6 +14,7 @@ import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/sleep/screens/nap_form_screen.dart';
 import 'package:ippo/modules/sleep/screens/sleep_screen.dart';
 import 'package:ippo/modules/sleep/sleep_actions.dart';
+import 'package:ippo/modules/sleep/sleep_goal.dart';
 import 'package:ippo/modules/sleep/sleep_log.dart';
 import 'package:ippo/modules/sleep/sleep_moment.dart';
 import 'package:ippo/modules/sleep/sleep_times.dart';
@@ -100,6 +101,20 @@ void main() {
   ) async {
     await openSleepScreen(tester);
 
+    // In the small hours, going to bed comes first, for the day before:
+    // you have not slept yet.
+    if (DateTime.now().hour < nightEndHour) {
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Going to bed now'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+      final dayBefore = formatDate(addDays(today(), -1));
+      final log = SleepLog.fromEvents(appState.eventLog!.events);
+      expect(log.bedtimeOf(dayBefore), isNotNull);
+      expect(log.bedtimeOf(formatDate(today())), isNull);
+    }
+
     final before = DateTime.now();
     await tester.runAsync(() async {
       await tester.tap(find.text('Woke up now'));
@@ -112,10 +127,10 @@ void main() {
     final wakeUp = log.wakeUpOn(date)!;
     expect(wakeUp.clock, ClockTime(before.hour, before.minute));
     expect(find.text('Woke up now'), findsNothing);
-    // Next comes the bedtime, also in one tap, but only in the evening
-    // and night: in the morning it would make no sense.
+    // Next comes the bedtime, also in one tap, but only in the evening:
+    // in the morning it would make no sense.
     final hour = DateTime.now().hour;
-    if (hour < 18 && hour >= dayStartHour) {
+    if (hour < 18) {
       expect(find.text('Going to bed now'), findsNothing);
       return;
     }
@@ -135,6 +150,13 @@ void main() {
     final day = today();
     await tester.runAsync(() async {
       final actions = SleepActions(appState);
+      // The night before too, so in the small hours the header offers
+      // Clear, not "Going to bed now" for the day before.
+      await actions.recordMoment(
+        kind: MomentKind.wentToBed,
+        day: addDays(day, -1),
+        at: bedtimeMoment(addDays(day, -1), const ClockTime(23, 0), null),
+      );
       await actions.recordMoment(
         kind: MomentKind.wokeUp,
         day: day,
@@ -148,7 +170,8 @@ void main() {
     });
     await tester.pump();
 
-    expect(find.text('06:15'), findsOneWidget);
+    // 06:15 also labels last night's bar.
+    expect(find.text('06:15'), findsWidgets);
     expect(find.text('01:30'), findsOneWidget);
     // The bedtime is after midnight: the next calendar day is shown.
     expect(find.text(formatShortDate(addDays(day, 1))), findsOneWidget);

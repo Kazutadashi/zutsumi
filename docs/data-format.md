@@ -313,6 +313,13 @@ A calendar day, `YYYY-MM-DD`, for example `"2026-11-17"`. Used for "the
 day this entry counts for". It has no time zone: it is the day as you
 lived it.
 
+The app gives a new entry today's calendar date, a day starting at
+midnight; it can be set to another day by hand. (Until 2026-12-05 the
+app counted anything before 05:00 as the day before, and entries made
+then keep that date: dates are never rewritten.) Sleep alone keeps a
+night that runs to 05:00: a bedtime before 05:00 is the day before's
+(see "Module: sleep").
+
 ### Times of day
 
 A local clock time, `HH:MM` in 24-hour form, for example `"23:40"` or

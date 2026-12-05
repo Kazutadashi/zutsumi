@@ -66,9 +66,8 @@ void main() {
   });
 
   test('a conflict copy does not bring a removed device back', () async {
-    file('events/events.jsonl').writeAsStringSync(
-      '${line('e1', phone)}\n${line('e2', oldPhone)}\n',
-    );
+    file('events/events.jsonl')
+        .writeAsStringSync('${line('e1', phone)}\n${line('e2', oldPhone)}\n');
     await removeDeviceEvents(dataFolder, oldPhone);
     // Another device had not synced the removal yet.
     file('events/events.sync-conflict-1.jsonl').writeAsStringSync(

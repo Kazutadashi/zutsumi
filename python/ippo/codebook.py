@@ -159,7 +159,10 @@ _STEPS_CODES = {"loinc": "41950-7"}
 # Columns that mean the same in every table that has them.
 _RECORDED = Column("recorded_utc", "datetime", "When the row's latest event was written, in UTC.")
 _DATE = Column(
-    "date", "date", "The day the row is about, as lived (a day runs until 05:00 the next morning)."
+    "date", "date", "The day the row is about, as chosen in the app: the calendar day, from "
+    "midnight (until 2026-12-05 the app filed entries made before 05:00 under the day "
+    "before; those rows keep that date). A bedtime before 05:00 belongs to the day "
+    "before.",
 )
 _DELETED = Column(
     "deleted", "boolean", "True if deleted in the app. Kept so ids in other tables still resolve."

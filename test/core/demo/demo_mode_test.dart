@@ -7,6 +7,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ippo/modules/sleep/sleep_goal.dart';
 import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/dates.dart';
 import 'package:ippo/core/day_goal.dart';
@@ -78,7 +79,11 @@ void main() {
 
     final todaysGoals = goalsOn(today());
     expect(todaysGoals.where((goal) => goal.counts), isNotEmpty);
-    expect(isFullDay(todaysGoals), isTrue);
+    // Full once the night is over: in the small hours nobody has woken
+    // up yet, so the sleep goal cannot be met.
+    if (DateTime.now().hour >= nightEndHour) {
+      expect(isFullDay(todaysGoals), isTrue);
+    }
     // Food, habits, steps and sleep count every day; exercise on
     // planned days.
     expect(todaysGoals.where((goal) => goal.counts).length, greaterThan(3));

@@ -189,7 +189,7 @@ void main() {
       expect(row.cells.last, '7.5');
     });
 
-    test('at 01:00, the day before is still today', () async {
+    test('at 01:00 it is the new day, whose night is not over', () async {
       await wentToBed(
         DateTime(2026, 11, 15),
         const ClockTime(23, 0),
@@ -202,11 +202,11 @@ void main() {
         describeTile(
           module.homeTile(appState, currentDay(lateNight), lateNight),
         ),
-        '8 h slept | Awake for 18 h',
+        '– | Not logged yet, Avg (7 nights) 8 h',
       );
     });
 
-    test('after going to bed, the awake line goes', () async {
+    test('a bedtime after midnight is the day before\'s', () async {
       await wentToBed(
         DateTime(2026, 11, 15),
         const ClockTime(23, 0),
@@ -220,7 +220,7 @@ void main() {
         describeTile(
           module.homeTile(appState, currentDay(lateNight), lateNight),
         ),
-        '8 h slept | ',
+        '– | Wake-up not logged, Avg (7 nights) 8 h',
       );
     });
   });

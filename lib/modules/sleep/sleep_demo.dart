@@ -6,6 +6,7 @@ library;
 import '../../core/dates.dart';
 import '../../core/events/timestamp.dart';
 import '../../core/module.dart';
+import 'sleep_goal.dart';
 import 'sleep_log.dart';
 
 /// Getting up around 07:00 and to bed around 23:15, a little later at
@@ -30,14 +31,18 @@ List<DemoEvent> sleepDemoEvents(DemoPlan plan) {
         ? 6.8 + plan.wobble(0.4)
         : (isWeekend ? 8 : 6.9) + plan.wobble(0.4);
     final woke = plan.soFar(day, wakeHours);
-    events.add(
-      plan.event(
-        woke.add(const Duration(minutes: 1)),
-        sleepModuleName,
-        'woke_up_recorded',
-        {'date': date, 'at': formatTimestamp(woke)},
-      ),
-    );
+    // In the small hours of today nobody has woken up yet: the night
+    // goes on until [nightEndHour], so no wake-up is made up.
+    if (!woke.isBefore(plan.at(day, nightEndHour.toDouble()))) {
+      events.add(
+        plan.event(
+          woke.add(const Duration(minutes: 1)),
+          sleepModuleName,
+          'woke_up_recorded',
+          {'date': date, 'at': formatTimestamp(woke)},
+        ),
+      );
+    }
     // Tonight's bedtime counts for tomorrow's goal: on time before a full
     // day. Otherwise, hours past 24 are after midnight; the night still
     // belongs to [day], and the plan leaves tonight out until it

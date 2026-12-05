@@ -15,6 +15,7 @@ import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
 import '../sleep_actions.dart';
 import '../nap.dart';
+import '../sleep_goal.dart';
 import '../sleep_log.dart';
 import '../sleep_moment.dart';
 import '../sleep_times.dart';
@@ -34,8 +35,9 @@ const ClockTime _firstBedGuess = ClockTime(23, 0);
 /// Shows one day: when you woke up (left) and went to bed (right), how
 /// long you slept the night before, and naps.
 ///
-/// Before 05:00 the screen opens on the day before, because you have not
-/// slept yet: going to bed at 01:00 still ends that day.
+/// The day starts at midnight, as on every tab, but a night runs on
+/// until 05:00 ([nightEndHour]): going to bed at 01:00 still ends the
+/// day before, and "Going to bed now" says so.
 class SleepScreen extends StatefulWidget {
   /// Creates the screen.
   const SleepScreen({super.key, required this.appState});
@@ -107,7 +109,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                       // when there is one (the usual case, morning and
                       // night), else clearing, quiet: it is rare, and
                       // can be undone right after.
-                      action: _headerAction(shownDay, wakeUp, bedtime),
+                      action: _headerAction(log, shownDay, wakeUp, bedtime),
                     ),
                     const SizedBox(height: 8),
                     _DayEntry(
@@ -187,17 +189,18 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
   /// The Today card's one action: "Woke up now" or "Going to bed now"
   /// when it is time for it, else a quiet Clear if anything is saved.
   Widget? _headerAction(
+    SleepLog log,
     DateTime day,
     SleepMoment? wakeUp,
     SleepMoment? bedtime,
   ) {
-    final kind = _nowKind(day, wakeUp, bedtime);
-    if (kind != null) {
-      final isWake = kind == MomentKind.wokeUp;
+    final now = _nowAction(log, day, wakeUp, bedtime);
+    if (now != null) {
+      final isWake = now.kind == MomentKind.wokeUp;
       return ActionButton(
         icon: isWake ? Icons.wb_sunny_outlined : Icons.bedtime_outlined,
         label: isWake ? 'Woke up now' : 'Going to bed now',
-        onPressed: () => _saveNow(kind, day),
+        onPressed: () => _saveNow(now.kind, now.day),
       );
     }
     if (wakeUp == null && bedtime == null) {
@@ -211,12 +214,16 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
     );
   }
 
-  /// The one-tap button for right now, if there is one: "Woke up now"
-  /// until the wake-up is saved, then, in the evening and night (from
-  /// [_eveningHour] until the day ends at [dayStartHour]), "Going to bed
-  /// now" until the bedtime is. Only for today: other days are logged
-  /// after the fact.
-  MomentKind? _nowKind(
+  /// The one-tap button for right now, if there is one, and the day it
+  /// is for. Only on today: other days are logged after the fact.
+  ///
+  /// - In the small hours (before [nightEndHour]), "Going to bed now"
+  ///   for the day before, until its bedtime is saved: you have not
+  ///   slept yet, so it ends that day.
+  /// - Then "Woke up now", until the wake-up is saved.
+  /// - From [_eveningHour] on, "Going to bed now", until the bedtime is.
+  ({MomentKind kind, DateTime day})? _nowAction(
+    SleepLog log,
     DateTime day,
     SleepMoment? wakeUp,
     SleepMoment? bedtime,
@@ -224,13 +231,16 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
     if (day != today()) {
       return null;
     }
-    if (wakeUp == null) {
-      return MomentKind.wokeUp;
-    }
     final hour = DateTime.now().hour;
-    final isEvening = hour >= _eveningHour || hour < dayStartHour;
-    if (bedtime == null && isEvening) {
-      return MomentKind.wentToBed;
+    final dayBefore = addDays(day, -1);
+    if (hour < nightEndHour && log.bedtimeOf(formatDate(dayBefore)) == null) {
+      return (kind: MomentKind.wentToBed, day: dayBefore);
+    }
+    if (wakeUp == null) {
+      return (kind: MomentKind.wokeUp, day: day);
+    }
+    if (bedtime == null && hour >= _eveningHour) {
+      return (kind: MomentKind.wentToBed, day: day);
     }
     return null;
   }

@@ -28,11 +28,11 @@ void main() {
     expect(formatTimeOfDay(DateTime(2026, 11, 19, 19, 30)), '19:30');
   });
 
-  test('a day lasts until 05:00 the next morning', () {
+  test('a day starts at midnight', () {
     final tuesday = DateTime(2026, 11, 17);
-    expect(currentDay(DateTime(2026, 11, 18, 1, 30)), tuesday);
-    expect(currentDay(DateTime(2026, 11, 18, 5)), DateTime(2026, 11, 18));
-    expect(momentOnDay(tuesday, '01:05'), DateTime(2026, 11, 18, 1, 5));
+    expect(currentDay(DateTime(2026, 11, 17, 23, 59)), tuesday);
+    expect(currentDay(DateTime(2026, 11, 18, 1, 30)), DateTime(2026, 11, 18));
+    expect(momentOnDay(tuesday, '01:05'), DateTime(2026, 11, 17, 1, 5));
     expect(momentOnDay(tuesday, '23:30'), DateTime(2026, 11, 17, 23, 30));
   });
 }

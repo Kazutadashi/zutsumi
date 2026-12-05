@@ -57,8 +57,10 @@ package), and leaves the judgment to the analysis.
 - Each event names the device's IANA time zone, so daylight saving and
   travel can be told apart.
 - Each entry says which day it is about (`date`), separately from when
-  it was typed (`recorded_at`). A day lasts until 05:00 the next
-  morning, in every module.
+  it was typed (`recorded_at`). A day starts at midnight, in every
+  module; a bedtime before 05:00 belongs to the day before. (Until
+  2026-12-05 the app filed anything made before 05:00 under the day
+  before; those entries keep the date they were given.)
 
 ## 5. Provenance on everything
 

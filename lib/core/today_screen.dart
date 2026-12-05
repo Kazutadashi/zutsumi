@@ -446,12 +446,12 @@ class _TileGrid extends StatelessWidget {
   }
 }
 
-/// A greeting for the time of day: `Good morning` from 05:00 (when a
-/// new day starts, see `dayStartHour`), `Good afternoon` from noon and
-/// `Good evening` from 18:00 until the day ends in the small hours.
+/// A greeting for the time of day: `Good morning` from 05:00, `Good
+/// afternoon` from noon and `Good evening` from 18:00 through the small
+/// hours (nobody says good morning at 01:00).
 String greetingFor(DateTime moment) {
   final hour = moment.hour;
-  if (hour >= dayStartHour && hour < 12) {
+  if (hour >= 5 && hour < 12) {
     return 'Good morning';
   }
   if (hour >= 12 && hour < 18) {

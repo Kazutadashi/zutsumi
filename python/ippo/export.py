@@ -202,7 +202,10 @@ body weight and steps) is in:
 Rules that hold everywhere:
 
 - An empty cell means "not recorded". It is never a hidden zero.
-- "date" is the day as lived; a day lasts until 05:00 the next morning.
+- "date" is the day the row is about: the calendar day, from midnight.
+  (Until 2026-12-05 the app filed entries made before 05:00 under the
+  day before; those rows keep that date.) A bedtime before 05:00
+  belongs to the day before.
 - Columns ending in _utc are exact moments in UTC; columns ending in
   _local are the clock time where the person was, without a time zone.
 - Ids are UUIDv7 and stay the same when things are renamed, so tables

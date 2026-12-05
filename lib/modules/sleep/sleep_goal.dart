@@ -43,12 +43,17 @@ class SleepGoal {
   bool get isSet => bedBy != null || upBy != null;
 }
 
+/// The hour a night ends, for sleep: until then you are still in the
+/// evening before, so going to bed at 01:00 ends that day. (Other
+/// modules' days start at midnight: see `currentDay`.)
+const int nightEndHour = 5;
+
 /// Whether [time] is no later than [limit], on a clock where a day runs
-/// from 05:00 to 05:00 (see `dayStartHour`): so 00:30 is later than
+/// from 05:00 to 05:00 (see [nightEndHour]): so 00:30 is later than
 /// 23:00, as a bedtime is.
 bool isNoLaterThan(ClockTime time, ClockTime limit) =>
     _sinceDayStart(time) <= _sinceDayStart(limit);
 
 /// The minutes from the start of the day (05:00) to [time].
 int _sinceDayStart(ClockTime time) =>
-    (time.minutesSinceMidnight - dayStartHour * 60) % (24 * 60);
+    (time.minutesSinceMidnight - nightEndHour * 60) % (24 * 60);
