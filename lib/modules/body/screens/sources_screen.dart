@@ -4,14 +4,13 @@
 /// where it comes from.
 library;
 
-import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/theme.dart';
 import '../../../core/widgets/section_card.dart';
 
-/// One symbol in a formula: how it is written (LaTeX), what it means,
-/// and its unit.
+/// One symbol in a formula: how it is written (see [_FormulaText]),
+/// what it means, and its unit.
 typedef _Symbol = ({String tex, String meaning, String unit});
 
 /// One card per number Ippo works out, each built from the same parts,
@@ -46,18 +45,18 @@ class SourcesScreen extends StatelessWidget {
                 'The energy your body uses in a day at complete rest, in '
                 'kilocalories.',
             formulas: [
-              r'\mathrm{BMR}_{\text{men}} = 10\,m + 6.25\,h - 5\,a + 5',
-              r'\mathrm{BMR}_{\text{women}} = 10\,m + 6.25\,h - 5\,a - 161',
+              'BMR_{men} = 10 *m* + 6.25 *h* − 5 *a* + 5',
+              'BMR_{women} = 10 *m* + 6.25 *h* − 5 *a* − 161',
             ],
             symbols: [
               (
-                tex: r'\mathit{m}',
+                tex: '*m*',
                 meaning: 'Weight, the latest you logged',
                 unit: 'kg',
               ),
-              (tex: r'\mathit{h}', meaning: 'Height', unit: 'cm'),
+              (tex: '*h*', meaning: 'Height', unit: 'cm'),
               (
-                tex: r'\mathit{a}',
+                tex: '*a*',
                 meaning: 'Age: this year minus your year of birth',
                 unit: 'years',
               ),
@@ -83,15 +82,15 @@ class SourcesScreen extends StatelessWidget {
             icon: Icons.directions_run,
             title: 'Energy used in a day',
             what: 'Your BMR plus what moving about adds, in kilocalories.',
-            formulas: [r'E = \mathrm{BMR} \times \mathrm{PAL}'],
+            formulas: ['*E* = BMR × PAL'],
             symbols: [
               (
-                tex: r'\mathrm{BMR}',
+                tex: 'BMR',
                 meaning: 'Basal metabolic rate, above',
                 unit: 'kcal',
               ),
               (
-                tex: r'\mathrm{PAL}',
+                tex: 'PAL',
                 meaning: 'Physical activity level, from the table below',
                 unit: '–',
               ),
@@ -122,22 +121,22 @@ class SourcesScreen extends StatelessWidget {
                 'The bars on the Food page and on Home: how much of an '
                 'average adult\'s daily amount you have eaten.',
             formulas: [
-              r'R = R_{2000} \times \frac{E_{\text{limit}}}{2000}',
-              r'R_{\text{protein}} = 0.83 \times m',
+              '*R* = *R*_{2000} × *E*_{limit} ÷ 2000',
+              '*R*_{protein} = 0.83 × *m*',
             ],
             symbols: [
               (
-                tex: r'R',
+                tex: '*R*',
                 meaning: 'Your daily amount of a nutrient',
                 unit: 'g',
               ),
               (
-                tex: r'R_{2000}',
+                tex: '*R*_{2000}',
                 meaning: 'Its amount for 2000 kcal a day, below',
                 unit: 'g',
               ),
               (
-                tex: r'E_{\text{limit}}',
+                tex: '*E*_{limit}',
                 meaning: 'Your daily calorie limit, if set (else 2000)',
                 unit: 'kcal',
               ),
@@ -185,8 +184,8 @@ class SourcesScreen extends StatelessWidget {
             title: 'Salt and energy on labels',
             what: 'How label values are turned into the units Ippo keeps.',
             formulas: [
-              r'\text{salt} = 2.5 \times \text{sodium}',
-              r'1\ \text{kcal} = 4.184\ \text{kJ}',
+              'salt = 2.5 × sodium',
+              '1 kcal = 4.184 kJ',
             ],
             symbols: [],
             why:
@@ -334,9 +333,9 @@ class _FormulaPanel extends StatelessWidget {
       child: FittedBox(
         fit: BoxFit.scaleDown,
         alignment: Alignment.centerLeft,
-        child: Math.tex(
+        child: _FormulaText(
           tex,
-          textStyle: Theme.of(context).textTheme.titleLarge
+          style: Theme.of(context).textTheme.titleLarge
               ?.copyWith(color: colors.onSurface),
         ),
       ),
@@ -371,9 +370,9 @@ class _SymbolTable extends StatelessWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(4, 8, 16, 8),
-                child: Math.tex(
+                child: _FormulaText(
                   symbol.tex,
-                  textStyle: textTheme.titleMedium?.copyWith(
+                  style: textTheme.titleMedium?.copyWith(
                     color: colors.onSurface,
                   ),
                 ),
@@ -472,5 +471,60 @@ class _WhyBox extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// A formula written in a tiny markup, drawn as text: `*m*` is a
+/// variable, in italics, and `_{men}` a subscript, smaller and lower,
+/// as in `BMR_{men} = 10 *m* + 5`. Everything else is shown as it is
+/// (use the real signs: ×, −, ÷).
+///
+/// The formulas here need nothing more, so a few lines replace a whole
+/// typesetting package and the ten others it brought in.
+class _FormulaText extends StatelessWidget {
+  const _FormulaText(this.source, {required this.style});
+
+  /// The formula, in the markup above.
+  final String source;
+
+  /// The style of the formula's main line.
+  final TextStyle? style;
+
+  /// A variable (`*m*`) or a subscript (`_{men}`).
+  static final RegExp _part = RegExp(r'\*([^*]+)\*|_\{([^}]+)\}');
+
+  @override
+  Widget build(BuildContext context) {
+    final style = this.style ?? DefaultTextStyle.of(context).style;
+    final subscript = style.copyWith(fontSize: (style.fontSize ?? 14) * 0.7);
+    final spans = <InlineSpan>[];
+    var start = 0;
+    for (final match in _part.allMatches(source)) {
+      spans.add(TextSpan(text: source.substring(start, match.start)));
+      final variable = match.group(1);
+      if (variable != null) {
+        spans.add(
+          TextSpan(
+            text: variable,
+            style: const TextStyle(fontStyle: FontStyle.italic),
+          ),
+        );
+      } else {
+        // Lowered by a third of a line, like a printed subscript.
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: Transform.translate(
+              offset: Offset(0, (style.fontSize ?? 14) * 0.3),
+              child: Text(match.group(2)!, style: subscript),
+            ),
+          ),
+        );
+      }
+      start = match.end;
+    }
+    spans.add(TextSpan(text: source.substring(start)));
+    return Text.rich(TextSpan(style: style, children: spans));
   }
 }

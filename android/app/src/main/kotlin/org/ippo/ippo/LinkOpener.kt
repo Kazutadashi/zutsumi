@@ -38,7 +38,11 @@ class LinkOpener(private val activity: Activity) : MethodChannel.MethodCallHandl
             return false
         }
         return try {
-            activity.startActivity(Intent(Intent.ACTION_VIEW, uri))
+            // Only an app that says it opens web links (a browser) may
+            // take it, not any app that claims the address.
+            val intent = Intent(Intent.ACTION_VIEW, uri)
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+            activity.startActivity(intent)
             true
         } catch (error: ActivityNotFoundException) {
             false
