@@ -66,12 +66,4 @@ Here is your meal:
     expect(readMealJson('Calories 150'), isNull);
     expect(readMealJson('{"name": "One food", "nutrients": {}}'), isNull);
   });
-
-  test('the copied format asks for an amount per food', () {
-    final prompt = mealJsonPrompt();
-    expect(prompt, contains('"amount": 46'));
-    expect(prompt, contains('"foods"'));
-    // The per-food rules come from the label format.
-    expect(prompt, contains('"per": "serving" if the values are per serving'));
-  });
 }

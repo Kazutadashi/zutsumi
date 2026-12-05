@@ -306,7 +306,6 @@ void main() {
       expect(isFullDay([goal(null)]), isFalse);
       expect(isFullDay([goal(1), goal(null)]), isTrue);
       expect(isFullDay([goal(1), goal(0.5)]), isFalse);
-      expect(dayProgressOf([goal(1), goal(0.5), goal(null)]), 0.75);
     });
   });
 

@@ -198,38 +198,3 @@ ClockTime? clockTimeFrom(Object? value) {
   }
   return ClockTime(hour, minute);
 }
-
-/// The text that "Copy the format" puts on the clipboard for a meal:
-/// instructions an AI assistant can follow to turn label photos and the
-/// amounts eaten into JSON this reader understands. The rules for each
-/// food are those of [labelJsonPrompt], so they never drift apart.
-String mealJsonPrompt() {
-  final oneFood = labelJsonPrompt()
-      .split('\n')
-      .skipWhile((line) => !line.startsWith('Rules:'))
-      .skip(1)
-      .join('\n');
-  return '''
-I will send photos of nutrition labels and how much I ate of each food. Turn them into JSON. Reply with only the JSON, in this shape:
-
-{
-  "time": "12:30",
-  "foods": [
-    {
-      "name": "Potato chips",
-      "measured_in": "g",
-      "per": "serving",
-      "serving": {"unit": "chips", "count": 9, "amount": 28},
-      "nutrients": {"energy_kcal": 150, "fat_g": 9, "carbohydrates_g": 15, "proteins_g": 2, "sodium_mg": 170},
-      "ingredients": "Potatoes, sunflower oil, salt.",
-      "amount": 46
-    }
-  ]
-}
-
-Rules:
-- One entry in "foods" per food I ate, in the order I list them.
-- "amount": how much I ate of that food, in its measured_in units (grams, or milliliters for drinks), as a plain number.
-- "time": when I ate, as HH:MM in 24 hours, only if I tell you; otherwise leave it out.
-$oneFood''';
-}

@@ -24,7 +24,6 @@ void main() {
     });
 
     test('times of day', () {
-      expect(formatTimeOfDay(DateTime(2026, 1, 1, 7, 5)), '07:05');
       expect(isValidTimeOfDay('23:59'), isTrue);
       expect(isValidTimeOfDay('24:00'), isFalse);
       expect(isValidTimeOfDay('7:05'), isFalse);

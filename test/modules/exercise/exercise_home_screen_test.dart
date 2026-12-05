@@ -85,13 +85,12 @@ void main() {
         );
       }
       for (final MapEntry(key: name, value: values) in todaysSets.entries) {
-        for (final value in values) {
-          await actions.recordSets(
+        for (final (index, value) in values.indexed) {
+          await actions.recordSet(
             date: todayDate,
             exercise: currentLog().exercises[ids[name]]!,
+            setNumber: index + 1,
             value: value,
-            setCount: 1,
-            log: currentLog(),
           );
         }
       }

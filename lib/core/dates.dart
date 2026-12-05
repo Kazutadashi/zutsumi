@@ -38,11 +38,6 @@ DateTime? parseDate(String text) {
 /// Returns true if [text] is a real date written as `YYYY-MM-DD`.
 bool isValidDate(String text) => parseDate(text) != null;
 
-/// Writes the clock time of [moment] as `HH:MM`.
-String formatTimeOfDay(DateTime moment) {
-  return '${_digits(moment.hour, 2)}:${_digits(moment.minute, 2)}';
-}
-
 /// Returns true if [text] is a real time of day written as `HH:MM`.
 bool isValidTimeOfDay(String text) {
   final match = _timeOfDayPattern.firstMatch(text);

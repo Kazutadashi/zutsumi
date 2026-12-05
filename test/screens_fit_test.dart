@@ -67,13 +67,14 @@ void main() {
     );
     final exercise = ExerciseLog.fromEvents(appState.eventLog!.events)
         .exercises[exerciseEvent.id]!;
-    await ExerciseActions(appState).recordSets(
-      date: date,
-      exercise: exercise,
-      value: 120,
-      setCount: 8,
-      log: ExerciseLog.fromEvents(appState.eventLog!.events),
-    );
+    for (var setNumber = 1; setNumber <= 8; setNumber++) {
+      await ExerciseActions(appState).recordSet(
+        date: date,
+        exercise: exercise,
+        setNumber: setNumber,
+        value: 120,
+      );
+    }
     final sleepDay = today();
     await SleepActions(appState).recordMoment(
       kind: MomentKind.wokeUp,

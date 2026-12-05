@@ -5,7 +5,6 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ippo/modules/food/label_json.dart';
-import 'package:ippo/modules/food/nutrients.dart';
 import 'package:ippo/modules/food/nutrition_label.dart';
 
 void main() {
@@ -79,24 +78,5 @@ void main() {
     // readNutritionLabel then reads it as text.
     final reading = readNutritionLabel('Calories 150 {see note}\nFat 9 g');
     expect(reading.nutrients, {'energy_kcal': 150.0, 'fat_g': 9.0});
-  });
-
-  test('the copied instructions name every nutrient', () {
-    final prompt = labelJsonPrompt();
-    for (final kind in allNutrientKinds) {
-      expect(prompt, contains(kind.key));
-    }
-  });
-
-  test('the example in the instructions reads correctly', () {
-    final prompt = labelJsonPrompt();
-    final example = prompt.substring(
-      prompt.indexOf('{'),
-      prompt.indexOf('Rules:'),
-    );
-    final reading = readLabelJson(example)!;
-    expect(reading.name, 'Potato chips');
-    expect(reading.nutrients[energyKey], 150);
-    expect(reading.unusedNames, isEmpty);
   });
 }

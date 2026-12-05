@@ -4,6 +4,7 @@
 /// and the merged event log.
 library;
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../modules/all_modules.dart';
@@ -60,6 +61,9 @@ class AppState extends ChangeNotifier {
   // Values worked out from the event log, kept until the log changes.
   // See [derived].
   final Map<String, Object> _derivedValues = {};
+
+  /// The event files' texts as last read, to tell whether they changed.
+  Map<String, String>? _lastReadTexts;
   // The module each derived value was built from, by key.
   final Map<String, String> _derivedModules = {};
   EventLog? _derivedFrom;
@@ -105,9 +109,6 @@ class AppState extends ChangeNotifier {
   /// A short, readable description of the data folder for the screen,
   /// or null if none is chosen.
   String? get dataFolderDescription => _dataFolderDescription;
-
-  /// Writes events to this device's file, or null without a data folder.
-  EventWriter? get eventWriter => _eventWriter;
 
   /// All events from all devices, or null if not read yet.
   EventLog? get eventLog => _eventLog;
@@ -315,11 +316,20 @@ class AppState extends ChangeNotifier {
           }
           await saveObjectTable(dataFolder, table, now: now);
         }
+        // An unchanged table keeps its object, and the values worked
+        // out from it; a changed one has its module's values rebuilt.
+        final before = _tables[spec.fileName];
+        if (before != null && before.toCsv() == table.toCsv()) {
+          table = before;
+        } else {
+          _derivedValues.removeWhere(
+            (key, _) => _derivedModules[key] == spec.module,
+          );
+        }
         tables[spec.fileName] = table;
       }
     }
     _tables = tables;
-    _derivedValues.clear();
   }
 
   /// Reads the data again, for example after a sync: first gathers any
@@ -334,7 +344,15 @@ class AppState extends ChangeNotifier {
     }
     try {
       await gatherEventFiles(dataFolder, DateTime.now());
-      final eventLog = await readEventLog(dataFolder);
+      final texts = await readEventFiles(dataFolder);
+      // Nothing changed since the last read (the usual case when the app
+      // comes back to the front): keep the log, so nothing is parsed
+      // and no module's values are built again.
+      final known = _eventLog;
+      final eventLog = known != null && mapEquals(texts, _lastReadTexts)
+          ? known
+          : eventLogFrom(texts, now: DateTime.now());
+      _lastReadTexts = texts;
       await _readTables(dataFolder, eventLog.events);
       _eventLog = eventLog;
       _clearFolderProblem();

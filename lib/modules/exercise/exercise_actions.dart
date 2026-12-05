@@ -116,28 +116,6 @@ class ExerciseActions {
     });
   }
 
-  /// Records [setCount] sets of [value] reps (or seconds) of [exercise]
-  /// on [date], numbered after the sets already logged that day.
-  ///
-  /// [log] must be the current exercise log, used to count those sets.
-  Future<void> recordSets({
-    required String date,
-    required Exercise exercise,
-    required int value,
-    required int setCount,
-    required ExerciseLog log,
-  }) async {
-    final setsSoFar = log.setsOn(date, exercise.id).length;
-    for (var count = 1; count <= setCount; count++) {
-      await recordSet(
-        date: date,
-        exercise: exercise,
-        setNumber: setsSoFar + count,
-        value: value,
-      );
-    }
-  }
-
   /// Changes the reps (or seconds) of [set], in the set's own unit.
   Future<Event> setValue(ExerciseSet set, int value) =>
       _changeSet(set, {_valueField(set.measuredIn): value});

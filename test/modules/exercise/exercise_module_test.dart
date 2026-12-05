@@ -50,14 +50,16 @@ void main() {
     String date,
     int value,
     int setCount,
-  ) {
-    return actions.recordSets(
-      date: date,
-      exercise: exercise,
-      value: value,
-      setCount: setCount,
-      log: currentLog(),
-    );
+  ) async {
+    final setsSoFar = currentLog().setsOn(date, exercise.id).length;
+    for (var count = 1; count <= setCount; count++) {
+      await actions.recordSet(
+        date: date,
+        exercise: exercise,
+        setNumber: setsSoFar + count,
+        value: value,
+      );
+    }
   }
 
   /// The last line of this device's event file, as JSON.
@@ -135,16 +137,6 @@ void main() {
 
     expect((lastWrittenEvent()['data'] as Map<String, Object?>)['seconds'], 45);
     expect((await logFromDisk()).setsOn(day1, plank.id).single.value, 45);
-  });
-
-  test('the last set is remembered as the starting value', () async {
-    final pushUp = await createExercise('Push-up', MeasuredIn.reps);
-    expect(currentLog().lastSetOf(pushUp.id), isNull);
-
-    await addSets(pushUp, day1, 12, 1);
-    await addSets(pushUp, day1, 8, 1);
-
-    expect((await logFromDisk()).lastSetOf(pushUp.id)!.value, 8);
   });
 
   test('changing and deleting a set', () async {

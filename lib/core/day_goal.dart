@@ -58,17 +58,6 @@ bool isFullDay(List<DayGoal> goals) {
   return counting.isNotEmpty && counting.every((goal) => goal.isMet);
 }
 
-/// The part of a day's goals done, from 0 to 1: the average progress of
-/// the goals that count, or 0 when none count.
-double dayProgressOf(List<DayGoal> goals) {
-  final counting = goals.where((goal) => goal.counts).toList();
-  if (counting.isEmpty) {
-    return 0;
-  }
-  final total = counting.fold(0.0, (sum, goal) => sum + goal.progress!);
-  return total / counting.length;
-}
-
 /// The progress of [done] out of [needed], from 0 to 1; more than
 /// [needed] is still 1.
 double progressOf(num done, num needed) =>

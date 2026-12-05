@@ -75,7 +75,13 @@ class EventLog {
   /// Used right after this device writes an event, so the app does not
   /// have to read every file again.
   EventLog withEvent(Event event) {
-    final newEvents = [...events, event]..sort(compareEventsByTime);
+    // The list is already in order, and a new event almost always goes
+    // at the end: find its place rather than sort everything again.
+    var place = events.length;
+    while (place > 0 && compareEventsByTime(events[place - 1], event) > 0) {
+      place--;
+    }
+    final newEvents = [...events]..insert(place, event);
     final newLastSeen = Map<String, DeviceLastSeen>.of(lastSeenByDevice);
     _rememberIfLatest(newLastSeen, event);
     return EventLog(

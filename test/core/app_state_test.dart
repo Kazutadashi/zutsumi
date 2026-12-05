@@ -63,7 +63,6 @@ void main() {
 
     expect(problem, isNull);
     expect(firstRun.dataFolder, isNotNull);
-    expect(firstRun.eventWriter, isNotNull);
     expect(firstRun.eventLog!.events, isEmpty);
 
     final secondRun = makeAppState();
@@ -88,12 +87,30 @@ void main() {
     await appState.load();
     await appState.chooseLinuxDataFolder(dataFolder.path);
 
-    await appState.eventWriter!.write(module: 'habits', type: 'a', data: {});
+    await appState.writeEvent(module: 'habits', type: 'a', data: {});
     await appState.reloadEvents();
 
     expect(appState.eventLog!.events, hasLength(1));
     final lastSeen = appState.eventLog!.lastSeenByDevice;
     expect(lastSeen.keys.single, appState.settings!.deviceId);
+  });
+
+  test('reading again without changes keeps what was worked out', () async {
+    final appState = makeAppState();
+    await appState.load();
+    await appState.chooseLinuxDataFolder(dataFolder.path);
+    await appState.writeEvent(module: 'habits', type: 'a', data: {});
+    await appState.reloadEvents();
+    final log = appState.eventLog;
+    var builds = 0;
+    String build(List<Object> events) => 'built ${++builds}';
+    appState.derived('test', build, module: 'habits');
+
+    await appState.reloadEvents();
+
+    expect(appState.eventLog, same(log));
+    appState.derived('test', build, module: 'habits');
+    expect(builds, 1);
   });
 
   test('renaming the device is saved and used for new events', () async {
@@ -102,7 +119,7 @@ void main() {
     await appState.chooseLinuxDataFolder(dataFolder.path);
 
     expect(await appState.renameDevice('  my-laptop  '), isNull);
-    final event = await appState.eventWriter!.write(
+    final event = await appState.writeEvent(
       module: 'habits',
       type: 'a',
       data: {},

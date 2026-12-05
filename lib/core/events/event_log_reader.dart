@@ -21,17 +21,27 @@ const String eventsFolderName = 'events';
 /// [DataFolderException] if the folder or a file cannot be read at all.
 /// Damaged lines inside a file do not throw; they are listed in
 /// [EventLog.problems].
-Future<EventLog> readEventLog(DataFolder dataFolder, {DateTime? now}) async {
-  final fileNames = await dataFolder.listFileNames(eventsFolderName);
-  final parsedFiles = <ParsedEventFile>[];
+Future<EventLog> readEventLog(DataFolder dataFolder, {DateTime? now}) async =>
+    eventLogFrom(await readEventFiles(dataFolder), now: now ?? DateTime.now());
 
-  for (final fileName in fileNames) {
-    if (fileName.startsWith('.')) {
-      continue;
+/// The text of every event file, by file name, without hidden files.
+/// Kept apart from parsing, so a caller can see that nothing changed
+/// since the last read and skip the parsing (see `AppState`).
+Future<Map<String, String>> readEventFiles(DataFolder dataFolder) async {
+  final texts = <String, String>{};
+  for (final fileName in await dataFolder.listFileNames(eventsFolderName)) {
+    if (!fileName.startsWith('.')) {
+      texts[fileName] = await dataFolder.readTextFile(
+        '$eventsFolderName/$fileName',
+      );
     }
-    final text = await dataFolder.readTextFile('$eventsFolderName/$fileName');
-    parsedFiles.add(parseEventFile(fileName, text));
   }
-
-  return buildEventLog(parsedFiles, now: now ?? DateTime.now());
+  return texts;
 }
+
+/// The event log of the files [texts] (from [readEventFiles]).
+EventLog eventLogFrom(Map<String, String> texts, {required DateTime now}) =>
+    buildEventLog([
+      for (final MapEntry(key: name, value: text) in texts.entries)
+        parseEventFile(name, text),
+    ], now: now);

@@ -25,7 +25,6 @@ void main() {
   test('the clock style never changes how times are saved', () {
     showTimesIn24Hours = false;
     expect(const ClockTime(19, 30).toString(), '19:30');
-    expect(formatTimeOfDay(DateTime(2026, 11, 19, 19, 30)), '19:30');
   });
 
   test('a day starts at midnight', () {

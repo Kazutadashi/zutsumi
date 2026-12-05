@@ -181,51 +181,22 @@ class ExerciseLog {
 
   /// The sets of [exerciseId] on [date] that are not deleted, in the
   /// order they were logged.
-  List<ExerciseSet> setsOn(String date, String exerciseId) {
-    return sets
-        .where(
-          (set) =>
-              set.date == date &&
-              set.exerciseId == exerciseId &&
-              !set.isDeleted,
-        )
-        .toList();
-  }
+  List<ExerciseSet> setsOn(String date, String exerciseId) =>
+      _setsByDayAndExercise['$date $exerciseId'] ?? const [];
 
-  /// The last day before [date] (`YYYY-MM-DD`) with sets of [exerciseId],
-  /// and those sets in the order they were logged: the session to
-  /// compare with. Null if there is none.
-  ({String date, List<ExerciseSet> sets})? previousSessionOf(
-    String exerciseId,
-    String date,
-  ) {
-    String? latest;
+  /// The sets that are not deleted, by `"<date> <exercise id>"`, in the
+  /// order logged. Built once, the first time it is needed: the screens
+  /// and charts look up many days, and must not search every set each
+  /// time.
+  late final Map<String, List<ExerciseSet>> _setsByDayAndExercise = () {
+    final byKey = <String, List<ExerciseSet>>{};
     for (final set in sets) {
-      // Dates written as YYYY-MM-DD sort like the days they name.
-      final isEarlier = set.date.compareTo(date) < 0;
-      final isLater = latest == null || set.date.compareTo(latest) > 0;
-      if (set.exerciseId == exerciseId &&
-          !set.isDeleted &&
-          isEarlier &&
-          isLater) {
-        latest = set.date;
+      if (!set.isDeleted) {
+        (byKey['${set.date} ${set.exerciseId}'] ??= []).add(set);
       }
     }
-    if (latest == null) {
-      return null;
-    }
-    return (date: latest, sets: setsOn(latest, exerciseId));
-  }
-
-  /// The most recently logged set of [exerciseId], or null if none.
-  ExerciseSet? lastSetOf(String exerciseId) {
-    for (final set in sets.reversed) {
-      if (set.exerciseId == exerciseId && !set.isDeleted) {
-        return set;
-      }
-    }
-    return null;
-  }
+    return byKey;
+  }();
 }
 
 /// Reads a `goal_recorded` event's [data], or returns null if it is not
