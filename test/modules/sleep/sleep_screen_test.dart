@@ -86,7 +86,13 @@ void main() {
     final log = SleepLog.fromEvents(appState.eventLog!.events);
     expect(log.wakeUpOn(date)!.clock, const ClockTime(7, 0));
     expect(log.bedtimeOf(date), isNull);
-    expect(find.byTooltip('Clear this day'), findsOneWidget);
+    // The header's one action: Clear, or in the evening "Going to bed
+    // now", which comes first.
+    expect(
+      find.byTooltip('Clear this day').evaluate().length +
+          find.text('Going to bed now').evaluate().length,
+      1,
+    );
   });
 
   testWidgets('one tap saves waking up now; going to bed in the evening', (
@@ -185,14 +191,14 @@ void main() {
     expect(find.text('30 min'), findsNWidgets(2));
   });
 
-  testWidgets('naps: a Naps card with Add, saying when there are none', (
+  testWidgets('naps: a Naps card with Add, and no rows when there are none', (
     tester,
   ) async {
     await openSleepScreen(tester);
 
     expect(find.text('Naps'), findsOneWidget);
     expect(find.widgetWithText(ActionButton, 'Add'), findsOneWidget);
-    expect(find.text('No naps on this day.'), findsOneWidget);
+    expect(find.byTooltip('Edit nap'), findsNothing);
   });
 
   test('the bar\'s scale names hours plainly', () {

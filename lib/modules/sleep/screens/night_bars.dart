@@ -18,7 +18,7 @@ const List<String> _weekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const double _labelHeight = 18;
 
 /// How tall the bars' area is.
-const double _barsHeight = 72;
+const double _barsHeight = 52;
 
 /// The time a full-height bar stands for, unless a night was longer.
 const Duration _fullBar = Duration(hours: 10);

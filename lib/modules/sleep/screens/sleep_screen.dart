@@ -103,18 +103,11 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                     CardHeader(
                       icon: Icons.schedule,
                       title: showsToday ? 'Today' : 'This day',
-                      // Clearing, quiet in the header: it is rare, and
+                      // One action at a time: the one-tap "now" button
+                      // when there is one (the usual case, morning and
+                      // night), else clearing, quiet: it is rare, and
                       // can be undone right after.
-                      action: wakeUp == null && bedtime == null
-                          ? null
-                          : IconButton(
-                              tooltip: 'Clear this day',
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant,
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _clearDay([?wakeUp, ?bedtime]),
-                            ),
+                      action: _headerAction(shownDay, wakeUp, bedtime),
                     ),
                     const SizedBox(height: 8),
                     _DayEntry(
@@ -152,9 +145,9 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                         ),
                       ),
                     ),
-                    if (log.napsOn(date).isEmpty)
-                      const NoteText('No naps on this day.')
-                    else ...[
+                    // No naps: the header alone says so, with Add; a line
+                    // saying "none" would only push the page down.
+                    if (log.napsOn(date).isNotEmpty) ...[
                       const SizedBox(height: 4),
                       ..._buildNaps(log.napsOn(date)),
                     ],
@@ -189,6 +182,71 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
           onTap: () => _editNap(nap),
         ),
     ];
+  }
+
+  /// The Today card's one action: "Woke up now" or "Going to bed now"
+  /// when it is time for it, else a quiet Clear if anything is saved.
+  Widget? _headerAction(
+    DateTime day,
+    SleepMoment? wakeUp,
+    SleepMoment? bedtime,
+  ) {
+    final kind = _nowKind(day, wakeUp, bedtime);
+    if (kind != null) {
+      final isWake = kind == MomentKind.wokeUp;
+      return ActionButton(
+        icon: isWake ? Icons.wb_sunny_outlined : Icons.bedtime_outlined,
+        label: isWake ? 'Woke up now' : 'Going to bed now',
+        onPressed: () => _saveNow(kind, day),
+      );
+    }
+    if (wakeUp == null && bedtime == null) {
+      return null;
+    }
+    return IconButton(
+      tooltip: 'Clear this day',
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      icon: const Icon(Icons.delete_outline),
+      onPressed: () => _clearDay([?wakeUp, ?bedtime]),
+    );
+  }
+
+  /// The one-tap button for right now, if there is one: "Woke up now"
+  /// until the wake-up is saved, then, in the evening and night (from
+  /// [_eveningHour] until the day ends at [dayStartHour]), "Going to bed
+  /// now" until the bedtime is. Only for today: other days are logged
+  /// after the fact.
+  MomentKind? _nowKind(
+    DateTime day,
+    SleepMoment? wakeUp,
+    SleepMoment? bedtime,
+  ) {
+    if (day != today()) {
+      return null;
+    }
+    if (wakeUp == null) {
+      return MomentKind.wokeUp;
+    }
+    final hour = DateTime.now().hour;
+    final isEvening = hour >= _eveningHour || hour < dayStartHour;
+    if (bedtime == null && isEvening) {
+      return MomentKind.wentToBed;
+    }
+    return null;
+  }
+
+  /// Saves [kind] as happening now, to the minute, in one tap: no time
+  /// to pick, which is the common case in the morning and at night.
+  Future<void> _saveNow(MomentKind kind, DateTime day) async {
+    final now = DateTime.now();
+    final moment = DateTime(now.year, now.month, now.day, now.hour, now.minute);
+    HapticFeedback.selectionClick();
+    await saveOrShowError(
+      context,
+      () =>
+          SleepActions(widget.appState)
+              .recordMoment(kind: kind, day: day, at: moment),
+    );
   }
 
   /// Deletes the day's saved times ([saved]), with Undo.
@@ -275,40 +333,6 @@ class _DayEntryState extends State<_DayEntry> {
   bool get _wakeIsSuggestion =>
       widget.wakeUp == null &&
       _wokeUp == wakeUpMoment(widget.day, widget.wakeGuess);
-
-  /// The one-tap button for right now, if there is one: "Woke up now"
-  /// until the wake-up is saved, then, in the evening and night (from
-  /// [_eveningHour] until the day ends at [dayStartHour]), "Going to bed
-  /// now" until the bedtime is. Only for today: other days are logged
-  /// after the fact.
-  MomentKind? get _nowKind {
-    if (widget.day != today()) {
-      return null;
-    }
-    if (widget.wakeUp == null) {
-      return MomentKind.wokeUp;
-    }
-    final hour = DateTime.now().hour;
-    final isEvening = hour >= _eveningHour || hour < dayStartHour;
-    if (widget.bedtime == null && isEvening) {
-      return MomentKind.wentToBed;
-    }
-    return null;
-  }
-
-  /// Saves [kind] as happening now, to the minute, in one tap: no time
-  /// to pick, which is the common case in the morning and at night.
-  Future<void> _saveNow(MomentKind kind) async {
-    final now = DateTime.now();
-    final moment = DateTime(now.year, now.month, now.day, now.hour, now.minute);
-    HapticFeedback.selectionClick();
-    await saveOrShowError(
-      context,
-      () =>
-          SleepActions(widget.appState)
-              .recordMoment(kind: kind, day: widget.day, at: moment),
-    );
-  }
 
   /// Saves a time as soon as it is picked: the one way a logged value
   /// is saved on a tab. Checked against the other time first (only a
@@ -399,25 +423,6 @@ class _DayEntryState extends State<_DayEntry> {
           const SizedBox(height: 8),
           ProblemText(_problem!),
         ],
-        if (_nowKind != null) ...[
-          const SizedBox(height: 16),
-          // The tab's one main action at this hour: tinted, like every
-          // action button.
-          FilledButton.icon(
-            style: tintedButtonStyle(context),
-            onPressed: () => _saveNow(_nowKind!),
-            icon: Icon(
-              _nowKind == MomentKind.wokeUp
-                  ? Icons.wb_sunny_outlined
-                  : Icons.bedtime_outlined,
-            ),
-            label: Text(
-              _nowKind == MomentKind.wokeUp
-                  ? 'Woke up now'
-                  : 'Going to bed now',
-            ),
-          ),
-        ],
       ],
     );
   }
@@ -455,24 +460,23 @@ class _LastNightCard extends StatelessWidget {
         CardHeader(
           icon: Icons.nights_stay_outlined,
           title: isToday ? 'Last night' : 'The night before',
+          // The hours slept, large, at the header's right: the number
+          // that matters most here, on the card's first line.
+          action: slept == null
+              ? null
+              : ValueText(
+                  formatDuration(slept),
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  unitStyle: textTheme.titleSmall?.copyWith(color: muted),
+                ),
         ),
         if (slept == null)
           const NoteText('Not logged yet.')
         else ...[
-          // The hours slept, large: the moon is in the card's header.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: ValueText(
-              formatDuration(slept),
-              style: textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.w500,
-              ),
-              unitStyle: textTheme.titleMedium?.copyWith(color: muted),
-            ),
-          ),
           if (bedtime != null && wakeUp != null) ...[
-            const SizedBox(height: Spacing.medium),
+            const SizedBox(height: Spacing.small),
             TimeSpanBar(
               start: bedtime.clock,
               end: wakeUp.clock,
@@ -487,7 +491,7 @@ class _LastNightCard extends StatelessWidget {
           ],
         ],
         // The week behind it, so one night is seen against the others.
-        const Divider(height: 2 * Spacing.medium),
+        const SizedBox(height: Spacing.screen),
         NightBars(log: log, day: day),
       ],
     );
