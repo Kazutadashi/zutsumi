@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../dates.dart';
 import '../events/event_log.dart';
+import '../storage/data_folder.dart';
 import '../widgets/section_card.dart';
 
 /// Shows every device that has written events, with the time of its
@@ -58,11 +59,28 @@ class _DevicesSectionState extends State<DevicesSection> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                InfoText(
-                  label: device.deviceId == thisDeviceId
-                      ? 'This device'
-                      : 'Other device',
-                  text: device.deviceName,
+                Row(
+                  children: [
+                    Expanded(
+                      child: InfoText(
+                        label: device.deviceId == thisDeviceId
+                            ? 'This device'
+                            : 'Other device',
+                        text: device.deviceName,
+                      ),
+                    ),
+                    // Only another device can be removed: an old install
+                    // or a test one. This one is where the app runs.
+                    if (device.deviceId != thisDeviceId)
+                      TextButton(
+                        onPressed: () => _remove(
+                          device.deviceId,
+                          device.deviceName,
+                          eventLog,
+                        ),
+                        child: const Text('Remove…'),
+                      ),
+                  ],
                 ),
                 NoteText(
                   'Last event '
@@ -93,6 +111,58 @@ class _DevicesSectionState extends State<DevicesSection> {
         ..._warnings(eventLog),
       ],
     );
+  }
+
+  /// Asks, then takes the device's events out of the event file into
+  /// `backups/removed-devices/` (see `AppState.removeDevice`).
+  Future<void> _remove(String deviceId, String name, EventLog eventLog) async {
+    final count = eventLog.events
+        .where((event) => event.deviceId == deviceId)
+        .length;
+    final colors = Theme.of(context).colorScheme;
+    final isSure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Remove $name?'),
+        content: Text(
+          'Its ${count == 1 ? '1 entry' : '$count entries'} will leave the '
+          'app, the charts and the exports, on every device once synced.\n\n'
+          'They are kept in your data folder, in '
+          'backups/removed-devices/$deviceId.jsonl. To bring them back, '
+          'add that file\'s lines to events/events.jsonl and delete it.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: colors.error),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (isSure != true || !mounted) {
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final moved = await widget.appState.removeDevice(deviceId);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Removed $name: ${moved == 1 ? '1 entry' : '$moved entries'} '
+            'moved to backups.',
+          ),
+        ),
+      );
+    } on DataFolderException catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not remove $name: ${error.message}')),
+      );
+    }
   }
 
   /// Warnings the user should know about. Nothing is ever hidden: every

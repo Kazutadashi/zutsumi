@@ -12,7 +12,8 @@
 /// layout (one file per device, or `foods.jsonl`). Its events that
 /// `events.jsonl` lacks are appended to it, then the file is copied to
 /// `backups/` and removed from `events/`. Nothing is ever overwritten,
-/// and the original file stays in the backups.
+/// and the original file stays in the backups. Events of a removed
+/// device (see `remove_device.dart`) are not gathered in again.
 library;
 
 import 'dart:convert';
@@ -21,6 +22,7 @@ import '../dates.dart';
 import '../storage/data_folder.dart';
 import 'event_log_reader.dart';
 import 'monthly_backup.dart';
+import 'remove_device.dart';
 
 /// The event file.
 const String eventsFileName = 'events.jsonl';
@@ -56,6 +58,8 @@ Future<int> gatherEventFiles(DataFolder dataFolder, DateTime now) async {
     endsMidLine = text.isNotEmpty && !text.endsWith('\n');
   }
 
+  final removed = await removedDeviceIds(dataFolder);
+
   String two(int number) => number.toString().padLeft(2, '0');
   final stamp =
       '${formatDate(now)}-${two(now.hour)}${two(now.minute)}${two(now.second)}';
@@ -66,7 +70,7 @@ Future<int> gatherEventFiles(DataFolder dataFolder, DateTime now) async {
     for (final line in const LineSplitter().convert(text)) {
       final id = _idOf(line);
       // A line that is not an event stays only in the backup copy.
-      if (id == null || !known.add(id)) {
+      if (id == null || removed.contains(deviceIdOf(line)) || !known.add(id)) {
         continue;
       }
       missing.writeln(line);

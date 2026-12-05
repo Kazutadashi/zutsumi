@@ -103,6 +103,16 @@ class EventWriter {
     return thisWrite.then((_) => event);
   }
 
+  /// Runs [task] between writes: after every write already asked for,
+  /// and before any asked for later. For a change that rewrites the event
+  /// file ("Remove device"), so no event is appended while it is being
+  /// rewritten, and lost.
+  Future<T> betweenWrites<T>(Future<T> Function() task) {
+    final thisTask = _previousWrite.then((_) => task());
+    _previousWrite = thisTask.then<void>((_) {}, onError: (Object _) {});
+    return thisTask;
+  }
+
   /// Returns the current time, but always at least one millisecond after
   /// the previous event from this writer.
   ///

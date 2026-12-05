@@ -10,9 +10,11 @@
 /// A data folder only offers seven operations: list files, list folders,
 /// read a file, append to a file, replace a file, delete a file, and
 /// measure how much room files take. There is no way to rename a file.
-/// The event log is append-only; replacing is used for one kind of file
-/// only, an object table such as `foods.csv` (one row per food, changed
-/// in place: see `lib/core/tables/`), always after a copy in `backups/`.
+/// The event log is append-only; replacing is used for two things only,
+/// each after a copy in `backups/`: an object table such as `foods.csv`
+/// (one row per food, changed in place: see `lib/core/tables/`), and
+/// "Remove device" in Settings, which the user confirms, taking an old
+/// install's events out of the event file (see `removeDeviceEvents`).
 /// Deleting is used for two things only, each after a copy is made in
 /// `backups/`: "Clear all data" in Settings, which the user confirms,
 /// and gathering a sync tool's conflict copy (or an older per-device
@@ -56,8 +58,8 @@ abstract class DataFolder {
   /// Replaces the whole file at [filePath] with [text], creating it (and
   /// any missing folders above it) if needed.
   ///
-  /// Only object tables use this (see `ObjectTableFile`), after copying
-  /// the old file to `backups/`. Throws [DataFolderException] if the file
+  /// Only object tables (see `saveObjectTable`) and "Remove device" (see
+  /// `removeDeviceEvents`) use this, after copying to `backups/`. Throws [DataFolderException] if the file
   /// cannot be written.
   Future<void> replaceTextFile(String filePath, String text);
 

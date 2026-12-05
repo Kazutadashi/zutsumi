@@ -97,8 +97,10 @@ There are two data files, both shared by every device:
 ### `events/events.jsonl`
 
 - Every device **only appends** to it. Nothing already in it is changed
-  or removed. "Clear all data" is the only thing that deletes it, after
-  a backup.
+  or removed, with two exceptions the user confirms, each after a copy
+  in `backups/`: "Clear all data" deletes it, and "Remove device" takes
+  one old install's events out of it (see
+  [Removing a device](#backupsremoved-devicesdevice-idjsonl)).
 - Each event says which device wrote it (`device_id`, a random id made
   once per install, and `device_name`), so the devices can still be
   told apart.
@@ -189,6 +191,23 @@ a row deleted or lost since comes back.
 A backup made in an earlier layout (one file per device) is restored
 the same way, into a file of that name, which the app then gathers into
 `events.jsonl`.
+
+### `backups/removed-devices/<device id>.jsonl`
+
+"Remove device" in Settings › Devices is for an install no longer in
+use, such as a phone given away or a test install. It copies every event
+that device wrote (by `device_id`) into this file, then rewrites
+`events/events.jsonl` without them; lines that are not events stay. The
+device then leaves the app, the charts and the exports.
+
+The file's name is the record of the removal: when gathering a conflict
+copy, the app leaves out events of any device with a file here, so a
+device that had not synced the removal yet cannot bring them back. (A
+reader that does not gather, such as the Python package, would still
+read such a conflict copy until the app has gathered it.)
+
+To undo a removal, append the file's lines to `events/events.jsonl`
+and delete the file. The events are as they were written, ids and all.
 
 ### `README.txt`
 

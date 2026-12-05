@@ -17,6 +17,7 @@ import 'events/backup_and_clear.dart';
 import 'events/folder_readme.dart';
 import 'events/monthly_backup.dart';
 import 'events/event_writer.dart';
+import 'events/remove_device.dart';
 import 'settings/app_settings.dart';
 import 'storage/android_data_folder.dart';
 import 'storage/data_folder.dart';
@@ -548,6 +549,30 @@ class AppState extends ChangeNotifier {
         }
         return settings.copyWith(unusedDeviceIds: ids);
       });
+
+  /// Takes every event of the device [deviceId] (an old install, never
+  /// this one) out of the event file, into `backups/removed-devices/`,
+  /// and reads the data again. Returns how many events were moved. See
+  /// `removeDeviceEvents`. Throws [DataFolderException] if the folder
+  /// cannot be read or written.
+  Future<int> removeDevice(String deviceId) async {
+    final dataFolder = _dataFolder;
+    final writer = _eventWriter;
+    if (dataFolder == null || writer == null) {
+      return 0;
+    }
+    if (deviceId == settings?.deviceId) {
+      throw ArgumentError('This device cannot remove itself.');
+    }
+    final moved = await writer.betweenWrites(
+      () => removeDeviceEvents(dataFolder, deviceId),
+    );
+    if (settings?.unusedDeviceIds.contains(deviceId) ?? false) {
+      await setDeviceUnused(deviceId, isUnused: false);
+    }
+    await reloadEvents();
+    return moved;
+  }
 
   /// Shows measurements in `metric` or `imperial` units.
   Future<void> setUnits(String units) =>
