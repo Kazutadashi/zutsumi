@@ -5,7 +5,7 @@ library;
 
 import 'food_serving.dart';
 
-/// What was read from a label's text or JSON.
+/// What was read from a label's text, CSV or JSON.
 class LabelReading {
   /// Creates a reading.
   const LabelReading({
@@ -36,7 +36,7 @@ class LabelReading {
   /// The ingredients, as written after "Ingredients:", if given.
   final String? ingredients;
 
-  /// Names in pasted JSON that Ippo does not know, so they were left
+  /// Names in pasted CSV or JSON that Ippo does not know, so they were left
   /// out, such as a misspelled nutrient. Shown, so nothing is dropped
   /// silently.
   final List<String> unusedNames;

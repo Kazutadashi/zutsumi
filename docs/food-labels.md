@@ -2,7 +2,8 @@
 
 When you add or edit a food (**Food › + Add food › + New food**), the
 form has a **Fill in from a label** button at the top. It opens a screen
-where you paste a nutrition label, as **JSON** or as plain text. As you
+where you paste a nutrition label, as **CSV** or as plain text (the
+JSON of earlier versions also works). As you
 paste or type, the screen lists what it found under the box (name,
 serving, every nutrient), so you can see whether it worked before
 tapping **Fill in**. You can check and change everything again before
@@ -12,22 +13,56 @@ Ippo never goes online, so it cannot read a photo by itself. The quickest
 way is:
 
 1. Take a photo of the label.
-2. Tap **Copy the format**. It copies instructions for the JSON format
+2. Tap **Copy the format**. It copies instructions for the CSV format
    below, including the full list of nutrient names.
 3. Send the photo and those instructions to an AI assistant (such as
-   Claude). It replies with JSON.
+   Claude). It replies with two lines of CSV.
 4. Copy the answer, tap **Paste**, check what was found, tap **Fill in**.
 
 Plain label text also works: copy it from a shop's website or a food
 database, or type it.
 
 
-## The JSON format
+## The CSV format
 
-JSON is the main format: assistants write it reliably, and it uses the
-same names as Ippo's data (`food_created` in `docs/data-format.md`), so
-what you paste is exactly what gets saved, and the same JSON is easy to
-make or check in Python.
+CSV is the main format. A food is a flat record, and the columns are
+those of the food list, `tables/foods.csv` (see "Module: food" in
+`docs/data-format.md`), so what you paste is what goes into the list,
+and a row is easy to make or check in a spreadsheet or Python.
+
+```csv
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,fat_g,saturated_fat_g,carbohydrates_g,sugars_g,fiber_g,proteins_g,sodium_mg,ingredients
+Potato chips,g,serving,chips,9,28,150,9,1.5,15,1,1,2,170,"Potatoes, sunflower oil, salt."
+```
+
+| Column | Meaning |
+| --- | --- |
+| `name` | The food's name. Required, with at least one nutrient column, for the text to be read as CSV. |
+| `measured_in` | `g` or `ml`. Anything else is taken as `g`. |
+| `per` | `serving` if the values are per serving, `100` if per 100 g or 100 ml. Per serving if left empty. The one column `foods.csv` does not have: it lets the numbers be copied as the label prints them, and Ippo, not the assistant, works out the values per 100. |
+| `serving_unit`, `serving_count`, `serving_amount` | `serving_count` pieces of `serving_unit` weigh `serving_amount` (in `measured_in` units). "2/3 cup (55 g)" is `cup`, `0.667`, `55`. |
+| a nutrient, such as `fat_g` | Its value per `per`, in the unit its name ends in. Only the nutrients the label shows need a column. `energy_kj` is turned into kcal if there is no `energy_kcal`; salt is worked out from `sodium_mg` if not given. |
+| a nutrient per 100, such as `fat_g_per_100` | Its value per 100, whatever `per` says: the food list's own columns. So rows copied from a `foods.csv` (yours, or the shared list in `foods/`), with its header line, work as they are. |
+| `ingredients` | The ingredients, as on the label, in double quotes. |
+
+Details:
+
+- Standard CSV (RFC 4180): a cell with a comma or a quote is in double
+  quotes, a quote inside doubled. A ```` ```csv ```` block around it is
+  ignored.
+- Empty cells are simply not filled in. Nothing is guessed.
+- With several rows, the first is read (a meal reads them all, below).
+- The food list's bookkeeping columns (`food_id`, `deleted`,
+  `created_at`, `updated_at`, `updated_by`) are skipped. Any other
+  column Ippo does not know (a `brand`, a misspelled nutrient) is listed
+  under the box as "Not used", so nothing is dropped silently.
+
+
+## The JSON format (earlier versions)
+
+JSON in this shape, which earlier versions copied, is still read, so a
+saved prompt keeps working. It uses the same names as the CSV, with the
+serving and the nutrients as objects.
 
 ```json
 {
@@ -68,8 +103,8 @@ Details:
   and `null` are left out.
 - Names Ippo does not know (a misspelled nutrient, a `brand`) are listed
   under the box as "Not used", so nothing is dropped silently.
-- If the text is not JSON in this shape, it is read as label text
-  (below).
+- If the text is neither CSV nor JSON in these shapes, it is read as
+  label text (below).
 
 
 ## Pasting a whole meal
@@ -86,10 +121,19 @@ go, use **Food › + Add food › Paste a meal**:
    in your foods**, and anything it could not read, with the reason.
 4. Check the day and time, and tap **Log**.
 
-The JSON is a list of foods, each written as above plus `amount`: how
-much was eaten, in its `measured_in` units. `time` (`"HH:MM"`) is
-optional. A plain list of foods, without the object around it, also
-works.
+The CSV has one line per food, written as above, plus `amount`: how
+much was eaten, in its `measured_in` units. A `time` column (`HH:MM`)
+is optional; the first time given is the meal's.
+
+```csv
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,fat_g,sodium_mg,amount,time
+Potato chips,g,serving,chips,9,28,150,9,170,46,12:30
+Ham,g,100,,,,110,3,1100,39,
+```
+
+The JSON of earlier versions also works: a list of foods, each written
+as for one food plus `amount`, with an optional `time`, or a plain list
+of foods without the object around it.
 
 ```json
 {

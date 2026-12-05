@@ -8,23 +8,23 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/number_input.dart';
 import '../food_serving.dart';
-import '../label_json.dart';
+import '../label_csv.dart';
 import '../nutrients.dart';
 import '../nutrition_label.dart';
 
 /// What the empty box says: what to paste, in plain words, with a
-/// short example of label text. (JSON works too; the ⓘ explains.)
+/// short example of label text. (CSV and JSON work too; the ⓘ explains.)
 const String _boxHint = '''Paste the label here, for example:
 Serving size 9 chips (28 g)
 Calories 150
 Fat 9 g
 Protein 2 g''';
 
-/// Takes a label's JSON or text, shows what was read from it as it is
+/// Takes a label's CSV, JSON or text, shows what was read from it as it is
 /// typed or pasted, and closes with the reading when the person taps
 /// "Fill in" (or with nothing when closed).
 ///
-/// How to get a label into JSON is explained behind the ⓘ button, so
+/// How to get a label into CSV is explained behind the ⓘ button, so
 /// the screen itself stays short: a Paste button, the box, and what
 /// was found.
 class LabelPasteScreen extends StatefulWidget {
@@ -76,12 +76,10 @@ class _LabelPasteScreenState extends State<LabelPasteScreen> {
   }
 
   Future<void> _copyFormat() async {
-    await Clipboard.setData(ClipboardData(text: labelJsonPrompt()));
+    await Clipboard.setData(ClipboardData(text: labelCsvPrompt()));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Copied: instructions for the JSON format.'),
-        ),
+        const SnackBar(content: Text('Copied: instructions for the format.')),
       );
     }
   }
@@ -141,7 +139,7 @@ class _LabelPasteScreenState extends State<LabelPasteScreen> {
               fontFamily: 'monospace',
             ),
             decoration: InputDecoration(
-              labelText: 'Label as JSON or text',
+              labelText: 'Label as CSV or text',
               alignLabelWithHint: true,
               hintText: _boxHint,
               hintMaxLines: 6,
@@ -329,7 +327,7 @@ class _HowToDialog extends StatelessWidget {
           const Text(
             'Ippo never goes online and sends nothing anywhere, so it '
             'cannot read a photo itself. An AI assistant can, and can '
-            'write the label as JSON. The photo goes only where you send '
+            'write the label as CSV. The photo goes only where you send '
             'it:',
           ),
           const SizedBox(height: 12),
@@ -351,8 +349,9 @@ class _HowToDialog extends StatelessWidget {
           const Text(
             'Plain label text works too: copy it from a shop\'s website or '
             'a food database, or type it, one value per line ("Calories '
-            '150", "Fat 9 g", "Per 100 g"). JSON copied from a food in '
-            'another Ippo data folder also works.',
+            '150", "Fat 9 g", "Per 100 g"). A row copied from a '
+            'foods.csv, with its header line, also works, and so does the '
+            'JSON format of earlier versions.',
           ),
         ],
       ),

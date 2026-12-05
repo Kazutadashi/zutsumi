@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Logging a whole meal at once from pasted JSON: new foods are added to
+/// Logging a whole meal at once from pasted CSV (or JSON): new foods are added to
 /// the list, and every food gets an entry with the amount eaten.
 library;
 
@@ -16,11 +16,13 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/time_fields.dart';
 import '../food_actions.dart';
 import '../food_diary.dart';
+import '../label_csv.dart';
 import '../meal_json.dart';
 import '../nutrients.dart';
 import 'food_entry_form_screen.dart';
 
-/// Paste a meal written as JSON (see `meal_json.dart`), check what was
+/// Paste a meal written as CSV or JSON (see `label_csv.dart` and
+/// `meal_json.dart`), check what was
 /// read, and log it on a day and time. Closes with `true` once logged.
 class MealPasteScreen extends StatefulWidget {
   /// Creates the screen for logging on [date] (`YYYY-MM-DD`); [isToday]
@@ -69,7 +71,9 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
 
   void _read() {
     final text = _textField.text;
-    final meal = text.trim().isEmpty ? null : readMealJson(text);
+    final meal = text.trim().isEmpty
+        ? null
+        : readMealCsv(text) ?? readMealJson(text);
     setState(() {
       _meal = meal;
       // A time in the paste is taken over; the field can still change it.
@@ -96,7 +100,7 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
   }
 
   Future<void> _copyFormat() async {
-    await Clipboard.setData(ClipboardData(text: mealJsonPrompt()));
+    await Clipboard.setData(ClipboardData(text: mealCsvPrompt()));
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Copied: instructions for a meal.')),
@@ -180,7 +184,7 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(fontFamily: 'monospace'),
             decoration: InputDecoration(
-              labelText: 'Meal as JSON',
+              labelText: 'Meal as CSV',
               alignLabelWithHint: true,
               hintText:
                   'Tap "Copy the format", send it to an AI assistant with '
@@ -203,7 +207,7 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
             const SizedBox(height: Spacing.small),
             const ProblemText(
               'This is not a meal in the copied format. Ask the assistant '
-              'for the format again, or check the JSON is complete.',
+              'for the format again, or check the answer is complete.',
             ),
           ],
           if (meal != null) ...[
@@ -338,7 +342,9 @@ class _HowTo extends StatelessWidget {
         '4. Copy its answer and tap "Paste".\n'
         '5. Check the foods and the time, then tap "Log".\n\n'
         'New foods are added to your foods, so next time you can pick '
-        'them from the list. Foods you already have keep their values.',
+        'them from the list. Foods you already have keep their values.\n\n'
+        'The format is CSV, one line per food, with the same columns as '
+        'your food list. The JSON format of earlier versions still works.',
       ),
       actions: [
         TextButton(

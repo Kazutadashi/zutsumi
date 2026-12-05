@@ -145,7 +145,7 @@ class _ChooseFoodScreenState extends State<ChooseFoodScreen> {
             children: [
               // A new food: in the right half, where the tabs have their
               // add buttons.
-              // A whole meal at once, pasted as JSON: in the left half, the
+              // A whole meal at once, pasted as CSV: in the left half, the
               // quieter of the two, as Quick food is on the Food tab.
               Row(
                 children: [

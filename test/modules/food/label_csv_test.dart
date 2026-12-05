@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+/// Tests for [readLabelCsv], [readMealCsv] and their prompts.
+library;
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ippo/modules/food/label_csv.dart';
+import 'package:ippo/modules/food/nutrients.dart';
+import 'package:ippo/modules/food/nutrition_label.dart';
+
+void main() {
+  test('reads one food per serving, as the label prints it', () {
+    final reading = readLabelCsv('''
+```csv
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,fat_g,sodium_mg,ingredients
+Potato chips,g,serving,chips,9,28,150,9,170,"Potatoes, sunflower oil, salt."
+```''')!;
+    expect(reading.name, 'Potato chips');
+    expect(reading.isPer100, isFalse);
+    expect(reading.serving!.unit, 'chips');
+    expect(reading.serving!.count, 9);
+    expect(reading.serving!.amount, 28);
+    expect(reading.nutrients[energyKey], 150);
+    expect(reading.nutrients['fat_g'], 9);
+    // Salt is worked out from sodium, as for JSON.
+    expect(reading.nutrients['salt_g'], 0.4);
+    expect(reading.ingredients, 'Potatoes, sunflower oil, salt.');
+    expect(reading.unusedNames, isEmpty);
+  });
+
+  test('a row copied from foods.csv is read per 100, quietly', () {
+    final reading = readLabelCsv(
+      'food_id,name,measured_in,serving_unit,serving_count,serving_amount,'
+      'energy_kcal_per_100,proteins_g_per_100,ingredients,deleted,'
+      'created_at,updated_at,updated_by,brand\n'
+      '0190-a,Oats,g,cup,0.5,40,379,13.2,,false,2026-01-01T08:00:00+01:00,'
+      '2026-01-01T08:00:00+01:00,dev,Acme\n',
+    )!;
+    expect(reading.name, 'Oats');
+    expect(reading.isPer100, isTrue);
+    expect(reading.nutrients[energyKey], 379);
+    expect(reading.nutrients['proteins_g'], 13.2);
+    // Only the column that is neither the app's nor a food's own.
+    expect(reading.unusedNames, ['brand']);
+  });
+
+  test('an unknown column is shown as not used', () {
+    final reading = readLabelCsv(
+      'name,per,energy_kcal,vitamin_q_mg\nTea,100,1,3\n',
+    )!;
+    expect(reading.unusedNames, ['vitamin_q_mg']);
+  });
+
+  test('text that is not a CSV of foods is left to the other readers', () {
+    expect(readLabelCsv('Calories 150, Fat 9 g\nProtein 2 g'), isNull);
+    expect(readLabelCsv('name,colour\nTea,green\n'), isNull);
+    expect(readLabelCsv('name,energy_kcal\n'), isNull);
+    // Label text still reads as label text.
+    expect(readNutritionLabel('Calories 150\nFat 9 g').nutrients['fat_g'], 9);
+  });
+
+  test('reads a meal, one line per food, with the time', () {
+    final meal = readMealCsv('''
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,proteins_g,amount,time
+Ham,g,100,,,,110,21,39,12:30
+Crackers,g,serving,crackers,27,30,150,,46,
+
+Cheese,g,100,,,,400,25,,
+''')!;
+    expect(meal.items.map((item) => item.name), ['Ham', 'Crackers']);
+    expect((meal.time!.hour, meal.time!.minute), (12, 30));
+    expect(meal.items[0].eaten.energyKcal, closeTo(42.9, 0.05));
+    // 150 kcal per 30 g serving is 500 per 100 g; 46 g of it is 230.
+    expect(meal.items[1].nutrientsPer100.energyKcal, 500);
+    expect(meal.items[1].eaten.energyKcal, 230);
+    expect(meal.problems, ['Cheese: no amount eaten.']);
+  });
+
+  test('the prompts name every nutrient and the columns', () {
+    for (final prompt in [labelCsvPrompt(), mealCsvPrompt()]) {
+      for (final kind in allNutrientKinds) {
+        expect(prompt, contains(kind.key));
+      }
+      expect(prompt, contains('name,measured_in,per,serving_unit'));
+    }
+    expect(mealCsvPrompt(), contains(',amount,time'));
+  });
+
+  test('the example in the prompt reads back as it says', () {
+    final lines = labelCsvPrompt().split('\n');
+    final header = lines.indexWhere((line) => line.startsWith('name,'));
+    final reading = readLabelCsv('${lines[header]}\n${lines[header + 1]}')!;
+    expect(reading.name, 'Potato chips');
+    expect(reading.nutrients['sodium_mg'], 170);
+    expect(reading.unusedNames, isEmpty);
+
+    final mealLines = mealCsvPrompt().split('\n');
+    final mealHeader = mealLines.indexWhere((l) => l.startsWith('name,'));
+    final meal = readMealCsv(
+      '${mealLines[mealHeader]}\n${mealLines[mealHeader + 1]}',
+    )!;
+    expect(meal.items.single.amount, 46);
+    expect(meal.problems, isEmpty);
+  });
+}

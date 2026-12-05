@@ -33,6 +33,7 @@ library;
 
 import '../../core/number_input.dart';
 import 'food_serving.dart';
+import 'label_csv.dart';
 import 'label_json.dart';
 import 'label_reading.dart';
 import 'nutrients.dart';
@@ -99,10 +100,11 @@ final RegExp _servingGramsOnly = RegExp(
   caseSensitive: false,
 );
 
-/// Reads [text]: a label as JSON (see [readLabelJson]), or else the
-/// words of a nutrition label, line by line.
+/// Reads [text]: a label as JSON (see [readLabelJson]) or CSV (see
+/// [readLabelCsv]), or else the words of a nutrition label, line by
+/// line.
 LabelReading readNutritionLabel(String text) {
-  final fromJson = readLabelJson(text);
+  final fromJson = readLabelJson(text) ?? readLabelCsv(text);
   if (fromJson != null) {
     return fromJson;
   }

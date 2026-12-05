@@ -96,11 +96,17 @@ MealReading? readMealJson(String text) {
     foods = json;
   } else if (json is Map<String, Object?> && json['foods'] is List) {
     foods = json['foods']! as List<Object?>;
-    time = _clockTime(json['time']);
+    time = clockTimeFrom(json['time']);
   } else {
     return null;
   }
+  return mealFromFoods(foods, time: time);
+}
 
+/// The meal of [foods], each a food as decoded JSON (or anything else,
+/// which is reported as a problem), eaten at [time] if known. Shared by
+/// the JSON and the CSV readers (see `label_csv.dart`).
+MealReading mealFromFoods(List<Object?> foods, {ClockTime? time}) {
   final items = <MealItem>[];
   final problems = <String>[];
   for (final (index, food) in foods.indexed) {
@@ -123,7 +129,7 @@ MealReading? readMealJson(String text) {
   Map<String, Object?> json,
   int number,
 ) {
-  final label = labelFromJson(json, alsoKnown: const {'amount'});
+  final label = labelFromJson(json, alsoKnown: const {'amount', 'time'});
   final name = label.name ?? 'Food $number';
   if (label.name == null) {
     return (item: null, problem: '$name has no name.');
@@ -177,7 +183,7 @@ Object? _decode(String text) {
 }
 
 /// [value] as a clock time if it is `HH:MM` (or `H:MM`), else null.
-ClockTime? _clockTime(Object? value) {
+ClockTime? clockTimeFrom(Object? value) {
   if (value is! String) {
     return null;
   }
