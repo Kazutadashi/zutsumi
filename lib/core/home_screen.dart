@@ -165,14 +165,32 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
           ],
         );
+        final colors = Theme.of(context).colorScheme;
         return Scaffold(
           body: tabs,
-          bottomNavigationBar: demoStrip == null
-              ? navigationBar
-              : Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [demoStrip, navigationBar],
+          // A hairline and a soft shadow above the bar, so a card going
+          // under it is clearly cut off by the bar, not blended into it.
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.surfaceContainer,
+              border: Border(
+                top: BorderSide(color: colors.outline.withValues(alpha: 0.5)),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.shadow.withValues(alpha: 0.12),
+                  blurRadius: 8,
+                  offset: const Offset(0, -2),
                 ),
+              ],
+            ),
+            child: demoStrip == null
+                ? navigationBar
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [demoStrip, navigationBar],
+                  ),
+          ),
         );
       },
     );

@@ -41,7 +41,7 @@ const double _rowHeight = 42;
 const Radius _todayCorner = Radius.circular(10);
 
 /// The height of the row of dates at the top.
-const double _headerHeight = 34;
+const double _headerHeight = 48;
 
 /// The size of the ✓ and ✗ marks.
 const double _markSize = 18;
@@ -79,7 +79,8 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
         day: shownDay,
         onDayChanged: showDay,
         // A new habit is rare, so a text action at the top right, where
-        // every tab keeps its labeled action; the order in a menu.
+        // every tab keeps its labeled action. (The order is in the grid's
+        // empty corner, above the names it sorts.)
         actions: [
           ActionButton(
             icon: Icons.add,
@@ -87,7 +88,6 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
             onPressed: () =>
                 _open(context, HabitFormScreen(appState: appState)),
           ),
-          _OrderButton(appState: appState),
         ],
       ),
       body: RefreshIndicator(
@@ -191,7 +191,13 @@ class _HabitGrid extends StatelessWidget {
               width: nameWidth,
               child: Column(
                 children: [
-                  const SizedBox(height: _headerHeight),
+                  SizedBox(
+                    height: _headerHeight,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _OrderButton(appState: appState),
+                    ),
+                  ),
                   for (final habit in habits) ...[
                     _HabitName(habit: habit, onTap: () => onEditHabit(habit)),
                     if (habit != lastHabit)
@@ -476,7 +482,7 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-/// The top bar's button for the order of the habits: as added, or by
+/// The grid corner's button for the order of the habits: as added, or by
 /// color (similar colors together). The choice is saved, and Home's
 /// tile follows it.
 class _OrderButton extends StatelessWidget {
@@ -489,7 +495,7 @@ class _OrderButton extends StatelessWidget {
     final byColor = appState.settings?.sortsHabitsByColor ?? false;
     return PopupMenuButton<String>(
       tooltip: 'Order of the habits',
-      icon: const Icon(Icons.more_vert),
+      icon: const Icon(Icons.sort),
       onSelected: appState.setHabitOrder,
       itemBuilder: (context) => [
         CheckedPopupMenuItem(

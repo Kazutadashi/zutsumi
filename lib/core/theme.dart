@@ -262,7 +262,13 @@ ThemeData buildTheme(
     ),
     // The open tab: the selected wash behind its icon, as for any other
     // choice.
-    navigationBarTheme: NavigationBarThemeData(indicatorColor: selected),
+    navigationBarTheme: NavigationBarThemeData(
+      indicatorColor: selected,
+      // Its own surface, set apart from the tinted page and the white
+      // cards (see the border in `home_screen.dart`).
+      backgroundColor: colorScheme.surfaceContainer,
+      elevation: 0,
+    ),
     navigationRailTheme: NavigationRailThemeData(indicatorColor: selected),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(shape: controlShape),

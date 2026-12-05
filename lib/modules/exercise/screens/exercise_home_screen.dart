@@ -10,6 +10,7 @@ import '../../../core/app_state.dart';
 import '../../../core/links.dart';
 import '../../../core/dates.dart';
 import '../../../core/widgets/follows_today.dart';
+import '../../../core/theme.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../exercise.dart';
@@ -194,20 +195,24 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
     final colors = Theme.of(context).colorScheme;
     final linkCount = findLinks(exercise.description ?? '').length;
-    // Each exercise is a row of the card's list, a hairline between
-    // rows, as the meals are on the Food tab: no boxes inside the card.
+    // Each exercise is a block of its own, on the page's tint inside the
+    // white card, so the card reads as a list of separate exercises,
+    // each with its sets, not one run of fields.
     return Container(
       // A key per exercise and day, so typed numbers stay with the right
       // exercise and a new day starts clean.
       key: ValueKey('${exercise.id}/$date'),
-      padding: EdgeInsets.only(
-        top: isFirst ? 0 : Spacing.small,
-        bottom: Spacing.medium,
+      margin: EdgeInsets.only(top: isFirst ? Spacing.tight : Spacing.small),
+      padding: const EdgeInsets.fromLTRB(
+        Spacing.medium,
+        Spacing.tight,
+        Spacing.tight,
+        Spacing.medium,
       ),
       decoration: BoxDecoration(
-        border: isFirst
-            ? null
-            : Border(top: BorderSide(color: colors.outlineVariant)),
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(controlRadius),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

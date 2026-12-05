@@ -270,7 +270,10 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                     ),
                     const SizedBox(width: Spacing.small),
                     Expanded(
+                      // Tinted, as every action button: the page's
+                      // usual action, but never louder than its content.
                       child: FilledButton.icon(
+                        style: tintedButtonStyle(context),
                         onPressed: _addEntry,
                         icon: const Icon(Icons.add),
                         label: const Text('Add food'),

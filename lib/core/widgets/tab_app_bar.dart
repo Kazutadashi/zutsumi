@@ -14,6 +14,10 @@ import 'section_card.dart';
 /// How tall the row with the date and the day bar is.
 const double _dayRowHeight = 60;
 
+/// The least width of a tab's top bar button, wide enough for the
+/// longest label in use ("Your foods").
+const double _actionWidth = 128;
+
 /// From this width on (in logical pixels), the date and the day bar sit
 /// on the title's row.
 const double _wideBar = 600;
@@ -36,6 +40,15 @@ PreferredSizeWidget tabAppBar(
   DateTime? day,
   ValueChanged<DateTime>? onDayChanged,
 }) {
+  // Every tab's button the same width, so switching tabs does not make
+  // it jump in size; a longer label (or larger text) still fits.
+  actions = [
+    for (final action in actions ?? const <Widget>[])
+      ConstrainedBox(
+        constraints: const BoxConstraints(minWidth: _actionWidth),
+        child: action,
+      ),
+  ];
   if (day == null) {
     return AppBar(title: title, actions: actions);
   }
@@ -46,7 +59,7 @@ PreferredSizeWidget tabAppBar(
         _DateText(day: day),
         const SizedBox(width: Spacing.medium),
         DayBar(day: day, onChanged: onDayChanged!),
-        ...?actions,
+        ...actions,
       ],
     );
   }

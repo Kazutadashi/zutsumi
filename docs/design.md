@@ -460,7 +460,11 @@ top right (the module's list or a rare create: **Your foods**,
   label, accent tint) for every action that moves the work along from a
   bar or a header, so these are plainly buttons and the same everywhere.
   Plain text buttons only for small things (Show/Hide, Clear this day,
-  dialog buttons). Never two filled buttons in view.
+  dialog buttons). **No solid accent buttons on a tab**: the page's main
+  action (Add food, Woke up now) is tinted too (`tintedButtonStyle`),
+  so a button never outshouts the content. A tab's top bar button has
+  the same width on every tab (`tabAppBar`), and nothing else in the
+  bar, so switching tabs moves nothing.
 - **Every card header has an icon** on a small tinted square
   (`IconBadge`), and every Settings row too: a page is scanned by its
   shapes and symbols before its words. A single measure of the day
@@ -473,6 +477,8 @@ top right (the module's list or a rare create: **Your foods**,
 - The day shown is one contained bar under a tab's title (`DayRow`):
   the calendar and date on the left (another day than today in the
   accent, with an accent border), the arrows grouped on the right.
+- **The bottom bar is set apart** by its own surface, a hairline and a
+  soft shadow, so content scrolling under it is visibly cut off.
 - **Every tab has the same frame**, so switching tabs moves nothing
   but the content: the title bar's button ends at the cards' right
   edge (the theme's `actionsPadding`), the day bar sits at the same
@@ -501,9 +507,18 @@ only open another screen.
   exercise, sit **in one row of equal boxes**, one per set, with the
   unit said once beside the name ("3 × 20 reps") and each box named for
   screen readers ("Set 2, reps").
-- **No boxes inside cards.** The things in a card (meals, exercises,
-  naps) are rows with hairlines between them, aligned with the card's
-  header, never bordered blocks of their own.
+- **Separate things with different kinds of elements**, not only with
+  space or lines: a thing that holds its own controls (an exercise and
+  its set boxes) is a block on the page's tint inside the white card;
+  a plain list (meals) has hairlines; a measure is a `MetricCard`; a
+  run of values is a small chart. A page made of one kind of element
+  reads as one long sentence.
+- **No sentences where a figure will do.** "Goal: bed 22:30, up 07:30"
+  is hard to scan; show a value as a figure (a small gray label over
+  the number), a mark on a chart, or leave it to the screen it belongs
+  to (sleep goals are on Day goals).
+- **A chart shows its numbers**: bars carry their value on top, and a
+  line (the average) has a key. A chart without numbers is decoration.
 - **No nested screens for details.** A thing opens at most one level
   deep (an exercise's name opens its form); a detail that needs its own
   screen to reach is left out until it is needed.

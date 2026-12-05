@@ -559,6 +559,19 @@ class IconBadge extends StatelessWidget {
   }
 }
 
+/// The look of every action button: the accent's text on a light tint
+/// of it. Never a solid accent block, which outshouts the page's
+/// content; never the theme's gray tonal, which looks disabled.
+ButtonStyle tintedButtonStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return FilledButton.styleFrom(
+    backgroundColor: colors.primary.withValues(alpha: 0.13),
+    foregroundColor: colors.primary,
+    textStyle: Theme.of(context).textTheme.labelLarge
+        ?.copyWith(fontWeight: FontWeight.w600),
+  );
+}
+
 /// The app's one style of button for actions that move the work along:
 /// creating something (New habit, New exercise, Add), or going to a
 /// list or settings that belong to the page (Your foods, Exercises,
@@ -585,18 +598,15 @@ class ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return FilledButton.icon(
       onPressed: onPressed,
-      style: FilledButton.styleFrom(
-        backgroundColor: colors.primary.withValues(alpha: 0.13),
-        foregroundColor: colors.primary,
-        // Drawn 36 high, with the full 48 to press around it.
-        minimumSize: const Size(0, 36),
-        tapTargetSize: MaterialTapTargetSize.padded,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        textStyle: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(fontWeight: FontWeight.w600),
+      style: tintedButtonStyle(context).merge(
+        FilledButton.styleFrom(
+          // Drawn 36 high, with the full 48 to press around it.
+          minimumSize: const Size(0, 36),
+          tapTargetSize: MaterialTapTargetSize.padded,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+        ),
       ),
       icon: Icon(icon, size: 18),
       label: Text(label),

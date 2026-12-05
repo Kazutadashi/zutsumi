@@ -24,7 +24,6 @@ import '../../../core/widgets/value_text.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../time_span_bar.dart';
 import 'night_bars.dart';
-import '../sleep_goal.dart';
 
 /// The wake-up time suggested until the first wake-up is logged.
 const ClockTime _firstWakeGuess = ClockTime(7, 0);
@@ -104,9 +103,6 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                     CardHeader(
                       icon: Icons.schedule,
                       title: showsToday ? 'Today' : 'This day',
-                      // The goal the times are measured against, quiet
-                      // at the right; set on the Day goals screen.
-                      action: _goalText(log.goalOn(date)),
                     ),
                     const SizedBox(height: 8),
                     _DayEntry(
@@ -181,23 +177,6 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
           onTap: () => _editNap(nap),
         ),
     ];
-  }
-
-  /// The sleep goal as a short muted line, such as "Goal 23:30 – 07:30",
-  /// or null when there is none.
-  Widget? _goalText(SleepGoal? goal) {
-    if (goal == null) {
-      return null;
-    }
-    final parts = [
-      if (goal.bedBy != null) 'bed ${goal.bedBy!.shown}',
-      if (goal.upBy != null) 'up ${goal.upBy!.shown}',
-    ];
-    return Text(
-      'Goal: ${parts.join(', ')}',
-      style: Theme.of(context).textTheme.bodySmall
-          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-    );
   }
 
   void _editNap(Nap nap) {
@@ -415,8 +394,10 @@ class _DayEntryState extends State<_DayEntry> {
         ],
         if (_nowKind != null) ...[
           const SizedBox(height: 16),
-          // The tab's one main action at this hour: filled.
+          // The tab's one main action at this hour: tinted, like every
+          // action button.
           FilledButton.icon(
+            style: tintedButtonStyle(context),
             onPressed: () => _saveNow(_nowKind!),
             icon: Icon(
               _nowKind == MomentKind.wokeUp

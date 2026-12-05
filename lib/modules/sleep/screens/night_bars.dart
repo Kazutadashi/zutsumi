@@ -14,6 +14,9 @@ import '../sleep_log.dart';
 /// The weekday letters under the bars, Monday first.
 const List<String> _weekdayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
+/// How tall the hours above each bar are.
+const double _labelHeight = 18;
+
 /// How tall the bars' area is.
 const double _barsHeight = 72;
 
@@ -52,56 +55,110 @@ class NightBars extends StatelessWidget {
       (most, night) => night > most ? night : most,
     );
     final average = log.averageSleepBefore(day);
+    final muted = colors.onSurfaceVariant;
+    final labelStyle = textTheme.labelSmall?.copyWith(color: muted);
     return Semantics(
-      label: average == null
-          ? 'No earlier nights logged'
-          : 'Average of the 7 nights before, ${formatDuration(average)}',
+      label: [
+        for (final (index, night) in slept.indexed)
+          '${describeToday(mornings[index])}: '
+              '${night == null ? 'not logged' : formatDuration(night)}',
+        if (average != null) 'average ${formatDuration(average)}',
+      ].join(', '),
       excludeSemantics: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Side by side, or one under the other with large text.
+          // What the bars are, and what the dashed line is: a key, not a
+          // sentence.
           Wrap(
             alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             spacing: Spacing.small,
             children: [
               Text(
-                'Last 8 nights',
-                style: textTheme.labelLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+                'Hours slept',
+                style: textTheme.labelLarge?.copyWith(color: muted),
               ),
               if (average != null)
-                Text(
-                  'Avg (7 nights) ${formatDuration(average)}',
-                  style: textTheme.titleSmall,
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 16,
+                      child: CustomPaint(
+                        size: const Size(16, 2),
+                        painter: _Dashes(color: colors.onSurface),
+                      ),
+                    ),
+                    const SizedBox(width: Spacing.tight + 2),
+                    Text('Avg ', style: labelStyle),
+                    Text(_hours(average), style: textTheme.titleSmall),
+                  ],
                 ),
             ],
           ),
           const SizedBox(height: Spacing.small),
-          SizedBox(
-            height: _barsHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final (index, night) in slept.indexed) ...[
-                  if (index > 0) const SizedBox(width: Spacing.small),
-                  Expanded(
-                    child: _Bar(
-                      fraction: night == null
-                          ? null
-                          : night.inMinutes / longest.inMinutes,
-                      // The last night, the one this page is about, is
-                      // full strength; the earlier ones lighter.
-                      color: index == slept.length - 1
-                          ? colors.primary
-                          : colors.primary.withValues(alpha: 0.45),
-                      emptyColor: colors.outlineVariant,
+          Stack(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (index, night) in slept.indexed) ...[
+                    if (index > 0) const SizedBox(width: Spacing.small),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          // The hours on top of each bar, so the chart
+                          // can be read, not only looked at.
+                          SizedBox(
+                            height: _labelHeight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                night == null ? '–' : _hours(night),
+                                style: index == slept.length - 1
+                                    ? textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      )
+                                    : labelStyle,
+                              ),
+                            ),
+                          ),
+                          SizedBox(
+                            height: _barsHeight,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: _Bar(
+                                fraction: night == null
+                                    ? null
+                                    : night.inMinutes / longest.inMinutes,
+                                // The last night, the one this page is
+                                // about, at full strength.
+                                color: index == slept.length - 1
+                                    ? colors.primary
+                                    : colors.primary.withValues(alpha: 0.4),
+                                emptyColor: colors.outlineVariant,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
+              ),
+              // The average, as a dashed line across the bars.
+              if (average != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: _barsHeight * average.inMinutes / longest.inMinutes,
+                  child: CustomPaint(
+                    size: const Size.fromHeight(2),
+                    painter: _Dashes(color: colors.onSurface),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: Spacing.tight),
           Row(
@@ -112,9 +169,7 @@ class NightBars extends StatelessWidget {
                   child: Text(
                     _weekdayLetters[morning.weekday - 1],
                     textAlign: TextAlign.center,
-                    style: textTheme.labelSmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
+                    style: labelStyle,
                   ),
                 ),
               ],
@@ -124,6 +179,34 @@ class NightBars extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A night's length in hours, to the tenth, as on a chart axis: `7.3`.
+String _hours(Duration night) => (night.inMinutes / 60).toStringAsFixed(1);
+
+/// A dashed line across its whole width, for the average.
+class _Dashes extends CustomPainter {
+  const _Dashes({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color.withValues(alpha: 0.7)
+      ..strokeWidth = 1.5;
+    final y = size.height / 2;
+    for (var x = 0.0; x < size.width; x += 7) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset((x + 4).clamp(0, size.width), y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Dashes old) => old.color != color;
 }
 
 /// One night's bar: [fraction] of the full height, or, when the night
