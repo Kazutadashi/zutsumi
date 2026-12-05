@@ -245,3 +245,11 @@ T? inEffectOn<T>(
   }
   return found;
 }
+
+/// [moment] as `YYYY-MM-DD-HHMMSS`, for the name of a backup folder:
+/// names that sort by when they were made.
+String formatStamp(DateTime moment) {
+  String two(int number) => number.toString().padLeft(2, '0');
+  return '${formatDate(moment)}-${two(moment.hour)}${two(moment.minute)}'
+      '${two(moment.second)}';
+}

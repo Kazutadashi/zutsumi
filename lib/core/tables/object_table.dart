@@ -217,7 +217,7 @@ Future<ObjectTable> readObjectTable(
     table = table.mergedWith(ObjectTable.parse(spec, text));
   }
   await saveObjectTable(dataFolder, table, now: now);
-  final folder = '$backupsFolderName/gathered-${_stamp(now)}';
+  final folder = '$backupsFolderName/gathered-${formatStamp(now)}';
   for (final entry in texts.entries) {
     // The copy keeps its name, shown (not hidden) in the backups.
     final name = entry.key.startsWith('.') ? entry.key.substring(1) : entry.key;
@@ -275,11 +275,4 @@ Map<String, String> stampRow(
     'updated_at': stamp,
     'updated_by': deviceId,
   };
-}
-
-/// A moment as `YYYY-MM-DD-HHMMSS`, for a backup folder's name.
-String _stamp(DateTime now) {
-  String two(int number) => number.toString().padLeft(2, '0');
-  return '${formatDate(now)}-${two(now.hour)}${two(now.minute)}'
-      '${two(now.second)}';
 }

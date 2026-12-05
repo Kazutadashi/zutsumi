@@ -17,6 +17,7 @@ library;
 import 'dart:convert';
 
 import '../storage/data_folder.dart';
+import 'event_file_parser.dart';
 import 'event_files.dart';
 import 'event_log_reader.dart';
 import 'monthly_backup.dart';
@@ -60,7 +61,7 @@ Future<int> removeDeviceEvents(DataFolder dataFolder, String deviceId) async {
   for (final line in const LineSplitter().convert(
     await dataFolder.readTextFile(path),
   )) {
-    if (deviceIdOf(line) == deviceId) {
+    if (textFieldOfLine(line, 'device_id') == deviceId) {
       moved.writeln(line);
       count++;
     } else {
@@ -78,21 +79,4 @@ Future<int> removeDeviceEvents(DataFolder dataFolder, String deviceId) async {
   );
   await dataFolder.replaceTextFile(path, kept.toString());
   return count;
-}
-
-/// The `device_id` of the event on [line], or null if the line is not a
-/// JSON object with a text device id.
-String? deviceIdOf(String line) {
-  if (line.trim().isEmpty) {
-    return null;
-  }
-  try {
-    final json = jsonDecode(line);
-    if (json is Map && json['device_id'] is String) {
-      return json['device_id'] as String;
-    }
-  } on FormatException {
-    return null;
-  }
-  return null;
 }

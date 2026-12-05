@@ -20,6 +20,7 @@ import 'dart:convert';
 
 import '../dates.dart';
 import '../storage/data_folder.dart';
+import 'event_file_parser.dart';
 import 'event_log_reader.dart';
 import 'monthly_backup.dart';
 import 'remove_device.dart';
@@ -54,23 +55,23 @@ Future<int> gatherEventFiles(DataFolder dataFolder, DateTime now) async {
   var endsMidLine = false;
   if (names.contains(eventsFileName)) {
     final text = await dataFolder.readTextFile(mainPath);
-    known.addAll(_idsIn(text));
+    known.addAll(eventIdsIn(text));
     endsMidLine = text.isNotEmpty && !text.endsWith('\n');
   }
 
   final removed = await removedDeviceIds(dataFolder);
 
-  String two(int number) => number.toString().padLeft(2, '0');
-  final stamp =
-      '${formatDate(now)}-${two(now.hour)}${two(now.minute)}${two(now.second)}';
+  final stamp = formatStamp(now);
   var added = 0;
   for (final name in others) {
     final text = await dataFolder.readTextFile('$eventsFolderName/$name');
     final missing = StringBuffer();
     for (final line in const LineSplitter().convert(text)) {
-      final id = _idOf(line);
+      final id = textFieldOfLine(line, 'id');
       // A line that is not an event stays only in the backup copy.
-      if (id == null || removed.contains(deviceIdOf(line)) || !known.add(id)) {
+      if (id == null ||
+          removed.contains(textFieldOfLine(line, 'device_id')) ||
+          !known.add(id)) {
         continue;
       }
       missing.writeln(line);
@@ -93,31 +94,4 @@ Future<int> gatherEventFiles(DataFolder dataFolder, DateTime now) async {
     await dataFolder.deleteFile('$eventsFolderName/$name');
   }
   return added;
-}
-
-/// The id of the event on [line], or null if the line is not a JSON
-/// object with a text id (a blank or broken line).
-String? _idOf(String line) {
-  if (line.trim().isEmpty) {
-    return null;
-  }
-  try {
-    final json = jsonDecode(line);
-    if (json is Map && json['id'] is String) {
-      return json['id'] as String;
-    }
-  } on FormatException {
-    return null;
-  }
-  return null;
-}
-
-/// The event ids of the lines in [text], skipping lines without one.
-Iterable<String> _idsIn(String text) sync* {
-  for (final line in const LineSplitter().convert(text)) {
-    final id = _idOf(line);
-    if (id != null) {
-      yield id;
-    }
-  }
 }

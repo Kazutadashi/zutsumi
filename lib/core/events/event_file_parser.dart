@@ -3,6 +3,8 @@
 /// Turning the text of one event file into events.
 library;
 
+import 'dart:convert';
+
 import 'event.dart';
 
 /// A problem found while reading event files, usually a line that
@@ -90,4 +92,33 @@ ParsedEventFile parseEventFile(String fileName, String text) {
     events: events,
     problems: problems,
   );
+}
+
+/// The text field [name] of the event on [line] (such as `id` or
+/// `device_id`), or null if the line is not a JSON object with that
+/// field as text (a blank or broken line). For the tools that copy
+/// lines between files without reading them as events.
+String? textFieldOfLine(String line, String name) {
+  if (line.trim().isEmpty) {
+    return null;
+  }
+  try {
+    final json = jsonDecode(line);
+    if (json is Map && json[name] is String) {
+      return json[name] as String;
+    }
+  } on FormatException {
+    return null;
+  }
+  return null;
+}
+
+/// The event ids of the lines in [text], skipping lines without one.
+Iterable<String> eventIdsIn(String text) sync* {
+  for (final line in const LineSplitter().convert(text)) {
+    final id = textFieldOfLine(line, 'id');
+    if (id != null) {
+      yield id;
+    }
+  }
 }

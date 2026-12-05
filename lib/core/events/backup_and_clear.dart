@@ -18,6 +18,7 @@ import '../storage/data_folder.dart';
 import 'event_log_reader.dart';
 import '../tables/object_table.dart';
 import 'monthly_backup.dart';
+import 'event_file_parser.dart';
 
 /// Copies every event file (from every device) into a new folder,
 /// `backups/manual-<date>-<time>/`, named by [now]. Returns that folder's
@@ -30,12 +31,7 @@ Future<String> backUpAllEvents(
   DataFolder dataFolder, {
   required DateTime now,
 }) async {
-  final stamp =
-      '${formatDate(now)}-'
-      '${now.hour.toString().padLeft(2, '0')}'
-      '${now.minute.toString().padLeft(2, '0')}'
-      '${now.second.toString().padLeft(2, '0')}';
-  final backupFolder = '$backupsFolderName/manual-$stamp';
+  final backupFolder = '$backupsFolderName/manual-${formatStamp(now)}';
   for (final name in await _eventFileNames(dataFolder)) {
     final text = await dataFolder.readTextFile('$eventsFolderName/$name');
     // Appending to a file that does not exist yet creates it.
@@ -110,7 +106,7 @@ Future<int> restoreBackup(DataFolder dataFolder, String backupFolder) async {
     final missing = StringBuffer();
     if (present.contains(name)) {
       final current = await dataFolder.readTextFile('$eventsFolderName/$name');
-      known.addAll(_idsIn(current));
+      known.addAll(eventIdsIn(current));
       // If the file's last line is unfinished, end it first, so the
       // added lines do not join on to it.
       if (current.isNotEmpty && !current.endsWith('\n')) {
@@ -119,7 +115,7 @@ Future<int> restoreBackup(DataFolder dataFolder, String backupFolder) async {
     }
     final backup = await dataFolder.readTextFile('$backupFolder/$name');
     for (final line in const LineSplitter().convert(backup)) {
-      final id = _idOf(line);
+      final id = textFieldOfLine(line, 'id');
       if (id != null && known.add(id)) {
         missing.writeln(line);
         added++;
@@ -147,33 +143,6 @@ Future<int> restoreBackup(DataFolder dataFolder, String backupFolder) async {
     );
   }
   return added;
-}
-
-/// The event ids of the lines in [text], skipping lines without one.
-Iterable<String> _idsIn(String text) sync* {
-  for (final line in const LineSplitter().convert(text)) {
-    final id = _idOf(line);
-    if (id != null) {
-      yield id;
-    }
-  }
-}
-
-/// The `id` of the event on [line], or null if the line is not a JSON
-/// object with a text id (a blank or broken line).
-String? _idOf(String line) {
-  if (line.trim().isEmpty) {
-    return null;
-  }
-  try {
-    final json = jsonDecode(line);
-    if (json is Map && json['id'] is String) {
-      return json['id'] as String;
-    }
-  } on FormatException {
-    return null;
-  }
-  return null;
 }
 
 /// The event files, without hidden ones.
