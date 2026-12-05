@@ -17,7 +17,7 @@ import 'food_diary.dart';
 import 'food_entry.dart';
 import 'food_serving.dart';
 import 'food_table.dart';
-import 'meal_json.dart';
+import 'meal_reading.dart';
 import 'nutrients.dart';
 
 /// Writes the food module's events through [appState].

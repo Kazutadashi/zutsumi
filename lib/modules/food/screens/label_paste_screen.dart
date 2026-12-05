@@ -13,14 +13,14 @@ import '../nutrients.dart';
 import '../nutrition_label.dart';
 
 /// What the empty box says: what to paste, in plain words, with a
-/// short example of label text. (CSV and JSON work too; the ⓘ explains.)
+/// short example of label text. (CSV works too; the ⓘ explains.)
 const String _boxHint = '''Paste the label here, for example:
 Serving size 9 chips (28 g)
 Calories 150
 Fat 9 g
 Protein 2 g''';
 
-/// Takes a label's CSV, JSON or text, shows what was read from it as it is
+/// Takes a label's CSV or text, shows what was read from it as it is
 /// typed or pasted, and closes with the reading when the person taps
 /// "Fill in" (or with nothing when closed).
 ///
@@ -350,8 +350,7 @@ class _HowToDialog extends StatelessWidget {
             'Plain label text works too: copy it from a shop\'s website or '
             'a food database, or type it, one value per line ("Calories '
             '150", "Fat 9 g", "Per 100 g"). A row copied from a '
-            'foods.csv, with its header line, also works, and so does the '
-            'JSON format of earlier versions.',
+            'foods.csv, with its header line, also works.',
           ),
         ],
       ),

@@ -26,8 +26,8 @@ other people can use and extend. It is built from modules:
    frequency (daily, some times a week, every few days) and a
    description; streaks on Home.
 2. Food: a food list with label values (filled in from pasted label
-   CSV, JSON or text), a diary of what was eaten (also whole meals
-   pasted as CSV), quick entries, daily goals with the calorie limit, and the
+   CSV or text), a diary of what was eaten (also whole meals pasted
+   as CSV), quick entries, daily goals with the calorie limit, and the
    body details (sex, birth year, height, weight) behind them.
 3. Exercise: exercises in reps or seconds, sets logged with one tap
    next to the last session, and daily steps. (Exercise ladders and

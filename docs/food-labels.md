@@ -2,8 +2,7 @@
 
 When you add or edit a food (**Food › + Add food › + New food**), the
 form has a **Fill in from a label** button at the top. It opens a screen
-where you paste a nutrition label, as **CSV** or as plain text (the
-JSON of earlier versions also works). As you
+where you paste a nutrition label, as **CSV** or as plain text. As you
 paste or type, the screen lists what it found under the box (name,
 serving, every nutrient), so you can see whether it worked before
 tapping **Fill in**. You can check and change everything again before
@@ -48,63 +47,16 @@ Potato chips,g,serving,chips,9,28,150,9,1.5,15,1,1,2,170,"Potatoes, sunflower oi
 Details:
 
 - Standard CSV (RFC 4180): a cell with a comma or a quote is in double
-  quotes, a quote inside doubled. A ```` ```csv ```` block around it is
-  ignored.
+  quotes, a quote inside doubled. Words around it (a sentence, a
+  ```` ```csv ```` block) are ignored: the first line with a `name`
+  column and a nutrient is the header.
 - Empty cells are simply not filled in. Nothing is guessed.
 - With several rows, the first is read (a meal reads them all, below).
 - The food list's bookkeeping columns (`food_id`, `deleted`,
   `created_at`, `updated_at`, `updated_by`) are skipped. Any other
   column Ippo does not know (a `brand`, a misspelled nutrient) is listed
   under the box as "Not used", so nothing is dropped silently.
-
-
-## The JSON format (earlier versions)
-
-JSON in this shape, which earlier versions copied, is still read, so a
-saved prompt keeps working. It uses the same names as the CSV, with the
-serving and the nutrients as objects.
-
-```json
-{
-  "name": "Potato chips",
-  "measured_in": "g",
-  "per": "serving",
-  "serving": {"unit": "chips", "count": 9, "amount": 28},
-  "nutrients": {
-    "energy_kcal": 150,
-    "fat_g": 9,
-    "saturated_fat_g": 1.5,
-    "carbohydrates_g": 15,
-    "sugars_g": 1,
-    "fiber_g": 1,
-    "proteins_g": 2,
-    "sodium_mg": 170
-  },
-  "ingredients": "Potatoes, sunflower oil, salt."
-}
-```
-
-| Name | Meaning |
-| --- | --- |
-| `name` | The food's name. |
-| `measured_in` | `"g"` or `"ml"`. Anything else is taken as `"g"`. |
-| `per` | `"serving"` if the values are per serving, `"100"` (or `"100 g"`, `"100 ml"`) if per 100. Per serving if left out. |
-| `serving` | `count` pieces of `unit` weigh `amount` (in `measured_in` units), as in `food_created`. "2/3 cup (55 g)" is `{"unit": "cup", "count": 0.667, "amount": 55}`. Only a weight: `{"unit": "serving", "count": 1, "amount": 30}`. |
-| `nutrients` | Nutrient field names (see "Nutrients" in `docs/data-format.md`), each ending in its unit, with plain numbers in that unit. `energy_kj` is turned into kcal if there is no `energy_kcal`; salt is worked out from `sodium_mg` if not given. |
-| `nutrients_per_100` | Instead of `nutrients` and `per`: values per 100, as stored in a `food_created` event. So a food's event data can be pasted straight in. |
-| `ingredients` | The ingredients, as on the label. |
-
-Details:
-
-- Text around the JSON, such as a sentence or a ```` ```json ```` block,
-  is ignored: Ippo reads from the first `{` to the last `}`.
-- Anything left out is simply not filled in. Nothing is guessed.
-- Numbers written as text (`"9"`, `"1,5"`) are read; negative numbers
-  and `null` are left out.
-- Names Ippo does not know (a misspelled nutrient, a `brand`) are listed
-  under the box as "Not used", so nothing is dropped silently.
-- If the text is neither CSV nor JSON in these shapes, it is read as
-  label text (below).
+- Text that is not CSV in this shape is read as label text (below).
 
 
 ## Pasting a whole meal
@@ -131,30 +83,10 @@ Potato chips,g,serving,chips,9,28,150,9,170,46,12:30
 Ham,g,100,,,,110,3,1100,39,
 ```
 
-The JSON of earlier versions also works: a list of foods, each written
-as for one food plus `amount`, with an optional `time`, or a plain list
-of foods without the object around it.
-
-```json
-{
-  "time": "12:30",
-  "foods": [
-    {
-      "name": "Potato chips",
-      "measured_in": "g",
-      "per": "serving",
-      "serving": {"unit": "chips", "count": 9, "amount": 28},
-      "nutrients": {"energy_kcal": 150, "fat_g": 9, "sodium_mg": 170},
-      "amount": 46
-    }
-  ]
-}
-```
-
 - A food whose name matches one already in your foods (ignoring
   capitals) is not added again: the entry uses that food and its own
   values, so a pasted label never silently changes a food you have.
-- Each new food is saved as a normal food (`food_created`), and each
+- Each new food is saved as a normal food (a row of `foods.csv`), and each
   amount as a normal entry (`food_entry_recorded`): the data looks
   exactly as if you had added them one by one.
 - A food without a name, an amount, or energy, or with values per

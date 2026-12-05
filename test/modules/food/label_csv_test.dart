@@ -28,6 +28,17 @@ Potato chips,g,serving,chips,9,28,150,9,170,"Potatoes, sunflower oil, salt."
     expect(reading.unusedNames, isEmpty);
   });
 
+  test('words around the CSV are skipped, even with quotes', () {
+    final reading = readLabelCsv('''
+Here's the "label" you sent:
+name,per,energy_kcal
+Tea,100,1
+Hope this helps!
+''')!;
+    expect(reading.name, 'Tea');
+    expect(reading.nutrients[energyKey], 1);
+  });
+
   test('a row copied from foods.csv is read per 100, quietly', () {
     final reading = readLabelCsv(
       'food_id,name,measured_in,serving_unit,serving_count,serving_amount,'

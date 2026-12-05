@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Logging a whole meal at once from pasted CSV (or JSON): new foods are added to
+/// Logging a whole meal at once from pasted CSV: new foods are added to
 /// the list, and every food gets an entry with the amount eaten.
 library;
 
@@ -17,12 +17,11 @@ import '../../../core/widgets/time_fields.dart';
 import '../food_actions.dart';
 import '../food_diary.dart';
 import '../label_csv.dart';
-import '../meal_json.dart';
+import '../meal_reading.dart';
 import '../nutrients.dart';
 import 'food_entry_form_screen.dart';
 
-/// Paste a meal written as CSV or JSON (see `label_csv.dart` and
-/// `meal_json.dart`), check what was
+/// Paste a meal written as CSV (see `label_csv.dart`), check what was
 /// read, and log it on a day and time. Closes with `true` once logged.
 class MealPasteScreen extends StatefulWidget {
   /// Creates the screen for logging on [date] (`YYYY-MM-DD`); [isToday]
@@ -71,9 +70,7 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
 
   void _read() {
     final text = _textField.text;
-    final meal = text.trim().isEmpty
-        ? null
-        : readMealCsv(text) ?? readMealJson(text);
+    final meal = text.trim().isEmpty ? null : readMealCsv(text);
     setState(() {
       _meal = meal;
       // A time in the paste is taken over; the field can still change it.
@@ -344,7 +341,7 @@ class _HowTo extends StatelessWidget {
         'New foods are added to your foods, so next time you can pick '
         'them from the list. Foods you already have keep their values.\n\n'
         'The format is CSV, one line per food, with the same columns as '
-        'your food list. The JSON format of earlier versions still works.',
+        'your food list.',
       ),
       actions: [
         TextButton(

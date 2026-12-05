@@ -26,7 +26,7 @@
 /// fat: 9 g
 /// ```
 ///
-/// JSON (see `label_json.dart`) is tried first; this reader is for
+/// CSV (see `label_csv.dart`) is tried first; this reader is for
 /// everything else. It reads line by line and never guesses: a line it
 /// does not recognize is ignored.
 library;
@@ -34,7 +34,6 @@ library;
 import '../../core/number_input.dart';
 import 'food_serving.dart';
 import 'label_csv.dart';
-import 'label_json.dart';
 import 'label_reading.dart';
 import 'nutrients.dart';
 
@@ -100,13 +99,12 @@ final RegExp _servingGramsOnly = RegExp(
   caseSensitive: false,
 );
 
-/// Reads [text]: a label as JSON (see [readLabelJson]) or CSV (see
-/// [readLabelCsv]), or else the words of a nutrition label, line by
-/// line.
+/// Reads [text]: a label as CSV (see [readLabelCsv]), or else the
+/// words of a nutrition label, line by line.
 LabelReading readNutritionLabel(String text) {
-  final fromJson = readLabelJson(text) ?? readLabelCsv(text);
-  if (fromJson != null) {
-    return fromJson;
+  final fromCsv = readLabelCsv(text);
+  if (fromCsv != null) {
+    return fromCsv;
   }
   String? name;
   FoodServing? serving;

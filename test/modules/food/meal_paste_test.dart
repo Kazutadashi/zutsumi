@@ -19,17 +19,12 @@ import 'package:material_ui/material_ui.dart';
 /// Four foods as an assistant might send them; the cherries are already
 /// in the list (under a name in other capitals).
 const String _meal = '''
-{
-  "time": "12:30",
-  "foods": [
-    {"name": "Ham", "per": "100", "nutrients": {"energy_kcal": 110, "proteins_g": 21}, "amount": 39},
-    {"name": "Cheese", "per": "100", "nutrients": {"energy_kcal": 400, "fat_g": 33}, "amount": 76},
-    {"name": "Crackers", "per": "serving",
-     "serving": {"unit": "crackers", "count": 27, "amount": 30},
-     "nutrients": {"energy_kcal": 150}, "amount": 46},
-    {"name": "cherries", "per": "100", "nutrients": {"energy_kcal": 999}, "amount": 86}
-  ]
-}''';
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,proteins_g,fat_g,amount,time
+Ham,g,100,,,,110,21,,39,12:30
+Cheese,g,100,,,,400,,33,76,
+Crackers,g,serving,crackers,27,30,150,,,46,
+cherries,g,100,,,,999,,,86,
+''';
 
 void main() {
   late Directory settingsFolder;

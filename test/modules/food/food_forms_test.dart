@@ -100,7 +100,7 @@ void main() {
     });
   });
 
-  testWidgets('pasted JSON fills in the form, wrapped or not', (tester) async {
+  testWidgets('pasted CSV fills in the form, wrapped or not', (tester) async {
     await setUpApp(tester);
     await tester.pumpWidget(
       MaterialApp(home: FoodFormScreen.add(appState: appState)),
@@ -113,10 +113,9 @@ void main() {
         of: find.byType(LabelPasteScreen),
         matching: find.byType(TextField),
       ),
-      'Here is the label:\n```json\n'
-      '{"name": "Rolled oats", "measured_in": "g", "per": "100", '
-      '"nutrients": {"energy_kcal": 389, "proteins_g": 13.2, '
-      '"protien_g": 1}}\n```',
+      'Here is the label:\n```csv\n'
+      'name,measured_in,per,energy_kcal,proteins_g,protien_g\n'
+      'Rolled oats,g,100,389,13.2,1\n```',
     );
     await tester.pump();
     expect(find.text('Not used (unknown names): protien_g'), findsOneWidget);
