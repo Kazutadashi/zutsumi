@@ -18,6 +18,7 @@ import 'chart_card.dart';
 import 'chart_math.dart';
 import 'chart_screen.dart';
 import 'chart_sparkline.dart';
+import '../widgets/settings_rows.dart';
 
 /// How many days each row sums up: its small line and its trend. Three
 /// months, so a slow change (weight, a growing best set) shows.

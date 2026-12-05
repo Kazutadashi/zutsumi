@@ -19,6 +19,7 @@ import '../habit_actions.dart';
 import '../habit_frequency.dart';
 import '../habit_log.dart';
 import '../habit_marks.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// The form for a habit: its name, how often, and its color, with a
 /// preview of how it will look in the grid.

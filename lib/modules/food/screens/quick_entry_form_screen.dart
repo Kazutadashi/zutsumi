@@ -21,6 +21,7 @@ import '../food_entry.dart';
 import '../nutrients.dart';
 import 'food_entry_form_screen.dart';
 import 'nutrition_fields.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// The nutrients a quick entry asks for. Energy is required.
 /// The form for a quick entry. Closes with `true` when something was

@@ -18,6 +18,7 @@ import '../exercise_actions.dart';
 import '../exercise_goal.dart';
 import '../exercise_log.dart';
 import 'delete_exercise.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// The exercise as a list of attributes: a label column on the left
 /// (Name, Description, Unit, then the goal's Sets, Per set and Days) and

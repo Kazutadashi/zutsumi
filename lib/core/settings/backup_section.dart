@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../save_or_show_error.dart';
 import '../widgets/section_card.dart';
+import '../widgets/settings_rows.dart';
 
 /// "Back up now" and "Restore a backup". "Clear all data" is a card of
 /// its own at the bottom of Settings ([ClearDataSection]), away from

@@ -25,6 +25,7 @@ import '../../../core/widgets/value_text.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../time_span_bar.dart';
 import 'night_bars.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// The wake-up time suggested until the first wake-up is logged.
 const ClockTime _firstWakeGuess = ClockTime(7, 0);
@@ -138,7 +139,9 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                     CardHeader(
                       icon: Icons.airline_seat_flat_outlined,
                       title: 'Naps',
-                      action: HeaderAddButton(
+                      action: ActionButton(
+                        icon: Icons.add,
+                        label: 'Add',
                         onPressed: () => _open(
                           NapFormScreen.addNap(
                             appState: widget.appState,

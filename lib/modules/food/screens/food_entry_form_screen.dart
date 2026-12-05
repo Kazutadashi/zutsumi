@@ -24,6 +24,7 @@ import '../food_entry.dart';
 import '../nutrients.dart';
 import 'food_form_screen.dart';
 import 'nutrient_summary.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// The form for an entry made from a food: the amount.
 ///

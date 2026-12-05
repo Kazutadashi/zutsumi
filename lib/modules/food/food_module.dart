@@ -9,7 +9,6 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/events/event.dart';
 import '../../core/module.dart';
-import '../../core/widgets/section_card.dart';
 import 'screens/nutrient_goals_screen.dart';
 import '../body/body_log.dart';
 import 'daily_references.dart';
@@ -24,6 +23,7 @@ import 'food_charts.dart';
 import 'food_demo.dart';
 import '../../core/number_input.dart';
 import '../../core/units.dart';
+import '../../core/widgets/settings_rows.dart';
 
 /// The food module, as seen by the core app.
 class FoodModule extends IppoModule {

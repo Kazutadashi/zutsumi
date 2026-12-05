@@ -27,6 +27,7 @@ import 'food_entry_form_screen.dart';
 import 'foods_screen.dart';
 import 'nutrient_summary.dart';
 import 'quick_entry_form_screen.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// Shows one day's total, then everything eaten that day in the order
 /// it was logged.

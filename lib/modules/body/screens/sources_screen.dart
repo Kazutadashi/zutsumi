@@ -183,10 +183,7 @@ class SourcesScreen extends StatelessWidget {
             icon: Icons.science_outlined,
             title: 'Salt and energy on labels',
             what: 'How label values are turned into the units Ippo keeps.',
-            formulas: [
-              'salt = 2.5 × sodium',
-              '1 kcal = 4.184 kJ',
-            ],
+            formulas: ['salt = 2.5 × sodium', '1 kcal = 4.184 kJ'],
             symbols: [],
             why:
                 'A label that gives only sodium (as in the US) gets salt '

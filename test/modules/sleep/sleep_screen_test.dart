@@ -7,7 +7,6 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/widgets/section_card.dart';
 import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/dates.dart';
 import 'package:ippo/core/storage/settings_file.dart';
@@ -20,6 +19,7 @@ import 'package:ippo/modules/sleep/sleep_moment.dart';
 import 'package:ippo/modules/sleep/sleep_times.dart';
 import 'package:ippo/modules/sleep/time_span_bar.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:ippo/core/widgets/buttons.dart';
 
 void main() {
   late Directory settingsFolder;

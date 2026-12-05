@@ -14,6 +14,8 @@ import 'appearance_section.dart';
 import 'backup_section.dart';
 import 'data_usage_row.dart';
 import 'devices_section.dart';
+import '../widgets/buttons.dart';
+import '../widgets/settings_rows.dart';
 
 /// The settings screen.
 class SettingsScreen extends StatelessWidget {
@@ -84,7 +86,9 @@ class SettingsScreen extends StatelessWidget {
                         title: 'This device',
                         action: appState.settings == null
                             ? null
-                            : HeaderEditButton(
+                            : ActionButton(
+                                icon: Icons.edit_outlined,
+                                label: 'Edit',
                                 onPressed: () => _renameDevice(context),
                               ),
                       ),

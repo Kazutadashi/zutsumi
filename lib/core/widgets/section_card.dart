@@ -6,11 +6,11 @@
 /// The rules they follow:
 /// - Anything that can be changed looks like a form field (the theme
 ///   gives every text field an outline and a label).
-/// - Information is plain text: [InfoValue] and [NoteText].
+/// - Information is plain text: [InfoValue], [InfoText] and [NoteText].
 /// - Each section is a [SectionCard] that starts with a [CardHeader]:
 ///   icon and title on the left, the card's action button on the right.
-/// - A screen's main action is a full-width filled button; "Delete" is a
-///   red text button below it.
+/// - Buttons are in `buttons.dart`; the rows of Settings in
+///   `settings_rows.dart`.
 ///
 /// Spacing comes from one small scale, so gaps inside a card are always
 /// smaller than gaps between cards: see [Spacing].
@@ -132,38 +132,6 @@ class CardHeader extends StatelessWidget {
   }
 }
 
-/// The standard "Add" button for a card header.
-class HeaderAddButton extends StatelessWidget {
-  /// Creates the button, calling [onPressed] when tapped.
-  const HeaderAddButton({super.key, required this.onPressed});
-
-  /// What to do when tapped.
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionButton(icon: Icons.add, label: 'Add', onPressed: onPressed);
-  }
-}
-
-/// The standard "Edit" button for a card header.
-class HeaderEditButton extends StatelessWidget {
-  /// Creates the button, calling [onPressed] when tapped.
-  const HeaderEditButton({super.key, required this.onPressed});
-
-  /// What to do when tapped.
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return ActionButton(
-      icon: Icons.edit_outlined,
-      label: 'Edit',
-      onPressed: onPressed,
-    );
-  }
-}
-
 /// A piece of information: a small label above a larger value, such as
 /// "Woke up" above "07:00". Plain text, so it never looks tappable.
 class InfoValue extends StatelessWidget {
@@ -277,50 +245,6 @@ class FieldLabel extends StatelessWidget {
   }
 }
 
-/// A row of [InfoValue]s with a small gap between them.
-///
-/// They share the width equally, unless [flexes] gives each one a share:
-/// `[2, 1, 1]` makes the first twice as wide as the others.
-///
-/// With [columns], the row always has that many equal columns, leaving
-/// the extra ones empty, so rows on different cards line up.
-class InfoRow extends StatelessWidget {
-  /// Creates the row.
-  const InfoRow({super.key, required this.values, this.flexes, this.columns});
-
-  /// The values, left to right.
-  final List<InfoValue> values;
-
-  /// Each value's share of the width, or null for equal shares.
-  final List<int>? flexes;
-
-  /// The number of columns to always use, or null for one per value.
-  final int? columns;
-
-  @override
-  Widget build(BuildContext context) {
-    final flexes = this.flexes;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var index = 0; index < values.length; index++)
-          Expanded(
-            flex: flexes == null ? 1 : flexes[index],
-            child: Padding(
-              // A gap after every value but the last.
-              padding: EdgeInsets.only(
-                right: index == values.length - 1 ? 0 : 12,
-              ),
-              child: values[index],
-            ),
-          ),
-        for (var empty = values.length; empty < (columns ?? 0); empty++)
-          const Expanded(child: SizedBox()),
-      ],
-    );
-  }
-}
-
 /// Plain, muted text for short notes, such as "No naps on this day."
 class NoteText extends StatelessWidget {
   /// Creates the note.
@@ -356,53 +280,6 @@ class ProblemText extends StatelessWidget {
   }
 }
 
-/// The red "Delete …" button under a form's main button.
-class DeleteButton extends StatelessWidget {
-  /// Creates the button with [label], calling [onPressed] when tapped.
-  const DeleteButton({super.key, required this.label, required this.onPressed});
-
-  /// For example `Delete this entry`.
-  final String label;
-
-  /// What to do when tapped.
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
-      child: TextButton(
-        onPressed: onPressed,
-        child: Text(
-          label,
-          style: TextStyle(color: Theme.of(context).colorScheme.error),
-        ),
-      ),
-    );
-  }
-}
-
-/// The Save button for the top bar of a form screen. Kept at the top, it
-/// is always in reach, however long the form (as in Material's
-/// full-screen dialogs).
-class AppBarSaveButton extends StatelessWidget {
-  /// Creates the button, calling [onPressed] when tapped. With
-  /// [onPressed] null, it is shown disabled.
-  const AppBarSaveButton({super.key, required this.onPressed});
-
-  /// What to do when tapped.
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: 12),
-      // A form's one main action: the filled button.
-      child: FilledButton(onPressed: onPressed, child: const Text('Save')),
-    );
-  }
-}
-
 /// [padding] for a scrolling screen, with room added at the bottom for
 /// the phone's own navigation bar. The app draws behind that bar (edge
 /// to edge), so without this the last card would sit under its buttons.
@@ -412,119 +289,6 @@ EdgeInsets belowNavigationBar(BuildContext context, EdgeInsets padding) {
   return padding.copyWith(
     bottom: padding.bottom + MediaQuery.paddingOf(context).bottom,
   );
-}
-
-/// A group of settings, as on the phone's own Settings: a small title
-/// on the page, then one card holding the group's rows, with hairlines
-/// between them. Rows are [SettingsRow]s, or any widget given its own
-/// padding (such as a set of choices).
-class SettingsGroup extends StatelessWidget {
-  /// Creates the group.
-  const SettingsGroup({super.key, required this.title, required this.children});
-
-  /// The group's name, such as `Data`.
-  final String title;
-
-  /// The rows, top to bottom.
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 20, 4, Spacing.small),
-          child: Text(
-            title,
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
-            ),
-          ),
-        ),
-        Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var index = 0; index < children.length; index++) ...[
-                if (index > 0) const Divider(height: 1),
-                children[index],
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One row of a [SettingsGroup]: a title, an optional gray line under it,
-/// and a chevron when it opens another screen. A destructive row (such
-/// as Clear all data) is red.
-class SettingsRow extends StatelessWidget {
-  /// Creates the row.
-  const SettingsRow({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.onTap,
-    this.opensScreen = false,
-    this.isDestructive = false,
-    this.isInset = true,
-    this.icon,
-  });
-
-  /// The row's icon, on an [IconBadge] (red for a destructive row), if
-  /// any.
-  final IconData? icon;
-
-  /// Whether the row keeps its own room at the sides: true in a
-  /// [SettingsGroup]; false inside a card that already has its padding.
-  final bool isInset;
-
-  /// What the row is or does, such as `Back up now`.
-  final String title;
-
-  /// A short fact under the title, such as the folder in use.
-  final String? subtitle;
-
-  /// Called when the row is pressed.
-  final VoidCallback? onTap;
-
-  /// Whether pressing it opens another screen: then a chevron shows.
-  final bool opensScreen;
-
-  /// Whether it destroys data: then it is red.
-  final bool isDestructive;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final subtitle = this.subtitle;
-    final icon = this.icon;
-    return ListTile(
-      contentPadding: isInset
-          ? const EdgeInsets.symmetric(horizontal: Spacing.medium)
-          : EdgeInsets.zero,
-      leading: icon == null
-          ? null
-          : (isDestructive
-                ? Icon(icon, color: colors.error)
-                : IconBadge(child: Icon(icon))),
-      title: Text(
-        title,
-        style: isDestructive ? TextStyle(color: colors.error) : null,
-      ),
-      subtitle: subtitle == null ? null : Text(subtitle),
-      trailing: opensScreen
-          ? Icon(Icons.chevron_right, color: colors.onSurfaceVariant)
-          : null,
-      onTap: onTap,
-    );
-  }
 }
 
 /// A section's icon on a small square tinted with the accent: the mark
@@ -555,61 +319,6 @@ class IconBadge extends StatelessWidget {
         data: IconThemeData(size: size * 0.6, color: colors.primary),
         child: child,
       ),
-    );
-  }
-}
-
-/// The look of every action button: the accent's text on a light tint
-/// of it. Never a solid accent block, which outshouts the page's
-/// content; never the theme's gray tonal, which looks disabled.
-ButtonStyle tintedButtonStyle(BuildContext context) {
-  final colors = Theme.of(context).colorScheme;
-  return FilledButton.styleFrom(
-    backgroundColor: colors.primary.withValues(alpha: 0.13),
-    foregroundColor: colors.primary,
-    textStyle: Theme.of(context).textTheme.labelLarge
-        ?.copyWith(fontWeight: FontWeight.w600),
-  );
-}
-
-/// The app's one style of button for actions that move the work along:
-/// creating something (New habit, New exercise, Add), or going to a
-/// list or settings that belong to the page (Your foods, Exercises,
-/// Goals). An icon and a semibold label on a tinted ground, so it is
-/// plainly a button, the same everywhere: in a tab's top bar and in
-/// card headers.
-class ActionButton extends StatelessWidget {
-  /// Creates the button.
-  const ActionButton({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.onPressed,
-  });
-
-  /// The icon before the label, such as `Icons.add`.
-  final IconData icon;
-
-  /// What it does, in a word or two.
-  final String label;
-
-  /// What to do when pressed.
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilledButton.icon(
-      onPressed: onPressed,
-      style: tintedButtonStyle(context).merge(
-        FilledButton.styleFrom(
-          // Drawn 36 high, with the full 48 to press around it.
-          minimumSize: const Size(0, 36),
-          tapTargetSize: MaterialTapTargetSize.padded,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-        ),
-      ),
-      icon: Icon(icon, size: 18),
-      label: Text(label),
     );
   }
 }

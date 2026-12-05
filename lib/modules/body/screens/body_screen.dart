@@ -17,6 +17,7 @@ import '../body_log.dart';
 import '../bmr.dart';
 import 'sources_screen.dart';
 import 'weight_card.dart';
+import '../../../core/widgets/settings_rows.dart';
 
 /// Three cards, top to bottom: about you (sex, year of birth, height);
 /// your weight today, with the last few weighings; and the daily
@@ -263,13 +264,9 @@ class _CaloriesCard extends StatelessWidget {
           action: _SourcesButton(),
         ),
         if (bmr != null) ...[
-          InfoRow(
-            values: [
-              InfoValue(
-                label: 'Burned at rest (BMR)',
-                value: '${formatThousands(bmr.round())} kcal',
-              ),
-            ],
+          InfoValue(
+            label: 'Burned at rest (BMR)',
+            value: '${formatThousands(bmr.round())} kcal',
           ),
           const SizedBox(height: Spacing.small),
           const FieldLabel('Energy used in a day, by activity'),

@@ -19,6 +19,7 @@ import '../../body/bmr.dart';
 import '../../body/screens/body_screen.dart';
 import '../daily_references.dart';
 import '../nutrients.dart';
+import '../../../core/widgets/buttons.dart';
 
 /// The calorie limit, with what the body uses as a guide, then one field
 /// per nutrient in [goalNutrients]. An empty field means the reference
