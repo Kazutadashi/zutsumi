@@ -128,6 +128,11 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
         !_focus.hasFocus &&
         widget.savedText.isNotEmpty &&
         _controller.text.trim() == widget.savedText;
+    // A compact field with nothing in it, not being typed in: it says
+    // "Not logged" in gray, and no unit, which alone after a placeholder
+    // ("– kg") reads as a broken value.
+    final isEmptyAtRest =
+        widget.isCompact && !_focus.hasFocus && _controller.text.isEmpty;
     return TextField(
       controller: _controller,
       focusNode: _focus,
@@ -141,8 +146,8 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
       style: widget.isCompact ? Theme.of(context).textTheme.titleMedium : null,
       decoration: InputDecoration(
         labelText: widget.isCompact ? null : widget.label,
-        hintText: widget.isCompact ? '–' : null,
-        suffixText: widget.suffixText,
+        hintText: isEmptyAtRest ? 'Not logged' : null,
+        suffixText: isEmptyAtRest ? null : widget.suffixText,
         helperText: _problem == null ? widget.helperText : null,
         errorText: _problem,
         // A card's white, so the field stands on the gray page.
