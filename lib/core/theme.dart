@@ -305,6 +305,9 @@ ThemeData buildTheme(
       backgroundColor: colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
+      // A button at the end of the bar lines up with the cards' right
+      // edge, as the title lines up with their left.
+      actionsPadding: const EdgeInsets.only(right: 16),
     ),
   );
   return theme.copyWith(

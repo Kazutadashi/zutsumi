@@ -183,8 +183,8 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
-/// A goal's state in a word: "Done" (solid, with a check) once met, how
-/// far along otherwise, or "Not set" when it does not count today.
+/// A goal's state in a word: "Done" with a check, in the accent, once
+/// met; how far along otherwise; or "Not set" when it does not count.
 class _StatusPill extends StatelessWidget {
   const _StatusPill({required this.goal});
 
@@ -194,33 +194,31 @@ class _StatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final style = theme.textTheme.labelLarge;
     if (goal.isMet) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: colors.primary,
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.check, size: 16, color: colors.onPrimary),
-            const SizedBox(width: 4),
-            Text(
-              'Done',
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: colors.onPrimary,
-                fontWeight: FontWeight.w600,
-              ),
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle, size: 18, color: colors.primary),
+          const SizedBox(width: 4),
+          Text(
+            'Done',
+            style: style?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w600,
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
+    final muted = style?.copyWith(color: colors.onSurfaceVariant);
     if (!goal.counts) {
       // A goal with nothing to set (habits) has simply nothing due.
-      return ValueBadge(text: goal.editor == null ? 'Nothing due' : 'Not set');
+      return Text(
+        goal.editor == null ? 'Nothing due' : 'Not set',
+        style: muted,
+      );
     }
-    return ValueBadge(text: '${((goal.progress ?? 0) * 100).round()} %');
+    return Text('${((goal.progress ?? 0) * 100).round()} %', style: muted);
   }
 }

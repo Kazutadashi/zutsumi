@@ -23,6 +23,8 @@ import '../../../core/widgets/time_fields.dart';
 import '../../../core/widgets/value_text.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../time_span_bar.dart';
+import 'night_bars.dart';
+import '../sleep_goal.dart';
 
 /// The wake-up time suggested until the first wake-up is logged.
 const ClockTime _firstWakeGuess = ClockTime(7, 0);
@@ -80,7 +82,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
               // Pull to refresh works even when the content is short.
               physics: const AlwaysScrollableScrollPhysics(),
 
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: pagePadding,
               children: [
                 if (log.invalidCount > 0)
                   ProblemText(
@@ -93,7 +95,8 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                   slept: sleptBefore,
                   bedtime: log.bedtimeOf(formatDate(addDays(shownDay, -1))),
                   wakeUp: wakeUp,
-                  average: log.averageSleepBefore(shownDay),
+                  log: log,
+                  day: shownDay,
                   isToday: showsToday,
                 ),
                 SectionCard(
@@ -101,6 +104,9 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                     CardHeader(
                       icon: Icons.schedule,
                       title: showsToday ? 'Today' : 'This day',
+                      // The goal the times are measured against, quiet
+                      // at the right; set on the Day goals screen.
+                      action: _goalText(log.goalOn(date)),
                     ),
                     const SizedBox(height: 8),
                     _DayEntry(
@@ -175,6 +181,23 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
           onTap: () => _editNap(nap),
         ),
     ];
+  }
+
+  /// The sleep goal as a short muted line, such as "Goal 23:30 – 07:30",
+  /// or null when there is none.
+  Widget? _goalText(SleepGoal? goal) {
+    if (goal == null) {
+      return null;
+    }
+    final parts = [
+      if (goal.bedBy != null) 'bed ${goal.bedBy!.shown}',
+      if (goal.upBy != null) 'up ${goal.upBy!.shown}',
+    ];
+    return Text(
+      'Goal: ${parts.join(', ')}',
+      style: Theme.of(context).textTheme.bodySmall
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    );
   }
 
   void _editNap(Nap nap) {
@@ -410,12 +433,14 @@ class _DayEntryState extends State<_DayEntry> {
         if (_hasSomethingSaved)
           Align(
             alignment: Alignment.centerRight,
-            child: TextButton(
+            // Quiet, not red: clearing can be undone right after.
+            child: TextButton.icon(
               onPressed: _clear,
               style: TextButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
-              child: const Text('Clear this day'),
+              icon: const Icon(Icons.delete_outline, size: 18),
+              label: const Text('Clear this day'),
             ),
           ),
       ],
@@ -430,14 +455,16 @@ class _LastNightCard extends StatelessWidget {
     required this.slept,
     required this.bedtime,
     required this.wakeUp,
-    required this.average,
+    required this.log,
+    required this.day,
     required this.isToday,
   });
 
   final Duration? slept;
   final SleepMoment? bedtime;
   final SleepMoment? wakeUp;
-  final Duration? average;
+  final SleepLog log;
+  final DateTime day;
   final bool isToday;
 
   @override
@@ -448,7 +475,6 @@ class _LastNightCard extends StatelessWidget {
     final slept = this.slept;
     final bedtime = this.bedtime;
     final wakeUp = this.wakeUp;
-    final average = this.average;
     return SectionCard(
       children: [
         CardHeader(
@@ -485,20 +511,9 @@ class _LastNightCard extends StatelessWidget {
             ),
           ],
         ],
-        if (average != null) ...[
-          const SizedBox(height: Spacing.medium),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Avg (7 nights)',
-                  style: textTheme.bodyMedium?.copyWith(color: muted),
-                ),
-              ),
-              Text(formatDuration(average), style: textTheme.titleSmall),
-            ],
-          ),
-        ],
+        // The week behind it, so one night is seen against the others.
+        const Divider(height: 2 * Spacing.medium),
+        NightBars(log: log, day: day),
       ],
     );
   }

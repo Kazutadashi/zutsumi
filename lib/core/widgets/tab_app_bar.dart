@@ -12,7 +12,7 @@ import '../theme.dart';
 import 'section_card.dart';
 
 /// How tall the row with the date and the day bar is.
-const double _dayRowHeight = 58;
+const double _dayRowHeight = 60;
 
 /// From this width on (in logical pixels), the date and the day bar sit
 /// on the title's row.
@@ -98,12 +98,15 @@ class DayRow extends StatelessWidget {
     final colors = theme.colorScheme;
     final isToday = day == today();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
       child: Container(
         decoration: BoxDecoration(
           color: colors.surfaceContainer,
           borderRadius: BorderRadius.circular(controlRadius),
-          border: Border.all(color: colors.outlineVariant),
+          border: Border.all(
+            color: isToday ? colors.outlineVariant : colors.primary,
+            width: isToday ? 1 : 1.5,
+          ),
         ),
         child: Row(
           children: [
@@ -135,32 +138,20 @@ class DayRow extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: Spacing.small),
-                        // Today says so; another day stands out in the
-                        // accent, as logging to the wrong day is easy to
-                        // miss otherwise.
-                        if (isToday)
-                          const Flexible(child: ValueBadge(text: 'Today'))
-                        else
-                          Flexible(
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 4,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.primary,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                describeDay(day),
-                                overflow: TextOverflow.ellipsis,
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  color: colors.onPrimary,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                        // Another day than today says so in the accent,
+                        // as logging to the wrong day is easy to miss.
+                        Flexible(
+                          child: Text(
+                            describeDay(day),
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              color: isToday
+                                  ? colors.onSurfaceVariant
+                                  : colors.primary,
+                              fontWeight: isToday ? null : FontWeight.w600,
                             ),
                           ),
+                        ),
                       ],
                     ),
                   ),

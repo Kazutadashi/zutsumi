@@ -79,8 +79,8 @@ Contents:
    screen to the page. Only Home has the
    landscape: the tabs stay plain, so their content leads. The day is
    the same on every tab (kept in `AppState`). On any day but today, the
-   day is shown in a tinted pill, because logging to the wrong day is
-   easy to miss; » goes straight back to today. › and » are grayed out
+   bar has an accent border and says how far back in the accent,
+   because logging to the wrong day is easy to miss; » goes straight back to today. › and » are grayed out
    on today, and nothing in the bar moves as the day changes: the day
    has a fixed width. There is no day after today: no data can be there.
 2. **Cards** (`SectionCard`), one per section, each starting with a
@@ -467,10 +467,16 @@ top right (the module's list or a rare create: **Your foods**,
   (steps, weight) is a `MetricCard`: one row with its icon, name and a
   line of context (the goal, the last value), and the value at the
   right. A value that qualifies a row (an exercise's goal "3 × 50
-  reps", a day's "Today") is a `ValueBadge`, never loose gray text.
+  reps") is set like a figure: a small gray label ("Goal") over the
+  value in semibold, at the right. **No pill badges**: tinted rounded
+  tags look like a web template, not an instrument.
 - The day shown is one contained bar under a tab's title (`DayRow`):
-  the calendar and date on the left (another day than today in an
-  accent tag), the arrows grouped on the right.
+  the calendar and date on the left (another day than today in the
+  accent, with an accent border), the arrows grouped on the right.
+- **Every tab has the same frame**, so switching tabs moves nothing
+  but the content: the title bar's button ends at the cards' right
+  edge (the theme's `actionsPadding`), the day bar sits at the same
+  height, and every page uses `pagePadding`.
 - A card header has **at most one** action.
 - Every floating button has its own `heroTag`, and a screen with one
   leaves 96 pixels at the bottom so it never covers the last row.
@@ -495,6 +501,9 @@ only open another screen.
   exercise, sit **in one row of equal boxes**, one per set, with the
   unit said once beside the name ("3 × 20 reps") and each box named for
   screen readers ("Set 2, reps").
+- **No boxes inside cards.** The things in a card (meals, exercises,
+  naps) are rows with hairlines between them, aligned with the card's
+  header, never bordered blocks of their own.
 - **No nested screens for details.** A thing opens at most one level
   deep (an exercise's name opens its form); a detail that needs its own
   screen to reach is left out until it is needed.

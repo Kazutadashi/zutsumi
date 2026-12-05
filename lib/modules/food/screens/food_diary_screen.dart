@@ -176,7 +176,7 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
               // Pull to refresh works even when the content is short.
               physics: const AlwaysScrollableScrollPhysics(),
 
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: pagePadding,
               children: [
                 if (diary.invalidCount > 0)
                   ProblemText(

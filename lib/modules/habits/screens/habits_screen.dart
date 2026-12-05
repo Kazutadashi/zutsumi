@@ -76,6 +76,8 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
       appBar: tabAppBar(
         context,
         title: const Text('Habits'),
+        day: shownDay,
+        onDayChanged: showDay,
         // A new habit is rare, so a text action at the top right, where
         // every tab keeps its labeled action; the order in a menu.
         actions: [
@@ -101,7 +103,7 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
               // Pull to refresh works even when the content is short.
               physics: const AlwaysScrollableScrollPhysics(),
 
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+              padding: pagePadding,
               children: [
                 if (log.invalidCount > 0)
                   ProblemText(
@@ -115,7 +117,7 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
                   )
                 else
                   Card(
-                    margin: const EdgeInsets.only(top: Spacing.tight),
+                    margin: const EdgeInsets.only(top: Spacing.medium),
                     clipBehavior: Clip.antiAlias,
                     // Room above the dates and below the last habit, so
                     // today's column ends inside the card, not at its edge.
@@ -124,7 +126,9 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
                         vertical: Spacing.small,
                       ),
                       child: _HabitGrid(
-                        today: today(),
+                        // The day shown first: today, or a day looked
+                        // back to with the date bar.
+                        today: shownDay,
                         appState: appState,
                         log: log,
                         habits: habits,

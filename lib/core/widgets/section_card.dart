@@ -34,6 +34,16 @@ abstract final class Spacing {
   static const double screen = 16;
 }
 
+/// The padding of every tab's page: the same side margin on every tab,
+/// so switching tabs nothing jumps; the first card then sits one card
+/// gap (its own top margin) under the date bar; room at the bottom.
+const EdgeInsets pagePadding = EdgeInsets.fromLTRB(
+  Spacing.screen,
+  0,
+  Spacing.screen,
+  24,
+);
+
 /// A card holding one section of a screen, with the same margins and
 /// padding everywhere. Its children fill the card's width.
 class SectionCard extends StatelessWidget {
@@ -590,48 +600,6 @@ class ActionButton extends StatelessWidget {
       ),
       icon: Icon(icon, size: 18),
       label: Text(label),
-    );
-  }
-}
-
-/// A short value shown as a small labeled block rather than loose text,
-/// such as an exercise's goal "3 × 50 reps": an optional icon and the
-/// value on a neutral ground, so it reads as a deliberate piece of the
-/// row.
-class ValueBadge extends StatelessWidget {
-  /// Creates the badge.
-  const ValueBadge({super.key, required this.text, this.icon});
-
-  /// The value.
-  final String text;
-
-  /// An icon before it, if any.
-  final IconData? icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final style = Theme.of(context).textTheme.labelLarge
-        ?.copyWith(fontWeight: FontWeight.w600, color: colors.onSurfaceVariant);
-    final icon = this.icon;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 15, color: colors.onSurfaceVariant),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(text, style: style, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
     );
   }
 }

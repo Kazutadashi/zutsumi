@@ -7,7 +7,6 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
-import '../../../core/theme.dart';
 import '../../../core/links.dart';
 import '../../../core/dates.dart';
 import '../../../core/widgets/follows_today.dart';
@@ -96,7 +95,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             return ListView(
               // Pull to refresh works even when the content is short.
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+              padding: pagePadding,
               children: [
                 if (log.invalidCount > 0)
                   ProblemText(
@@ -195,23 +194,20 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
     final colors = Theme.of(context).colorScheme;
     final linkCount = findLinks(exercise.description ?? '').length;
-    // Each exercise is a block of its own, on a faint tint of the page,
-    // so the card reads as a list of exercises, not a run of fields.
+    // Each exercise is a row of the card's list, a hairline between
+    // rows, as the meals are on the Food tab: no boxes inside the card.
     return Container(
       // A key per exercise and day, so typed numbers stay with the right
       // exercise and a new day starts clean.
       key: ValueKey('${exercise.id}/$date'),
-      margin: const EdgeInsets.only(top: Spacing.small),
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.medium,
-        Spacing.tight,
-        Spacing.tight,
-        Spacing.medium,
+      padding: EdgeInsets.only(
+        top: isFirst ? 0 : Spacing.small,
+        bottom: Spacing.medium,
       ),
       decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(controlRadius),
-        border: Border.all(color: colors.outlineVariant),
+        border: isFirst
+            ? null
+            : Border(top: BorderSide(color: colors.outlineVariant)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,23 +255,34 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                   ),
                 ),
                 const SizedBox(width: Spacing.small),
-                // The goal as a badge with a target: a deliberate part
-                // of the row. At most about half the row, so with very
-                // large text it gives way rather than run off.
+                // The goal, set like a value: a small gray "Goal" over
+                // "3 × 13 reps" in semibold, at the right, as a figure
+                // of the exercise. At most about half the row, so with
+                // very large text it gives way rather than run off.
                 ConstrainedBox(
                   constraints: BoxConstraints(
                     maxWidth: MediaQuery.sizeOf(context).width * 0.4,
                   ),
-                  child: sameUnit
-                      ? ValueBadge(
-                          icon: Icons.track_changes,
-                          text: goal.describe(),
-                        )
-                      : ValueBadge(
-                          text: exercise.measuredIn == MeasuredIn.reps
-                              ? 'reps'
-                              : 'seconds',
-                        ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        sameUnit ? 'Goal' : 'No goal',
+                        style: textTheme.labelSmall?.copyWith(color: muted),
+                      ),
+                      Text(
+                        sameUnit
+                            ? goal.describe()
+                            : (exercise.measuredIn == MeasuredIn.reps
+                                  ? 'reps'
+                                  : 'seconds'),
+                        style: sameUnit
+                            ? textTheme.titleSmall
+                            : textTheme.bodyMedium?.copyWith(color: muted),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
                 ),
                 Tooltip(
                   message: 'Edit ${exercise.name}',
