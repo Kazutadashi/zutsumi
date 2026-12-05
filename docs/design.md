@@ -5,7 +5,8 @@ app feels like one thing and stays quick to use. Follow it for every new
 screen and module. If a rule gets in the way, change it here first, then
 change every screen to match.
 
-- The building blocks are in `lib/core/widgets/section_card.dart`, the
+- The building blocks are in `lib/core/widgets/` (`section_card.dart`,
+  `buttons.dart`, `settings_rows.dart`), the
   theme in `lib/core/theme.dart`. Use them; do not style by hand.
 - **The Sleep screen is the reference.** When unsure, make a screen
   look and work like Sleep.

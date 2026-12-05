@@ -94,7 +94,8 @@ Features (habits, food, exercise, sleep, ...) are **modules**.
 Every screen follows the rules in [`docs/design.md`](docs/design.md):
 what fields, information and buttons look like, where actions go, how
 lists and colors work, and how to check a screen. Build screens from
-the pieces in `lib/core/widgets/section_card.dart`, and keep
+the pieces in `lib/core/widgets/` (`section_card.dart`,
+`buttons.dart`, `settings_rows.dart`), and keep
 `test/screens_fit_test.dart` passing when you add a module.
 
 
