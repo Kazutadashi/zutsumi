@@ -13,15 +13,15 @@ No account, no ads, and it never goes online.
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: Home on a full day, in gold, then the Habits, Food, Exercise and Sleep tabs."><br>
+      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: Home with its isometric landscape, the week and today's tiles, then the Habits, Food, Exercise and Sleep tabs in the same landscape."><br>
       <b>A quick tour</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/logging.gif" width="250" alt="Logging in Zutsumi: ticking a habit, adding a food and typing in an exercise set, which completes the day's goals and turns Home gold."><br>
+      <img src="docs/images/logging.gif" width="250" alt="Logging in Zutsumi: ticking a habit, adding a food, typing in an exercise set and looking at last night's sleep, which completes the day's goals and turns Home gold."><br>
       <b>Logging a day</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/details.gif" width="250" alt="Zutsumi in detail: the day's goals, the charts, a weight chart over a month, every nutrient of the day, and the accent color in Settings."><br>
+      <img src="docs/images/details.gif" width="250" alt="Zutsumi in detail: the day's goals, the charts, a weight chart over a month, yesterday's every nutrient, and the primary and secondary colors in Settings recoloring the landscape."><br>
       <b>Charts and details</b>
     </td>
   </tr>
