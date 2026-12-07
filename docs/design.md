@@ -105,7 +105,11 @@ greeting, and times since become clock times.
 
 At the top, a landscape (`SkyHeader`) under a sky that follows the time
 of day (dawn, day, dusk and night, each with its own sky and land
-colors), fading into the page. The land is a field of isometric
+colors), melting into the page: the page's faint grid runs on up into
+the sky, the terraces stand on its lines (one 16-point cell), and the
+land fades out above the goals bar, the page's grid showing through.
+On Home the grid scrolls with the page, so the two stay lined up.
+The land is a field of isometric
 terraces in the flat, faceted style of the launcher icon: square blocks
 stepping up in broad plateaus toward the right, running past both edges
 for an open, unlimited feel, the far rows dissolving into the sky. The

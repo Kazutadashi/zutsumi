@@ -62,6 +62,16 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
   // the grid moves only the highlight), and moves when it is not.
   DateTime? _gridEnd;
 
+  /// The page's scrolling, which the void's grid follows so it stays
+  /// lined up with the landscape's.
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
   /// Everything under the landscape, measured after each layout to
   /// work out [_landscapeGrowth].
   final GlobalKey _belowLandscape = GlobalKey();
@@ -137,6 +147,7 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     final landscapeHeight = _landscapeHeightFor(MediaQuery.sizeOf(context));
     return Scaffold(
       body: IsoVoid(
+        scroll: _scroll,
         // The tab floats in the isometric void (see iso_void.dart).
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -153,6 +164,7 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
               // sync.
               onRefresh: appState.reloadEvents,
               child: ListView(
+                controller: _scroll,
                 // Pull to refresh works even when the content is short.
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.zero,

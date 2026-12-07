@@ -16,11 +16,13 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../iso_palette.dart';
+import 'iso_void.dart';
 
 export '../iso_palette.dart' show SkyPhase;
 
 /// The landscape: the sky for its time of day, and a field of terraces
-/// made up from [seed], fading into the page below. Decoration only, so
+/// made up from [seed], standing on the page's own grid and fading into
+/// the page below, so header and page are one world. Decoration only, so
 /// screen readers skip it.
 class SkyHeader extends StatelessWidget {
   /// Creates the landscape.
@@ -56,6 +58,7 @@ class SkyHeader extends StatelessWidget {
     // covered would show a thin line of the layers under the fade.
     final pixelRatio = MediaQuery.devicePixelRatioOf(context);
     final wholeHeight = (height * pixelRatio).round() / pixelRatio;
+    final iso = IsoPalette.of(context);
     return ExcludeSemantics(
       // Its own layer: the terraces are hundreds of shapes, and are only
       // drawn again when it changes, not whenever the page around it
@@ -67,8 +70,9 @@ class SkyHeader extends StatelessWidget {
           child: CustomPaint(
             painter: _TerracePainter(
               // The world's colors, from the accent (see iso_palette.dart).
-              palette: IsoPalette.of(context).sky(phase),
-              background: Theme.of(context).scaffoldBackgroundColor,
+              palette: iso.sky(phase),
+              page: iso.voidColor,
+              grid: iso.grid,
               clearTop: clearTop,
               seed: seed,
             ),
@@ -79,23 +83,25 @@ class SkyHeader extends StatelessWidget {
   }
 }
 
-/// The side of one terrace cell on a screen 411 wide; wider screens get
-/// bigger cells, so the field looks the same.
-const double _cellOn411 = 16;
-
 /// The height of one plateau above the one in front of it, in cells.
 const double _stepHeight = 0.42;
 
 class _TerracePainter extends CustomPainter {
   _TerracePainter({
     required this.palette,
-    required this.background,
+    required this.page,
+    required this.grid,
     required this.clearTop,
     required this.seed,
   });
 
   final SkyColors palette;
-  final Color background;
+
+  /// The page's color, which the sky turns toward at the horizon.
+  final Color page;
+
+  /// The page's grid lines, drawn on the sky too.
+  final Color grid;
   final double clearTop;
   final int seed;
 
@@ -105,27 +111,48 @@ class _TerracePainter extends CustomPainter {
     final h = size.height;
     final rect = Offset.zero & size;
     canvas.clipRect(rect);
+    // All of it on one layer, faded out at the foot at the end, so the
+    // page (and its grid) shows through there.
+    canvas.saveLayer(rect, Paint());
     canvas.drawRect(
       rect,
       Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: palette.sky,
+          // The horizon turns toward the page's color, so the sky
+          // meets the page.
+          colors: [
+            palette.sky[0],
+            palette.sky[1],
+            Color.lerp(palette.sky[2], page, 0.5)!,
+          ],
         ).createShader(rect),
     );
+    // The page's grid, carried on up into the sky: the plane the
+    // terraces stand on.
+    paintIsoGrid(canvas, size, grid);
 
     // The isometric grid: a cell's x runs down to the right, its y down
     // to the left, its height straight up (each at 30 degrees, as in
     // the icon).
-    final cell = _cellOn411 * w / 411;
+    // The grid's own cell, so the terraces' feet are its lines.
+    const cell = isoCell;
     final cos30 = cos(pi / 6);
     final land = h - clearTop;
     // The field shows between its far edge, just under the greeting,
     // and the bottom, where it fades into the page.
     final far = clearTop + land * 0.3;
     final near = h - land * 0.2;
-    final origin = Offset(w / 2, far - cell * 3.75);
+    // The field's center on a corner of the grid: across, the corner
+    // nearest the middle; down, the nearest one in that column (corners
+    // in column n lie 8 n down from the lines' start, every cell).
+    final column = (w / 2 / isoCellAcross).round();
+    final wanted = far - cell * 3.75;
+    final offsetInColumn = (column * cell / 2) % cell;
+    final down =
+        ((wanted - offsetInColumn) / cell).round() * cell + offsetInColumn;
+    final origin = Offset(column * isoCellAcross, down);
     Offset at(double x, double y, double z) => Offset(
       origin.dx + (x - y) * cos30 * cell,
       origin.dy + (x + y) * 0.5 * cell - z * cell,
@@ -192,18 +219,22 @@ class _TerracePainter extends CustomPainter {
       );
     }
 
-    // The foot of the field fades into the page, so the goals and the
-    // tiles below seem to grow out of the land.
-    final fadeRect = Rect.fromLTRB(0, h - land * 0.3, w, h + 1);
+    // The foot of the field fades out, showing the page under it, so
+    // the goals and the tiles below seem to grow out of the land.
+    // Gone by the middle of the goals bar along the foot, so the land
+    // melts into the page above the bar rather than behind it.
+    final fadeRect = Rect.fromLTRB(0, h - land * 0.7, w, h - 22);
     canvas.drawRect(
-      fadeRect,
+      Rect.fromLTRB(0, fadeRect.top, w, h + 1),
       Paint()
-        ..shader = LinearGradient(
+        ..blendMode = BlendMode.dstOut
+        ..shader = const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [background.withValues(alpha: 0), background],
+          colors: [Color(0x00000000), Color(0xFF000000)],
         ).createShader(fadeRect),
     );
+    canvas.restore();
   }
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
@@ -219,7 +250,8 @@ class _TerracePainter extends CustomPainter {
   @override
   bool shouldRepaint(_TerracePainter old) =>
       old.palette != palette ||
-      old.background != background ||
+      old.page != page ||
+      old.grid != grid ||
       old.clearTop != clearTop ||
       old.seed != seed;
 }
