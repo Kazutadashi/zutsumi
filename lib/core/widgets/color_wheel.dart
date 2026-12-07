@@ -10,18 +10,13 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'color_circles.dart';
 
-/// Opens a window with a color wheel, starting at [initial]. Returns the
-/// chosen color, or null if canceled. Its preview shows the color
-/// picked, and beside it the color as [asShown] turns it, when the app
-/// will show it differently.
-Future<Color?> showColorWheel(
-  BuildContext context, {
-  required Color initial,
-  required Color Function(Color) asShown,
-}) {
+/// Opens a window with a color picker, starting at [initial]. Returns
+/// the chosen color, or null if canceled. Its preview shows the color
+/// picked, which is the color the app uses.
+Future<Color?> showColorWheel(BuildContext context, {required Color initial}) {
   return showDialog<Color>(
     context: context,
-    builder: (context) => _ColorWheelDialog(initial: initial, asShown: asShown),
+    builder: (context) => _ColorWheelDialog(initial: initial),
   );
 }
 
@@ -47,16 +42,15 @@ class CustomColorCircle extends StatelessWidget {
   /// Called with the color picked on the wheel.
   final ValueChanged<Color> onPicked;
 
-  /// Turns a picked color into the one the app shows (see
-  /// [accentAsShown] and [habitColorAsShown]), so the circle and the
-  /// wheel's preview match what the app will look like.
+  /// Turns a picked color into the one the circle shows: the color
+  /// itself, or for a habit, as its name is shown (see
+  /// [habitColorAsShown]).
   final Color Function(Color) asShown;
 
   Future<void> _open(BuildContext context) async {
     final picked = await showColorWheel(
       context,
       initial: color ?? Theme.of(context).colorScheme.primary,
-      asShown: asShown,
     );
     if (picked != null) {
       onPicked(picked);
@@ -117,13 +111,9 @@ const double _stripHeight = 28;
 /// full at the top to dark at the bottom; under it a strip of every hue.
 /// The usual layout of color pickers, so both are where people look.
 class _ColorWheelDialog extends StatefulWidget {
-  const _ColorWheelDialog({required this.initial, required this.asShown});
+  const _ColorWheelDialog({required this.initial});
 
   final Color initial;
-
-  /// Turns the picked color into the one the app shows, for the second
-  /// preview.
-  final Color Function(Color) asShown;
 
   @override
   State<_ColorWheelDialog> createState() => _ColorWheelDialogState();
@@ -151,11 +141,6 @@ class _ColorWheelDialogState extends State<_ColorWheelDialog> {
   @override
   Widget build(BuildContext context) {
     final color = _color.toColor();
-    final shown = widget.asShown(color);
-    // The app adjusts some colors to stay readable (an accent is lighter
-    // in dark mode): then the preview shows that too, beside the color
-    // picked.
-    final isAdjusted = contrastRatio(color, shown) > 1.1;
     final textTheme = Theme.of(context).textTheme;
     return AlertDialog(
       title: const Text('Pick a color'),
@@ -195,12 +180,6 @@ class _ColorWheelDialogState extends State<_ColorWheelDialog> {
               _Preview(color: color),
               const SizedBox(width: 12),
               Text(accentColorToHex(color), style: textTheme.titleMedium),
-              if (isAdjusted) ...[
-                const Spacer(),
-                Text('In the app', style: textTheme.labelMedium),
-                const SizedBox(width: 8),
-                _Preview(color: shown),
-              ],
             ],
           ),
         ],

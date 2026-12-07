@@ -392,7 +392,15 @@ class _Option extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: isSelected
-                        ? colors.primary
+                        // On the faint wash, over the page the form is
+                        // on.
+                        ? accentTextOn(
+                            Theme.of(context),
+                            Color.alphaBlend(
+                              colors.primary.withValues(alpha: 0.12),
+                              colors.surface,
+                            ),
+                          )
                         : colors.onSurfaceVariant,
                     fontWeight: isSelected ? FontWeight.w600 : null,
                   ),

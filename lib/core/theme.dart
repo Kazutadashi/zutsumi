@@ -137,9 +137,11 @@ const double cardRadius = 0;
 /// Nothing else is tinted: secondary buttons and saved values are a
 /// neutral gray.
 ///
-/// The main color is the accent adjusted for light or dark mode, so
-/// text on it stays readable. "Fidelity" keeps it close to the chosen
-/// color. See `lib/core/widgets/section_card.dart` for the rest of the
+/// The main color is the accent as chosen, so what is picked is what the
+/// app shows; only a color too faint to read on the cards is made just
+/// lighter or darker, keeping its hue (see [readableOn]). The other
+/// colors (outlines, errors, surfaces' tints) are worked out from it by
+/// Flutter. See `lib/core/widgets/section_card.dart` for the rest of the
 /// look.
 ///
 /// The phone's system color is used the same way, at full strength,
@@ -162,14 +164,11 @@ ThemeData buildTheme(
   final generated = ColorScheme.fromSeed(
     seedColor: accent,
     brightness: brightness,
-    // "Fidelity" keeps the color close to the one chosen, at full
-    // strength, also for the phone's system color: Android's own "tonal
-    // spot" turns most colors into soft pastels, which looked washed
-    // out.
+    // "Fidelity" keeps the worked-out colors close to the one chosen,
+    // at full strength: Android's own "tonal spot" turns most colors
+    // into soft pastels, which looked washed out.
     dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
-  final main = generated.primary;
-  final onMain = generated.onPrimary;
   final isDark = brightness == Brightness.dark;
   // The isometric world, from the accent: the page is its void, cards
   // are blocks in it (see `iso_palette.dart`).
@@ -183,6 +182,16 @@ ThemeData buildTheme(
       HSLColor.fromAHSL(1, iso.hue, 0.3 * iso.strength, lightness).toColor();
   final page = iso.voidColor;
   final card = iso.blockFace;
+  // The main color is the one chosen, as it is: what is picked is what
+  // the app shows. Only a color too faint to read on the cards (silver
+  // on white, a dark green on navy) is made just lighter or darker until
+  // it reads, keeping its hue; most colors are not changed at all.
+  final main = readableOn(accent, card);
+  // Black or white on it, whichever reads better.
+  const ink = Color(0xFF14161C);
+  final onMain = contrastRatio(ink, main) >= contrastRatio(Colors.white, main)
+      ? ink
+      : Colors.white;
   final raised = isDark
       ? (trueBlack ? shade(0.13) : shade(0.19))
       : generated.surfaceContainerHigh;
@@ -203,6 +212,8 @@ ThemeData buildTheme(
     surfaceContainer: card,
     surfaceContainerHigh: raised,
     surfaceContainerHighest: isDark ? shade(trueBlack ? 0.17 : 0.24) : null,
+    primary: main,
+    onPrimary: onMain,
     primaryContainer: main,
     onPrimaryContainer: onMain,
     secondary: main,
@@ -351,8 +362,12 @@ ThemeData buildTheme(
         foregroundColor: colorScheme.onSurface,
       ),
     ),
+    // Text buttons are small accent text: made readable (4.5:1).
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(shape: controlShape),
+      style: TextButton.styleFrom(
+        shape: controlShape,
+        foregroundColor: readableOn(main, card, minimum: textContrast),
+      ),
     ),
     listTileTheme: const ListTileThemeData(
       visualDensity: VisualDensity.compact,
@@ -451,27 +466,6 @@ TextTheme _withTabularDigits(TextTheme textTheme) {
   );
 }
 
-/// The accent color as the app really shows it, for the accent [seed]
-/// in light or dark mode ([brightness]). [buildTheme] does not use the
-/// chosen color as it is: it turns it into a shade that reads well in
-/// that mode (softer on dark). So color swatches show this, and what is
-/// tapped is what the app looks like.
-Color accentAsShown(Color seed, Brightness brightness) {
-  final key = (seed.toARGB32(), brightness);
-  return _shownAccents.putIfAbsent(
-    key,
-    () => ColorScheme.fromSeed(
-      seedColor: seed,
-      brightness: brightness,
-      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
-    ).primary,
-  );
-}
-
-/// The accents worked out by [accentAsShown], so the swatches do not
-/// work them out again on every redraw.
-final Map<(int, Brightness), Color> _shownAccents = {};
-
 /// A habit color as the app really shows it in [theme]: made readable
 /// on the cards (see [readableOn]). Swatches for habits show this.
 Color habitColorAsShown(Color color, ThemeData theme) =>
@@ -509,6 +503,13 @@ Color readableOn(
   }
   return hsl.toColor();
 }
+
+/// The accent as small text on [background]: as chosen if it reads
+/// there (4.5:1, the level small text needs), else made just lighter or
+/// darker. The accent itself only promises 3:1 on the cards, enough for
+/// icons, fills and large text.
+Color accentTextOn(ThemeData theme, Color background) =>
+    readableOn(theme.colorScheme.primary, background, minimum: textContrast);
 
 /// How much two colors differ in brightness, from 1 (the same) to 21
 /// (black on white), as WCAG defines it.

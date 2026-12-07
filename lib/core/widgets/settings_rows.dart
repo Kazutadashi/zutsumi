@@ -5,6 +5,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
 import 'section_card.dart';
 
 /// A group of settings, as on the phone's own Settings: a small title
@@ -32,7 +33,8 @@ class SettingsGroup extends StatelessWidget {
           child: Text(
             title,
             style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.primary,
+              // Small text on the page: readable (see accentTextOn).
+              color: accentTextOn(theme, theme.colorScheme.surface),
             ),
           ),
         ),

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
+import '../../../core/theme.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
@@ -336,15 +337,22 @@ class _DayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final color = isToday ? colors.primary : colors.onSurfaceVariant;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final textTheme = theme.textTheme;
+    final todayBand = colors.primary.withValues(alpha: 0.08);
+    final color = isToday
+        ? accentTextOn(
+            theme,
+            Color.alphaBlend(todayBand, colors.surfaceContainer),
+          )
+        : colors.onSurfaceVariant;
     return Container(
       width: width,
       height: _headerHeight,
       // Today's column is a soft band with a rounded top.
       decoration: BoxDecoration(
-        color: isToday ? colors.primary.withValues(alpha: 0.08) : null,
+        color: isToday ? todayBand : null,
         borderRadius: const BorderRadius.vertical(top: _todayCorner),
       ),
       // With large text, the day and date shrink to fit the header,

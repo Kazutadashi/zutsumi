@@ -33,29 +33,21 @@ class AppearanceSection extends StatelessWidget {
       systemAccent,
     );
     final accent = chooseAccentColor(settings?.accentColor, systemAccent);
-    final brightness = Theme.of(context).brightness;
 
     final swatches = <Widget>[
       // The phone's own color comes first, when it has one.
       if (systemAccent != null)
         ColorCircle(
-          choice: AccentChoice(
-            'System',
-            accentAsShown(systemAccent, brightness),
-          ),
+          choice: AccentChoice('System', systemAccent),
           purpose: 'accent color',
           isSelected: isSystemChosen,
           icon: Icons.smartphone,
           onTap: () => appState.setAccentColor(systemAccentSetting),
         ),
-      // Each color as the app will show it in this mode (softer than the
-      // raw color on dark), so what is tapped is what the app becomes.
+      // Each color as it is: the app shows the color chosen.
       for (final choice in accentChoices)
         ColorCircle(
-          choice: AccentChoice(
-            choice.name,
-            accentAsShown(choice.color, brightness),
-          ),
+          choice: choice,
           purpose: 'accent color',
           isSelected:
               !isSystemChosen && choice.color.toARGB32() == accent.toARGB32(),
@@ -66,7 +58,7 @@ class AppearanceSection extends StatelessWidget {
         color: isSystemChosen || isPresetColor(accent) ? null : accent,
         purpose: 'accent color',
         onPicked: (color) => appState.setAccentColor(accentColorToHex(color)),
-        asShown: (color) => accentAsShown(color, brightness),
+        asShown: (color) => color,
       ),
     ];
 

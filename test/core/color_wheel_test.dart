@@ -57,25 +57,6 @@ void main() {
     expect(hsv.value, closeTo(0.75, 0.02));
   });
 
-  testWidgets('a color the app adjusts shows both previews', (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: CustomColorCircle(
-            color: const Color(0xFF102040),
-            purpose: 'accent color',
-            onPicked: (_) {},
-            asShown: (color) => accentAsShown(color, Brightness.dark),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.byType(CustomColorCircle));
-    await tester.pumpAndSettle();
-    expect(find.text('#102040'), findsOneWidget);
-    expect(find.text('In the app'), findsOneWidget);
-  });
-
   testWidgets('a custom color shows on the circle with a tick', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -94,14 +75,27 @@ void main() {
     expect(isPresetColor(accentChoices.first.color), isTrue);
   });
 
-  test('swatches show the accent as the app does: softer on dark', () {
-    const blue = Color(0xFF1E88E5);
-    final onDark = accentAsShown(blue, Brightness.dark);
-    final onLight = accentAsShown(blue, Brightness.light);
-    // The app's dark-mode accent is lighter than the raw color, so the
-    // swatch is too; and it is the theme's own main color.
-    expect(onDark.computeLuminance(), greaterThan(blue.computeLuminance()));
-    expect(onDark, buildTheme(blue, Brightness.dark).colorScheme.primary);
-    expect(onLight, buildTheme(blue, Brightness.light).colorScheme.primary);
+  test('the app uses the chosen color as it is, if it reads', () {
+    const teal = Color(0xFF00897B);
+    for (final brightness in Brightness.values) {
+      expect(buildTheme(teal, brightness).colorScheme.primary, teal);
+    }
+  });
+
+  test('a color too faint to read only changes its lightness', () {
+    // Dark green on the dark cards, and silver on the light ones.
+    for (final (color, brightness) in [
+      (const Color(0xFF1F3A2A), Brightness.dark),
+      (silverColor, Brightness.light),
+    ]) {
+      final theme = buildTheme(color, brightness);
+      final shown = theme.colorScheme.primary;
+      final card = theme.colorScheme.surfaceContainer;
+      expect(contrastRatio(shown, card), greaterThanOrEqualTo(3));
+      final before = HSLColor.fromColor(color);
+      final after = HSLColor.fromColor(shown);
+      expect(after.hue, closeTo(before.hue, 1));
+      expect(after.saturation, closeTo(before.saturation, 0.02));
+    }
   });
 }

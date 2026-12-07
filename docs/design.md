@@ -711,8 +711,13 @@ keep their own shapes.
 
 1. **Silver by default**, the tops of the header's cells, with blue
    sides. The phone's system accent color (Android 12 and later) is
-   one of the choices in Settings > Appearance, used at full strength
-   ("fidelity"), not Android's pastel version.
+   one of the choices in Settings > Appearance.
+   **The color picked is the color shown.** The theme uses the chosen
+   color as it is, not a shade worked out from it; only a color too
+   faint to read on the cards (3:1) is made just lighter or darker,
+   keeping its hue (`readableOn`), and small text in it is made
+   readable at 4.5:1 (`accentTextOn`). Swatches and the picker show the
+   colors as chosen.
 2. **One accent shade, used as a signal, never as decoration.** The
    accent is for what can be acted on or is chosen: the filled primary
    button, text actions, the open tab and the chosen option (a faint
