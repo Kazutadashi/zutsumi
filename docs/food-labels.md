@@ -147,3 +147,8 @@ the field, and the calories; type **40 g** and it shows "That is about
 stores the grams, plus the number of pieces if you typed pieces (see
 `unit_count` in `docs/data-format.md`). Changing an entry saved in grams offers
 the food's pieces too, so "0.7 g" of tablets can become "3 tablets".
+Whichever way it was typed, the day's list shows a food with a serving
+size both ways, such as "18 chips (56 g)": the pieces are worked out
+from the serving size when they were not typed. So give foods their
+serving size, with the label's own piece (tablet, slice, bottle) as
+the unit.

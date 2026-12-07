@@ -96,6 +96,10 @@ void main() {
     expect(find.text('12:30'), findsOneWidget);
 
     await tester.tap(find.text('Log 4 foods'));
+    // A second tap while it saves does nothing: the meal is logged once.
+    await tester.pump();
+    expect(find.text('Logging…'), findsOneWidget);
+    await tester.tap(find.text('Logging…'), warnIfMissed: false);
     // Saving needs real time (files), and its steps continue on the
     // test's clock: alternate both until it is done.
     for (
@@ -109,9 +113,14 @@ void main() {
       await tester.pump();
     }
     await tester.pumpAndSettle();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+    );
+    await tester.pumpAndSettle();
 
     final diary = FoodDiary.of(appState);
     final entries = diary.entriesOn(date);
+    expect(entries, hasLength(4));
     expect(entries.map((entry) => entry.name), [
       'Ham',
       'Cheese',

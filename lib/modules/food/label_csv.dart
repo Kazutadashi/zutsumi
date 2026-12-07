@@ -262,7 +262,7 @@ Rules:
 - The header is: ${_leadingColumns.join(',')}, then one column for each nutrient any of the labels shows (names below), then ingredients. Leave a cell empty if that food's label does not show it.
 - measured_in: g for solids, ml for drinks.
 - per: serving if the values are per serving, 100 if they are per 100 g or 100 ml. Use the column the label gives; do not convert.
-- serving_count pieces of serving_unit weigh serving_amount (in measured_in units). "2/3 cup (55 g)" is cup, 0.667, 55. With only a weight, use serving, 1, 30. Leave all three empty if the label has no serving size.
+- serving_count pieces of serving_unit weigh serving_amount (in measured_in units). "2/3 cup (55 g)" is cup, 0.667, 55. Always give the serving size when the label shows one: it lets Zutsumi show every amount both ways ("3 tablets (0.7 g)"). For serving_unit, use the label's own piece (tablet, capsule, slice, cookie, bottle, can, cup), in the plural if the count is not 1; only with a weight alone, use serving, 1, 30. Leave all three empty if the label has no serving size.
 - Nutrient columns: each name ends in its unit (_g, _mg, _ug, _kcal). Give plain numbers in that unit, with a dot for decimals. If energy is only in kJ, use an energy_kj column instead. Skip % daily values.
 - Nutrient names: $names.
 - ingredients: as written on the label, in double quotes, or empty.''';

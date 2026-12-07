@@ -264,6 +264,26 @@ Ibuprofen,g,serving,tablets,1,0.233,0,,3
     expect(entry.amount, 0.7);
   });
 
+  test('a food named twice in a pasted meal is added once', () async {
+    final meal = readMealCsv('''
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,amount,unit_count
+Apple,g,serving,apples,1,180,94,,1
+apple,g,serving,apples,1,180,94,,2
+''')!;
+    final added = await actions.logMeal(
+      date: day,
+      time: null,
+      items: meal.items,
+    );
+
+    final diary = await diaryFromDisk();
+    expect(added, 1);
+    expect(diary.foods.values.where((food) => !food.isDeleted), hasLength(1));
+    final entries = diary.entriesOn(day);
+    expect(entries.map((entry) => entry.unitCount), [1, 2]);
+    expect(entries.map((entry) => entry.foodId).toSet(), hasLength(1));
+  });
+
   test('an entry saved in grams can be changed to pieces', () async {
     final oatsId = await createOats();
     await actions.recordFoodEntry(

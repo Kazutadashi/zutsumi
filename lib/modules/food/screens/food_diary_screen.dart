@@ -7,13 +7,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
-import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../food_actions.dart';
+import '../food_serving.dart';
 import '../food_diary.dart';
 import '../food_entry.dart';
 import '../nutrients.dart';
@@ -128,7 +128,13 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
           style: textTheme.bodySmall?.copyWith(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-          child: _EntryDetails(entry: entry),
+          child: _EntryDetails(
+            entry: entry,
+            // The food's serving size, to show the pieces too.
+            serving: entry.foodId == null
+                ? null
+                : FoodDiary.of(widget.appState).foods[entry.foodId]?.serving,
+          ),
         ),
         trailing: Text(
           formatEnergy(entry.nutrients.energyKcal),
@@ -389,9 +395,12 @@ class _RemoveBackground extends StatelessWidget {
 /// An entry's time and amount, side by side: "07:30   9 chips (28 g)".
 /// The time is left out when it is not known.
 class _EntryDetails extends StatelessWidget {
-  const _EntryDetails({required this.entry});
+  const _EntryDetails({required this.entry, required this.serving});
 
   final FoodEntry entry;
+
+  /// The food's serving size, if it has one.
+  final FoodServing? serving;
 
   @override
   Widget build(BuildContext context) {
@@ -402,25 +411,27 @@ class _EntryDetails extends StatelessWidget {
       spacing: 12,
       children: [
         if (time != null) Text(showSavedTime(time)),
-        Text(_describeAmount(entry), overflow: TextOverflow.ellipsis),
+        Text(_describeAmount(entry, serving), overflow: TextOverflow.ellipsis),
       ],
     );
   }
 }
 
-/// The amount eaten, in pieces and grams if typed in pieces.
-String _describeAmount(FoodEntry entry) {
+/// The amount eaten, in pieces and grams whenever the food has pieces
+/// (see [describeAmount]).
+String _describeAmount(FoodEntry entry, FoodServing? serving) {
   final amount = entry.amount;
   if (amount == null) {
     return 'Quick entry';
   }
-  final grams = '${formatAmount(amount)} ${entry.measuredIn ?? ''}'.trim();
-  final pieces = entry.unitCount;
-  final pieceName = entry.unitName;
-  if (pieces == null || pieceName == null) {
-    return grams;
-  }
-  return '${formatAmount(pieces)} $pieceName ($grams)';
+  final typedPieces = entry.unitCount != null && entry.unitName != null;
+  return describeAmount(
+    amount,
+    entry.measuredIn ?? '',
+    pieces: typedPieces ? entry.unitCount : null,
+    pieceName: typedPieces ? entry.unitName : null,
+    serving: serving,
+  );
 }
 
 /// [entries] with the newest meal on top: by the time eaten, latest

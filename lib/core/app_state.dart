@@ -268,6 +268,15 @@ class AppState extends ChangeNotifier {
   Future<Map<String, String>> saveTableRow(
     TableSpec spec,
     Map<String, String> fields,
+  ) async => (await saveTableRows(spec, [fields])).single;
+
+  /// Saves several rows of the table of [spec] at once, as
+  /// [saveTableRow] does one: the table is written once, however many
+  /// rows (adding many foods from a pasted meal). Returns the rows as
+  /// saved, in the same order.
+  Future<List<Map<String, String>>> saveTableRows(
+    TableSpec spec,
+    List<Map<String, String>> rows,
   ) {
     final previous = _previousTableSave ?? Future<void>.value();
     final thisSave = previous.then((_) async {
@@ -276,26 +285,56 @@ class AppState extends ChangeNotifier {
       if (settings == null) {
         throw DataFolderException('Please choose a data folder first.');
       }
-      final table = objectTable(spec);
+      var table = objectTable(spec);
       final now = DateTime.now();
-      final row = stampRow(
-        fields,
-        before: table.rows[fields[spec.idColumn]],
-        now: now,
-        deviceId: settings.deviceId,
-      );
-      final changed = table.withRow(row);
-      await saveObjectTable(dataFolder, changed, now: now);
-      _tables = {..._tables, spec.fileName: changed};
+      final saved = <Map<String, String>>[];
+      for (final fields in rows) {
+        final row = stampRow(
+          fields,
+          before: table.rows[fields[spec.idColumn]],
+          now: now,
+          deviceId: settings.deviceId,
+        );
+        table = table.withRow(row);
+        saved.add(row);
+      }
+      await saveObjectTable(dataFolder, table, now: now);
+      _tables = {..._tables, spec.fileName: table};
       // Values worked out from this module are built again.
       _derivedValues.removeWhere(
         (key, _) => _derivedModules[key] == spec.module,
       );
-      notifyListeners();
-      return row;
+      _notify();
+      return saved;
     });
     _previousTableSave = thisSave.then<void>((_) {}, onError: (Object _) {});
     return thisSave;
+  }
+
+  /// How many [inOneGo] tasks are running: while any is, screens are not
+  /// told of each change, only once at the end.
+  int _quietDepth = 0;
+
+  /// Runs [task], which saves many things (a pasted meal), telling the
+  /// screens once at the end instead of after each save, so they are not
+  /// redrawn dozens of times while it runs.
+  Future<T> inOneGo<T>(Future<T> Function() task) async {
+    _quietDepth++;
+    try {
+      return await task();
+    } finally {
+      _quietDepth--;
+      if (_quietDepth == 0) {
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Tells the screens of a change, unless an [inOneGo] task will.
+  void _notify() {
+    if (_quietDepth == 0) {
+      notifyListeners();
+    }
   }
 
   /// Reads every module's object table, gathering in sync conflict
@@ -461,7 +500,7 @@ class AppState extends ChangeNotifier {
           (key, _) => _derivedModules[key] == event.module,
         );
       }
-      notifyListeners();
+      _notify();
     }
     return event;
   }

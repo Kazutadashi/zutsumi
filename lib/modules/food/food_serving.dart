@@ -106,3 +106,25 @@ double _readCount(String text) {
   final bottom = double.parse(parts[1].trim());
   return bottom == 0 ? 0 : top / bottom;
 }
+
+/// An amount eaten, written both ways when the food has pieces:
+/// `3 tablets (0.7 g)`. [pieces] and [pieceName] are those typed, if the
+/// amount was typed in pieces; otherwise the pieces are worked out from
+/// [serving] (the food's serving size), so both measures always show.
+/// Just `46 g` for a food with no serving size.
+String describeAmount(
+  double grams,
+  String measuredIn, {
+  double? pieces,
+  String? pieceName,
+  FoodServing? serving,
+}) {
+  final inUnits = '${formatAmount(grams)} $measuredIn'.trim();
+  final count =
+      pieces ?? (serving == null ? null : grams / serving.amountPerUnit);
+  final name = pieces != null ? pieceName : serving?.unit;
+  if (count == null || name == null) {
+    return inUnits;
+  }
+  return '${formatAmount(count)} $name ($inUnits)';
+}

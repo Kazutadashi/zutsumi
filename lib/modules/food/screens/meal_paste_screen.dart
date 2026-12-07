@@ -10,12 +10,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_state.dart';
 import '../../../core/clock_time.dart';
 import '../../../core/dates.dart';
-import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/time_fields.dart';
 import '../food.dart';
 import '../food_actions.dart';
+import '../food_serving.dart';
 import '../food_diary.dart';
 import '../label_csv.dart';
 import '../meal_reading.dart';
@@ -52,6 +52,10 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
 
   /// What the box's text reads as, or null if it is not a meal.
   MealReading? _meal;
+
+  /// Whether the meal is being logged: the button then does nothing, so
+  /// a second tap cannot log it twice.
+  bool _isLogging = false;
 
   late DateTime _day = parseDate(widget.date)!;
 
@@ -107,6 +111,10 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
   }
 
   Future<void> _log(MealReading meal) async {
+    if (_isLogging) {
+      return;
+    }
+    setState(() => _isLogging = true);
     final messenger = ScaffoldMessenger.of(context);
     var added = 0;
     final saved = await saveOrShowError(context, () async {
@@ -116,7 +124,11 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
         items: meal.items,
       );
     });
-    if (!saved || !mounted) {
+    if (!mounted) {
+      return;
+    }
+    if (!saved) {
+      setState(() => _isLogging = false);
       return;
     }
     Navigator.of(context).pop(true);
@@ -228,9 +240,11 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
-            onPressed: canLog ? () => _log(meal) : null,
+            onPressed: canLog && !_isLogging ? () => _log(meal) : null,
             child: Text(
-              canLog
+              _isLogging
+                  ? 'Logging…'
+                  : canLog
                   ? 'Log ${meal.items.length} '
                         '${meal.items.length == 1 ? 'food' : 'foods'}'
                   : 'Log the meal',
@@ -351,15 +365,16 @@ class _HowTo extends StatelessWidget {
   }
 }
 
-/// How much of [item] will be logged: "3 pills (0.7 g)" if pasted in
-/// pieces, else "46 g", as logged with [known] if the food is already in
+/// How much of [item] will be logged, both ways when it has pieces:
+/// "3 pills (0.7 g)", as logged with [known] if the food is already in
 /// the list.
 String _describeAmount(MealItem item, Food? known) {
-  final grams = '${formatAmount(item.amountAs(known))} ${item.measuredIn}';
-  final pieces = item.unitCount;
-  final pieceName = (known?.serving ?? item.serving)?.unit;
-  if (pieces == null || pieceName == null) {
-    return grams;
-  }
-  return '${formatAmount(pieces)} $pieceName ($grams)';
+  final serving = known?.serving ?? item.serving;
+  return describeAmount(
+    item.amountAs(known),
+    item.measuredIn,
+    pieces: serving == null ? null : item.unitCount,
+    pieceName: serving?.unit,
+    serving: serving,
+  );
 }

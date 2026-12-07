@@ -4,6 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zutsumi/modules/food/food_serving.dart';
 import 'package:zutsumi/modules/food/label_csv.dart';
 import 'package:zutsumi/modules/food/nutrients.dart';
 import 'package:zutsumi/modules/food/nutrition_label.dart';
@@ -131,5 +132,20 @@ Mints,g,100,,,,390,,4,
     expect(meal.problems, [
       'Mints: 4 eaten, but no serving size says what one weighs.',
     ]);
+  });
+
+  test('amounts are written both ways when the food has pieces', () {
+    const tablets = FoodServing(unit: 'tablets', count: 1, amount: 0.233);
+    // Typed in pieces: as typed.
+    expect(
+      describeAmount(0.7, 'g', pieces: 3, pieceName: 'tablets'),
+      '3 tablets (0.7 g)',
+    );
+    // Typed in grams: the pieces are worked out from the serving size.
+    const chips = FoodServing(unit: 'chips', count: 9, amount: 28);
+    expect(describeAmount(56, 'g', serving: chips), '18 chips (56 g)');
+    expect(describeAmount(0.699, 'g', serving: tablets), '3 tablets (0.7 g)');
+    // No serving size: grams only.
+    expect(describeAmount(39, 'g'), '39 g');
   });
 }

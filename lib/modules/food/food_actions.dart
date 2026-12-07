@@ -227,40 +227,61 @@ class FoodActions {
   /// Logs a pasted meal on [date] at [time] (`HH:MM`, or null if not
   /// known): for each of [items], the amount eaten. A food already in the
   /// list under the same name (ignoring case) is used as it is; any other
-  /// is added to the list first, with the pasted label values. Returns
-  /// how many foods were added to the list.
+  /// is added to the list first, with the pasted label values, once even
+  /// if the meal names it twice. Returns how many foods were added.
+  ///
+  /// The new foods are saved in one write of the food list, and the
+  /// screens are told once at the end, so a long meal does not make the
+  /// app redraw after every food.
   Future<int> logMeal({
     required String date,
     required String? time,
     required List<MealItem> items,
-  }) async {
-    var added = 0;
-    for (final item in items) {
-      var food = FoodDiary.of(appState).foodNamed(item.name);
-      if (food == null) {
-        food = await createFood(
-          name: item.name,
+  }) {
+    return appState.inOneGo(() async {
+      final diary = FoodDiary.of(appState);
+      // The foods to add: one per new name.
+      final newFoods = <String, Food>{};
+      for (final item in items) {
+        final key = item.name.trim().toLowerCase();
+        if (diary.foodNamed(item.name) != null || newFoods.containsKey(key)) {
+          continue;
+        }
+        final text = item.label.ingredients?.trim() ?? '';
+        newFoods[key] = Food(
+          id: generateUuidV7(),
+          name: item.name.trim(),
           measuredIn: item.measuredIn,
           nutrientsPer100: item.nutrientsPer100,
           serving: item.serving,
-          ingredients: item.label.ingredients,
+          isDeleted: false,
+          ingredients: text.isEmpty ? null : text,
         );
-        added++;
       }
-      // An amount pasted in pieces keeps them, under the food's own
-      // name for them (the food's, if it was already in the list).
-      final pieces = item.unitCount;
-      final pieceName = (food.serving ?? item.serving)?.unit;
-      await recordFoodEntry(
-        date: date,
-        time: time,
-        food: food,
-        amount: item.amountAs(food),
-        unitCount: pieceName == null ? null : pieces,
-        unitName: pieces == null ? null : pieceName,
-      );
-    }
-    return added;
+      if (newFoods.isNotEmpty) {
+        await appState.saveTableRows(foodTableSpec, [
+          for (final food in newFoods.values) foodToRow(food),
+        ]);
+      }
+      for (final item in items) {
+        final food =
+            diary.foodNamed(item.name) ??
+            newFoods[item.name.trim().toLowerCase()]!;
+        // An amount pasted in pieces keeps them, under the food's own
+        // name for them (the food's, if it was already in the list).
+        final pieces = item.unitCount;
+        final pieceName = (food.serving ?? item.serving)?.unit;
+        await recordFoodEntry(
+          date: date,
+          time: time,
+          food: food,
+          amount: item.amountAs(food),
+          unitCount: pieceName == null ? null : pieces,
+          unitName: pieces == null ? null : pieceName,
+        );
+      }
+      return newFoods.length;
+    });
   }
 
   /// Deletes an entry.
