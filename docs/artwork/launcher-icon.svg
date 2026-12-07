@@ -4,7 +4,7 @@
        one step (一歩, "one step"), lit from above, in deep blues on the
        night navy of the Home header. On the 108 x 108 grid of an Android
        adaptive icon: launchers show the middle 72 x 72, cut to their own
-       shape, and the ribbon (50 x 50) sits well inside the 66 x 66
+       shape, and the ribbon (50 x 51) sits well inside the 66 x 66
        that is never cut. The same shapes are the vector layers in
        android/app/src/main/res/drawable/ic_launcher_*.xml;
        the PNGs are rendered from this file (see "Artwork" in
@@ -15,18 +15,15 @@
     <linearGradient id="front" x1="40" y1="40" x2="60" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C84EE"/><stop offset="1" stop-color="#4257C7"/></linearGradient>
     <linearGradient id="right" x1="60" y1="40" x2="80" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#33409C"/><stop offset="1" stop-color="#1E276E"/></linearGradient>
     <linearGradient id="edge" x1="30" y1="60" x2="70" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2E3A92"/><stop offset="1" stop-color="#1B2361"/></linearGradient>
+    <clipPath id="face0"><path d="M58.97,28.58 L78.85,40.06 L63.94,48.67 L44.06,37.19 Z"/></clipPath>
+    <clipPath id="face1"><path d="M44.06,54.41 L63.94,65.89 L49.03,74.5 L29.15,63.02 Z"/></clipPath>
   </defs>
   <rect width="108" height="108" fill="url(#night)"/>
-  <path d="M78.94,46.8 L67.25,53.55 L67.25,48.15 L78.94,41.4 Z" fill="url(#right)" stroke="url(#right)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M45.43,40.95 L67.25,53.55 L67.25,48.15 L45.43,35.55 Z" fill="url(#edge)" stroke="url(#edge)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M57.12,28.8 L78.94,41.4 L67.25,48.15 L45.43,35.55 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M67.25,69.75 L62.57,72.45 L62.57,50.85 L67.25,48.15 Z" fill="url(#right)" stroke="url(#right)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M40.75,59.85 L62.57,72.45 L62.57,50.85 L40.75,38.25 Z" fill="url(#front)" stroke="url(#front)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M45.43,35.55 L67.25,48.15 L62.57,50.85 L40.75,38.25 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M62.57,72.45 L50.88,79.2 L50.88,73.8 L62.57,67.05 Z" fill="url(#right)" stroke="url(#right)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M29.06,66.6 L50.88,79.2 L50.88,73.8 L29.06,61.2 Z" fill="url(#edge)" stroke="url(#edge)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M40.75,54.45 L62.57,67.05 L50.88,73.8 L29.06,61.2 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M67.25,48.15 L78.94,41.4" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M40.75,38.25 L62.57,50.85 L67.25,48.15" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M29.06,61.2 L50.88,73.8 L62.57,67.05" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M78.85,40.06 L63.94,48.67 L63.94,65.89 L49.03,74.5 L49.03,79.42 L68.2,68.35 L68.2,51.13 L78.85,44.98 Z" fill="url(#right)" stroke="url(#right)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M58.97,28.58 L78.85,40.06 L63.94,48.67 L44.06,37.19 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M44.06,54.41 L63.94,65.89 L63.94,48.67 L44.06,37.19 Z" fill="url(#front)" stroke="url(#front)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M44.06,54.41 L63.94,65.89 L49.03,74.5 L29.15,63.02 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M29.15,67.94 L49.03,79.42 L49.03,74.5 L29.15,63.02 Z" fill="url(#edge)" stroke="url(#edge)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M44.06,37.19 L63.94,48.67 L78.85,40.06" clip-path="url(#face0)" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M29.15,63.02 L49.03,74.5 L63.94,65.89" clip-path="url(#face1)" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="1.6" stroke-linejoin="round"/>
 </svg>
