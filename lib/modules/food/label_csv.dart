@@ -16,7 +16,8 @@
 /// A nutrient column named as in the food list (`fat_g_per_100`) is per
 /// 100 whatever `per` says, so rows copied straight from a `foods.csv`
 /// (yours, or the shared list in `foods/`) work too. A meal adds
-/// `amount` (how much was eaten, in g or ml) and, optionally, `time`.
+/// `amount` (how much was eaten, in g or ml), or `unit_count` (how many
+/// of the food's `serving_unit`, such as 3 pills), and optionally `time`.
 /// See `docs/food-labels.md`.
 library;
 
@@ -50,6 +51,7 @@ final Set<String> _knownColumns = {
   ..._leadingColumns,
   'ingredients',
   'amount',
+  'unit_count',
   'time',
   foodTableSpec.idColumn,
   ...rowInfoColumns,
@@ -64,7 +66,8 @@ LabelReading? readLabelCsv(String text) {
 }
 
 /// Reads [text] as a meal in CSV: a header, then one row per food eaten,
-/// each with its `amount`. Returns null if it is not CSV in this shape.
+/// each with its `amount` or `unit_count`. Returns null if it is not CSV
+/// in this shape.
 /// The meal's time is the first `time` given.
 MealReading? readMealCsv(String text) {
   final rows = _readRows(text);
@@ -76,7 +79,11 @@ MealReading? readMealCsv(String text) {
       .firstOrNull;
   return mealFrom([
     for (final row in rows)
-      (label: _labelFrom(row), amount: _number(row['amount'])),
+      (
+        label: _labelFrom(row),
+        amount: _number(row['amount']),
+        unitCount: _number(row['unit_count']),
+      ),
   ], time: time);
 }
 
@@ -217,10 +224,11 @@ String mealCsvPrompt() =>
     '''
 I will send photos of nutrition labels and how much I ate of each food. Turn them into CSV. Reply with only the CSV: a header line, then one line per food I ate, in the order I list them. For example:
 
-${_exampleHeader()},amount,time
-${_exampleRow()},46,12:30
+${_exampleHeader()},amount,unit_count,time
+${_exampleRow()},,5,12:30
 
-- "amount": how much I ate of that food, in its measured_in units (grams, or milliliters for drinks), as a plain number.
+- "unit_count": how many of the food's serving_unit I ate, if I say it that way ("3 pills", "5 chips", "1 bottle"), as a plain number. Then leave "amount" empty: Zutsumi works out the grams from the serving size, so give the serving size.
+- "amount": how much I ate, in its measured_in units (grams, or milliliters for drinks), as a plain number, if I say it that way ("46 g"). Then leave "unit_count" empty.
 - "time": when I ate, as HH:MM in 24 hours, only if I tell you; otherwise leave the cell empty.
 ${_rules()}''';
 

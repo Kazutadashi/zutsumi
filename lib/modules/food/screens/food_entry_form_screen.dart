@@ -115,19 +115,20 @@ class _FoodEntryFormScreenState extends State<FoodEntryFormScreen> {
   String get _unit => widget.food?.measuredIn ?? widget.entry!.measuredIn ?? '';
 
   /// The name of one piece, such as `chips`, if the amount can be typed
-  /// in pieces. Comes from the food's serving size, or, when changing an
-  /// entry, from how it was entered.
+  /// in pieces: an entry's own, if it was typed in pieces; otherwise the
+  /// food's serving size, so an entry saved in grams can be changed to
+  /// pieces too.
   String? get _pieceName {
     final entry = widget.entry;
-    if (entry != null) {
-      return entry.amountPerUnit == null ? null : entry.unitName;
+    if (entry != null && entry.amountPerUnit != null) {
+      return entry.unitName;
     }
-    return widget.food?.serving?.unit;
+    return _food?.serving?.unit;
   }
 
-  /// The grams (or ml) in one piece, if known.
+  /// The grams (or ml) in one piece, if known: as for [_pieceName].
   double? get _amountPerPiece =>
-      widget.entry?.amountPerUnit ?? widget.food?.serving?.amountPerUnit;
+      widget.entry?.amountPerUnit ?? _food?.serving?.amountPerUnit;
 
   String _startingAmountText() {
     if (widget.entry == null) {
@@ -248,6 +249,7 @@ class _FoodEntryFormScreenState extends State<FoodEntryFormScreen> {
         entry!,
         newAmount: grams,
         unitCount: pieces,
+        unitName: pieces == null ? null : _pieceName,
         date: formatDate(_day),
         time: _time?.toString(),
       );

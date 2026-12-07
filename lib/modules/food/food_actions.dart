@@ -156,7 +156,9 @@ class FoodActions {
   /// into this entry.
   ///
   /// As when recording, [newAmount] is in grams; [unitCount] keeps the
-  /// number of pieces if the amount was typed that way (null clears it).
+  /// number of pieces if the amount was typed that way (null clears it),
+  /// called [unitName] (the entry's own name for them if not given, for
+  /// an entry that had none before).
   /// [date] is the day it counts for (`YYYY-MM-DD`), to move it to
   /// another day; [time] is when it was eaten (`HH:MM`), or null if not
   /// known. Each is only written when it changed.
@@ -164,6 +166,7 @@ class FoodActions {
     FoodEntry entry, {
     required double newAmount,
     double? unitCount,
+    String? unitName,
     required String date,
     required String? time,
   }) {
@@ -171,13 +174,14 @@ class FoodActions {
     final newNutrients = oldAmount == null || oldAmount == 0
         ? entry.nutrients
         : entry.nutrients.scaledBy(newAmount / oldAmount);
-    final unitName = entry.unitName;
-    final keepsUnits = unitCount != null && unitName != null;
+    final pieceName = unitName ?? entry.unitName;
+    final keepsUnits = unitCount != null && pieceName != null;
     return _write('food_entry_changed', {
       'target_id': entry.id,
       'changes': {
         'amount': jsonNumber(roundToTenth(newAmount)),
         'unit_count': keepsUnits ? jsonNumber(roundToTenth(unitCount)) : null,
+        if (keepsUnits && pieceName != entry.unitName) 'unit_name': pieceName,
         'nutrients': newNutrients.toJson(),
         if (date != entry.date) 'date': date,
         if (time != entry.time) 'time': time,
@@ -243,11 +247,17 @@ class FoodActions {
         );
         added++;
       }
+      // An amount pasted in pieces keeps them, under the food's own
+      // name for them (the food's, if it was already in the list).
+      final pieces = item.unitCount;
+      final pieceName = (food.serving ?? item.serving)?.unit;
       await recordFoodEntry(
         date: date,
         time: time,
         food: food,
-        amount: item.amount,
+        amount: item.amountAs(food),
+        unitCount: pieceName == null ? null : pieces,
+        unitName: pieces == null ? null : pieceName,
       );
     }
     return added;

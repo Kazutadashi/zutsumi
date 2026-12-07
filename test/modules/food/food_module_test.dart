@@ -13,6 +13,7 @@ import 'package:zutsumi/core/app_state.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/modules/food/food_actions.dart';
+import 'package:zutsumi/modules/food/label_csv.dart';
 import 'package:zutsumi/modules/food/food_diary.dart';
 import 'package:zutsumi/modules/food/food_module.dart';
 import 'package:zutsumi/modules/food/food_serving.dart';
@@ -248,6 +249,45 @@ void main() {
     expect(changed.amount, 50);
     expect(changed.nutrients.energyKcal, 194.5);
     expect(changed.nutrients.values['proteins_g'], 6.6);
+  });
+
+  test('a meal pasted in pieces keeps them, by the food\'s serving', () async {
+    final meal = readMealCsv('''
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,amount,unit_count
+Ibuprofen,g,serving,tablets,1,0.233,0,,3
+''')!;
+    await actions.logMeal(date: day, time: null, items: meal.items);
+
+    final entry = (await diaryFromDisk()).entriesOn(day).single;
+    expect(entry.unitCount, 3);
+    expect(entry.unitName, 'tablets');
+    expect(entry.amount, 0.7);
+  });
+
+  test('an entry saved in grams can be changed to pieces', () async {
+    final oatsId = await createOats();
+    await actions.recordFoodEntry(
+      date: day,
+      time: null,
+      food: currentDiary().foods[oatsId]!,
+      amount: 80,
+    );
+    final entry = currentDiary().entriesOn(day).single;
+    expect(entry.unitCount, isNull);
+
+    await actions.changeFoodEntryAmount(
+      entry,
+      newAmount: 80,
+      unitCount: 2,
+      unitName: 'cups',
+      date: entry.date,
+      time: entry.time,
+    );
+
+    final changed = (await diaryFromDisk()).entriesOn(day).single;
+    expect(changed.unitCount, 2);
+    expect(changed.unitName, 'cups');
+    expect(changed.amount, 80);
   });
 
   test('deleting and restoring an entry', () async {

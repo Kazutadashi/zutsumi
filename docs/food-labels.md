@@ -73,14 +73,25 @@ go, use **Food › + Add food › Paste a meal**:
    in your foods**, and anything it could not read, with the reason.
 4. Check the day and time, and tap **Log**.
 
-The CSV has one line per food, written as above, plus `amount`: how
-much was eaten, in its `measured_in` units. A `time` column (`HH:MM`)
-is optional; the first time given is the meal's.
+The CSV has one line per food, written as above, plus how much was
+eaten, in one of two columns:
+
+- `amount`: in its `measured_in` units (grams, or ml for drinks), such
+  as `46`;
+- `unit_count`: in its `serving_unit`, such as `3` tablets or `1`
+  bottle. Zutsumi works out the grams from the serving size (from the
+  food already in your list, if it is there), and the entry keeps
+  both, as when you type "3 tablets" yourself. A food given in pieces
+  needs a serving size.
+
+A `time` column (`HH:MM`) is optional; the first time given is the
+meal's.
 
 ```csv
-name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,fat_g,sodium_mg,amount,time
-Potato chips,g,serving,chips,9,28,150,9,170,46,12:30
-Ham,g,100,,,,110,3,1100,39,
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,fat_g,sodium_mg,amount,unit_count,time
+Potato chips,g,serving,chips,9,28,150,9,170,46,,12:30
+Ham,g,100,,,,110,3,1100,39,,
+Ibuprofen,g,serving,tablets,1,0.233,0,,,,3,
 ```
 
 - A food whose name matches one already in your foods (ignoring
@@ -89,9 +100,9 @@ Ham,g,100,,,,110,3,1100,39,
 - Each new food is saved as a normal food (a row of `foods.csv`), and each
   amount as a normal entry (`food_entry_recorded`): the data looks
   exactly as if you had added them one by one.
-- A food without a name, an amount, or energy, or with values per
-  serving but no serving size, is not logged; the screen says which and
-  why, and the others are still logged.
+- A food without a name, an amount, or energy, or with values (or an
+  amount) per serving but no serving size, is not logged; the screen
+  says which and why, and the others are still logged.
 
 
 ## Label text
@@ -134,4 +145,5 @@ pieces and grams: type **9 chips** and Zutsumi shows "That is 28 g." under
 the field, and the calories; type **40 g** and it shows "That is about
 12.9 chips". The entry always
 stores the grams, plus the number of pieces if you typed pieces (see
-`unit_count` in `docs/data-format.md`).
+`unit_count` in `docs/data-format.md`). Changing an entry saved in grams offers
+the food's pieces too, so "0.7 g" of tablets can become "3 tablets".

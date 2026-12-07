@@ -94,7 +94,7 @@ Cheese,g,100,,,,400,25,,
       }
       expect(prompt, contains('name,measured_in,per,serving_unit'));
     }
-    expect(mealCsvPrompt(), contains(',amount,time'));
+    expect(mealCsvPrompt(), contains(',amount,unit_count,time'));
   });
 
   test('the example in the prompt reads back as it says', () {
@@ -110,7 +110,26 @@ Cheese,g,100,,,,400,25,,
     final meal = readMealCsv(
       '${mealLines[mealHeader]}\n${mealLines[mealHeader + 1]}',
     )!;
-    expect(meal.items.single.amount, 46);
+    // 5 chips of a serving of 9 chips weighing 28 g.
+    expect(meal.items.single.unitCount, 5);
+    expect(meal.items.single.amount, closeTo(15.56, 0.01));
     expect(meal.problems, isEmpty);
+  });
+
+  test('a meal can give amounts in pieces, worked out to grams', () {
+    final meal = readMealCsv('''
+name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,amount,unit_count,time
+Ibuprofen,g,serving,tablets,1,0.233,0,,3,
+Cola,ml,serving,bottle,1,500,210,,1,
+Mints,g,100,,,,390,,4,
+''')!;
+    final [pills, cola] = meal.items;
+    expect(pills.unitCount, 3);
+    expect(pills.amount, closeTo(0.699, 0.0001));
+    expect(cola.unitCount, 1);
+    expect(cola.amount, 500);
+    expect(meal.problems, [
+      'Mints: 4 eaten, but no serving size says what one weighs.',
+    ]);
   });
 }

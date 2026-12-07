@@ -14,6 +14,7 @@ import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/time_fields.dart';
+import '../food.dart';
 import '../food_actions.dart';
 import '../food_diary.dart';
 import '../label_csv.dart';
@@ -261,7 +262,7 @@ class _FoundCard extends StatelessWidget {
       final known = diary.foodNamed(item.name);
       return known == null
           ? item.eaten.energyKcal
-          : known.nutrientsFor(item.amount).energyKcal;
+          : known.nutrientsFor(item.amountAs(known)).energyKcal;
     }
 
     var total = 0.0;
@@ -279,11 +280,8 @@ class _FoundCard extends StatelessWidget {
             contentPadding: EdgeInsets.zero,
             title: Text(item.name),
             subtitle: Text(
-              diary.foodNamed(item.name) == null
-                  ? '${formatAmount(item.amount)} ${item.measuredIn}    '
-                        'New in your foods'
-                  : '${formatAmount(item.amount)} ${item.measuredIn}    '
-                        'Already in your foods',
+              '${_describeAmount(item, diary.foodNamed(item.name))}    '
+              '${diary.foodNamed(item.name) == null ? 'New in your foods' : 'Already in your foods'}',
               style: TextStyle(color: muted),
             ),
             trailing: Text(
@@ -351,4 +349,17 @@ class _HowTo extends StatelessWidget {
       ],
     );
   }
+}
+
+/// How much of [item] will be logged: "3 pills (0.7 g)" if pasted in
+/// pieces, else "46 g", as logged with [known] if the food is already in
+/// the list.
+String _describeAmount(MealItem item, Food? known) {
+  final grams = '${formatAmount(item.amountAs(known))} ${item.measuredIn}';
+  final pieces = item.unitCount;
+  final pieceName = (known?.serving ?? item.serving)?.unit;
+  if (pieces == null || pieceName == null) {
+    return grams;
+  }
+  return '${formatAmount(pieces)} $pieceName ($grams)';
 }
