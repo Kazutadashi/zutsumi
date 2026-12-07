@@ -14,6 +14,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_state.dart';
 import 'core/dates.dart';
 import 'core/home_screen.dart';
+import 'core/iso_palette.dart';
 import 'core/storage/data_folder.dart';
 import 'core/storage/settings_file.dart';
 import 'core/system_colors.dart';
@@ -96,13 +97,21 @@ class _IppoAppState extends State<IppoApp> {
     final system = widget.appState.systemAccentColor;
     final accent = chooseAccentColor(saved, system);
     final trueBlack = widget.appState.settings?.usesTrueBlack ?? false;
-    final key = '${accent.toARGB32()} $trueBlack';
+    final blockColor =
+        parseHexColor(widget.appState.settings?.blockColor) ??
+        defaultBlockColor;
+    final key = '${accent.toARGB32()} $trueBlack ${blockColor.toARGB32()}';
     if (key == _themeKey) {
       return;
     }
     _themeKey = key;
-    _lightTheme = buildTheme(accent, Brightness.light);
-    _darkTheme = buildTheme(accent, Brightness.dark, trueBlack: trueBlack);
+    _lightTheme = buildTheme(accent, Brightness.light, blockColor: blockColor);
+    _darkTheme = buildTheme(
+      accent,
+      Brightness.dark,
+      trueBlack: trueBlack,
+      blockColor: blockColor,
+    );
   }
 
   @override
@@ -137,7 +146,13 @@ class _IppoAppState extends State<IppoApp> {
             // A clear system navigation bar, with icons that suit the
             // current light or dark theme.
             child: AnnotatedRegion<SystemUiOverlayStyle>(
-              value: _systemBarsFor(Theme.of(context).brightness),
+              // The status bar's icons light on a dark void, dark on a
+              // light one (screens with a title bar set their own).
+              value: _systemBarsFor(
+                IsoPalette.of(context).isVoidDark
+                    ? Brightness.dark
+                    : Brightness.light,
+              ),
               child: child!,
             ),
           ),

@@ -22,6 +22,7 @@ class AppSettings {
     required this.accentColor,
     required this.clockStyle,
     this.usesTrueBlack = false,
+    this.blockColor,
     this.units,
     this.habitOrder,
     this.unusedDeviceIds = const {},
@@ -64,6 +65,7 @@ class AppSettings {
       accentColor: _textOrNull(json['accent_color']),
       clockStyle: _textOrNull(json['clock_style']),
       usesTrueBlack: json['true_black'] == true,
+      blockColor: _textOrNull(json['block_color']),
       units: _textOrNull(json['units']),
       habitOrder: _textOrNull(json['habit_order']),
       unusedDeviceIds: {
@@ -119,6 +121,10 @@ class AppSettings {
   /// device; the devices' data stays as it is.
   final Set<String> unusedDeviceIds;
 
+  /// The primary color, the blocks' face, as `#RRGGBB`; null for the
+  /// default silver.
+  final String? blockColor;
+
   /// Whether habits are listed by color.
   // The saved value stays 'colour', as written in existing settings files.
   bool get sortsHabitsByColor => habitOrder == 'colour';
@@ -134,6 +140,7 @@ class AppSettings {
     String? accentColor,
     String? clockStyle,
     bool? usesTrueBlack,
+    String? blockColor,
     String? units,
     String? habitOrder,
     Set<String>? unusedDeviceIds,
@@ -146,6 +153,7 @@ class AppSettings {
       accentColor: accentColor ?? this.accentColor,
       clockStyle: clockStyle ?? this.clockStyle,
       usesTrueBlack: usesTrueBlack ?? this.usesTrueBlack,
+      blockColor: blockColor ?? this.blockColor,
       units: units ?? this.units,
       habitOrder: habitOrder ?? this.habitOrder,
       unusedDeviceIds: unusedDeviceIds ?? this.unusedDeviceIds,
@@ -161,6 +169,7 @@ class AppSettings {
     'accent_color': accentColor,
     'clock_style': clockStyle,
     'true_black': usesTrueBlack,
+    'block_color': blockColor,
     'units': units,
     'habit_order': habitOrder,
     'unused_device_ids': unusedDeviceIds.toList()..sort(),

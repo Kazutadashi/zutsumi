@@ -109,11 +109,6 @@ ThemeMode parseThemeMode(String? name) {
   return ThemeMode.system;
 }
 
-/// The main text color in dark mode: a soft, slightly cool white (about
-/// 90 % of white), which reads clearly on the navy without the glare of
-/// pure white.
-const Color darkText = Color(0xFFE4E8EF);
-
 /// The corner radius of every control: fields, buttons, choices. Zero:
 /// the app is drawn in the isometric launcher icon's style, all sharp
 /// corners and straight edges, with nothing rounded.
@@ -122,77 +117,67 @@ const double controlRadius = 0;
 /// The corner radius of cards: zero, as for controls.
 const double cardRadius = 0;
 
-/// Builds the app's theme from the [accent] color, light or dark.
+/// Builds the app's theme: the isometric world of `iso_palette.dart`
+/// from the [accent] (the secondary color: block sides, buttons, what is
+/// chosen) and the [blockColor] (the primary color: the blocks' face).
 ///
-/// Flutter works out a full set of colors from the accent: a main
-/// color for buttons, plus "container" colors for other things. Left
-/// alone, those come out as several different shades (for example
-/// bright orange, pale peach and brown), which looks unrelated. So every
-/// accent-colored part uses the one main color here, and what is
-/// selected (the open tab, the chosen option) gets a faint wash of it.
-/// Nothing else is tinted: secondary buttons and saved values are a
-/// neutral gray.
+/// Controls are always drawn light, on the blocks, so text always sits
+/// on a light face; [brightness] (and [trueBlack]) only choose the void
+/// the tabs float in: a day, a night, or black.
 ///
-/// The main color is the accent adjusted for light or dark mode, so
-/// text on it stays readable. "Fidelity" keeps it close to the chosen
-/// color. See `lib/core/widgets/section_card.dart` for the rest of the
-/// look.
-///
-/// The phone's system color is used the same way, at full strength,
-/// rather than as Android's pastel ("tonal spot") version of it.
-///
-/// In dark mode, text is a soft white ([darkText]) rather than the
-/// theme's tinted off-white: clear, without the glare of pure white.
-/// The dark background is a very
-/// deep navy, the night sky of the Home landscape, so every screen
-/// belongs with it and cards stand out from the page. With [trueBlack],
-/// the background is true black instead (which saves power on OLED
-/// screens), and cards are the darkest grays that still show their
-/// edges.
+/// Flutter works out a full set of colors from the accent; left alone,
+/// those come out as several unrelated shades. So every accent-colored
+/// part uses the one main color here (made just dark enough to read as
+/// text on the blocks), and what is selected gets a faint wash of it.
+/// "Fidelity" keeps it close to the chosen color, also for the phone's
+/// system color.
 ThemeData buildTheme(
   Color accent,
   Brightness brightness, {
   bool trueBlack = false,
+  Color blockColor = defaultBlockColor,
 }) {
+  // Every control is drawn light, on the blocks (the primary color, a
+  // silver by default); only the void the tabs float in follows light
+  // or dark mode (see iso_palette.dart). So text always sits on a light
+  // block, and dark mode is a night (or black) around the blocks.
   final generated = ColorScheme.fromSeed(
     seedColor: accent,
-    brightness: brightness,
     // "Fidelity" keeps the color close to the one chosen, at full
     // strength, also for the phone's system color: Android's own "tonal
     // spot" turns most colors into soft pastels, which looked washed
     // out.
     dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
-  final main = generated.primary;
+  // The accent, made just dark enough to read as text on the blocks.
+  final main = readableOn(generated.primary, blockColor, minimum: textContrast);
   final onMain = generated.onPrimary;
-  final isDark = brightness == Brightness.dark;
-  // The isometric world, from the accent: the page is its void, cards
-  // are blocks in it (see `iso_palette.dart`).
-  final iso = IsoPalette.from(accent, isDark: isDark, trueBlack: trueBlack);
-  Color shade(double lightness) =>
-      HSLColor.fromAHSL(1, iso.hue, 0.3 * iso.strength, lightness).toColor();
-  final page = iso.voidColor;
-  final card = iso.blockFace;
-  final raised = isDark
-      ? (trueBlack ? shade(0.13) : shade(0.19))
-      : generated.surfaceContainerHigh;
+  final iso = IsoPalette.from(
+    accent,
+    primary: blockColor,
+    style: brightness == Brightness.light
+        ? VoidStyle.day
+        : (trueBlack ? VoidStyle.black : VoidStyle.night),
+  );
+  // The blocks: the page of every screen opened from a tab, and the
+  // cards on it, are the primary color; fields a lighter tone of it, so
+  // they read as fields; raised things (chips, saved values) a deeper.
+  final card = blockColor;
+  final field = Color.lerp(blockColor, Colors.white, 0.65)!;
+  final raised = Color.lerp(blockColor, Colors.black, 0.07)!;
   // The accent is kept for what is chosen or acted on. A selected
   // choice gets this faint wash of it; nothing else is tinted.
-  final selected = Color.alphaBlend(main.withValues(alpha: 0.12), card);
-  // The bottom bar: a surface of its own, unlike the cards, so a card
-  // going under it is plainly cut off: a deeper wash of the accent in
-  // light mode, darker than the page in dark mode.
-  final bar = isDark ? (trueBlack ? Colors.black : shade(0.045)) : shade(0.89);
+  final selected = Color.alphaBlend(main.withValues(alpha: 0.14), card);
+  // The bottom bar: a slab of the block color, a shade deeper.
+  final bar = Color.lerp(blockColor, Colors.black, 0.05)!;
   final colorScheme = generated.copyWith(
-    // Main text a soft white in dark mode: pure white glares on the
-    // navy; gray text stays gray.
-    onSurface: isDark ? darkText : null,
-    surface: page,
-    surfaceContainerLowest: isDark ? bar : Colors.white,
-    surfaceContainerLow: isDark ? shade(trueBlack ? 0.06 : 0.1) : null,
+    surface: card,
+    surfaceContainerLowest: field,
+    surfaceContainerLow: Color.lerp(blockColor, Colors.white, 0.3),
     surfaceContainer: card,
     surfaceContainerHigh: raised,
-    surfaceContainerHighest: isDark ? shade(trueBlack ? 0.17 : 0.24) : null,
+    surfaceContainerHighest: Color.lerp(blockColor, Colors.black, 0.12),
+    primary: main,
     primaryContainer: main,
     onPrimaryContainer: onMain,
     secondary: main,
@@ -200,19 +185,19 @@ ThemeData buildTheme(
     // Secondary buttons and saved values: a neutral gray fill, not a
     // pastel of the accent, so the accent still means something.
     secondaryContainer: raised,
-    onSecondaryContainer: isDark ? darkText : generated.onSurface,
+    onSecondaryContainer: generated.onSurface,
   );
-  // Card edges: a hairline, so cards separate from the page without a
-  // shadow.
-  final edge = isDark
-      ? Colors.white.withValues(alpha: 0.08)
-      : generated.outlineVariant;
+  // Card edges: a hairline in the secondary color's shade.
+  final edge = iso.blockBottom.withValues(alpha: 0.55);
   // Sharp corners on everything (see [controlRadius]).
   const controlShape = RoundedRectangleBorder();
+  // Buttons are small blocks. The main ones are solid accent blocks
+  // with deeper accent sides; the others blocks of the face color with
+  // the world's blue sides (see [tintedButtonStyle]).
   final buttonBlock = IsoBlockBorder(
     depth: 3,
-    sideColor: Color.alphaBlend(main.withValues(alpha: 0.45), card),
-    bottomColor: Color.alphaBlend(main.withValues(alpha: 0.3), card),
+    sideColor: Color.lerp(main, Colors.black, 0.45)!,
+    bottomColor: Color.lerp(main, Colors.black, 0.25)!,
   );
   final theme = ThemeData(
     colorScheme: colorScheme,
@@ -237,10 +222,10 @@ ThemeData buildTheme(
         ),
       ),
       isDense: true,
-      // Fields are white (the card color), so one on the gray page
-      // looks like a field, not a hole.
+      // Fields a lighter tone of the block, so one on a block looks
+      // like a field, not a hole.
       filled: true,
-      fillColor: card,
+      fillColor: field,
       // Dense, but padded to the 48 that a tap target needs.
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       // The label always sits on the border, so a field's unit ("kcal")
@@ -261,9 +246,7 @@ ThemeData buildTheme(
           (states) => states.contains(WidgetState.selected)
               // In light mode, the accent made just dark enough to read
               // as text (4.5:1) on the selected wash.
-              ? (isDark
-                    ? Colors.white
-                    : readableOn(main, selected, minimum: textContrast))
+              ? readableOn(main, selected, minimum: textContrast + 0.5)
               : colorScheme.onSurfaceVariant,
         ),
         side: WidgetStatePropertyAll(
@@ -276,10 +259,7 @@ ThemeData buildTheme(
     // choice.
     navigationBarTheme: NavigationBarThemeData(
       // A stronger wash than elsewhere, to show on the bar's own tint.
-      indicatorColor: Color.alphaBlend(
-        main.withValues(alpha: isDark ? 0.28 : 0.2),
-        bar,
-      ),
+      indicatorColor: Color.alphaBlend(main.withValues(alpha: 0.22), bar),
       // Its own surface, set apart from the tinted page and the white
       // cards (see the border in `home_screen.dart`).
       backgroundColor: bar,
@@ -326,7 +306,14 @@ ThemeData buildTheme(
       style: FilledButton.styleFrom(shape: buttonBlock),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(shape: buttonBlock),
+      style: OutlinedButton.styleFrom(
+        shape: IsoBlockBorder(
+          depth: 3,
+          sideColor: iso.blockSide,
+          bottomColor: iso.blockBottom,
+        ),
+        backgroundColor: field,
+      ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: controlShape),

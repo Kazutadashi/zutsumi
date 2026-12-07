@@ -391,8 +391,16 @@ class _Option extends StatelessWidget {
                   label,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                    // The accent, dark enough to read on its own wash.
                     color: isSelected
-                        ? colors.primary
+                        ? readableOn(
+                            colors.primary,
+                            Color.alphaBlend(
+                              colors.primary.withValues(alpha: 0.12),
+                              colors.surfaceContainer,
+                            ),
+                            minimum: textContrast + 0.5,
+                          )
                         : colors.onSurfaceVariant,
                     fontWeight: isSelected ? FontWeight.w600 : null,
                   ),

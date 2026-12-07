@@ -6,6 +6,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../iso_palette.dart';
+
 import '../dates.dart';
 import 'day_bar.dart';
 import '../theme.dart';
@@ -50,12 +52,22 @@ PreferredSizeWidget tabAppBar(
         child: action,
       ),
   ];
+  // The tab's title sits on the void, like the tab itself, in a color
+  // that reads on it (light on a night, dark on a day).
+  final iso = IsoPalette.of(context);
+  AppBar bar({required List<Widget>? actions, PreferredSizeWidget? bottom}) =>
+      AppBar(
+        title: title,
+        actions: actions,
+        bottom: bottom,
+        backgroundColor: iso.voidColor,
+        foregroundColor: iso.onVoid,
+      );
   if (day == null) {
-    return AppBar(title: title, actions: actions);
+    return bar(actions: actions);
   }
   if (MediaQuery.sizeOf(context).width >= _wideBar) {
-    return AppBar(
-      title: title,
+    return bar(
       actions: [
         _DateText(day: day),
         const SizedBox(width: Spacing.medium),
@@ -64,8 +76,7 @@ PreferredSizeWidget tabAppBar(
       ],
     );
   }
-  return AppBar(
-    title: title,
+  return bar(
     actions: actions,
     bottom: PreferredSize(
       preferredSize: const Size.fromHeight(_dayRowHeight),
@@ -209,7 +220,11 @@ class _DateText extends StatelessWidget {
           ? formatShortDate(day)
           : describeToday(day),
       maxLines: 1,
-      style: theme.textTheme.titleSmall,
+      // The surrounding text's color: dark on the day bar's block, the
+      // void's on a wide title bar.
+      style: theme.textTheme.titleSmall?.copyWith(
+        color: DefaultTextStyle.of(context).style.color,
+      ),
     );
   }
 }

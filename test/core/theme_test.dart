@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/storage/settings_file.dart';
+import 'package:ippo/core/iso_palette.dart';
 import 'package:ippo/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -94,10 +95,14 @@ void main() {
     }
   });
 
-  test('themes are light or dark as asked', () {
+  test('dark mode darkens the void, not the blocks', () {
     const orange = Color(0xFFFB8C00);
-    expect(buildTheme(orange, Brightness.light).brightness, Brightness.light);
-    expect(buildTheme(orange, Brightness.dark).brightness, Brightness.dark);
+    final light = buildTheme(orange, Brightness.light);
+    final dark = buildTheme(orange, Brightness.dark);
+    // The blocks (and their text) are the same in both modes.
+    expect(dark.colorScheme.surface, light.colorScheme.surface);
+    expect(light.extension<IsoPalette>()!.isVoidDark, isFalse);
+    expect(dark.extension<IsoPalette>()!.isVoidDark, isTrue);
   });
 
   group('saving appearance settings', () {
@@ -163,14 +168,19 @@ void main() {
     expect(readableOn(amber, nearBlack), amber);
   });
 
-  test('dark mode has soft white text, and true black when chosen', () {
-    final dark = buildTheme(const Color(0xFF00897B), Brightness.dark);
-    expect(dark.colorScheme.onSurface, darkText);
+  test('black instead of night when chosen, and the primary color', () {
     final black = buildTheme(
       const Color(0xFF00897B),
       Brightness.dark,
       trueBlack: true,
     );
-    expect(black.colorScheme.surface, Colors.black);
+    expect(black.extension<IsoPalette>()!.voidColor, Colors.black);
+    const sand = Color(0xFFE6DCC8);
+    final sandy = buildTheme(
+      const Color(0xFF00897B),
+      Brightness.light,
+      blockColor: sand,
+    );
+    expect(sandy.colorScheme.surfaceContainer, sand);
   });
 }

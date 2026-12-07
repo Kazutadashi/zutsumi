@@ -64,14 +64,12 @@ void main() {
     expect(isPresetColor(accentChoices.first.color), isTrue);
   });
 
-  test('swatches show the accent as the app does: softer on dark', () {
+  test('swatches show the accent as the app does, in both modes', () {
     const blue = Color(0xFF1E88E5);
-    final onDark = accentAsShown(blue, Brightness.dark);
-    final onLight = accentAsShown(blue, Brightness.light);
-    // The app's dark-mode accent is lighter than the raw color, so the
-    // swatch is too; and it is the theme's own main color.
-    expect(onDark.computeLuminance(), greaterThan(blue.computeLuminance()));
-    expect(onDark, buildTheme(blue, Brightness.dark).colorScheme.primary);
-    expect(onLight, buildTheme(blue, Brightness.light).colorScheme.primary);
+    // Controls are drawn light in both modes (only the void changes),
+    // so the accent is the same, and it is the theme's own main color.
+    final shown = accentAsShown(blue, Brightness.light);
+    expect(shown, buildTheme(blue, Brightness.light).colorScheme.primary);
+    expect(shown, buildTheme(blue, Brightness.dark).colorScheme.primary);
   });
 }
