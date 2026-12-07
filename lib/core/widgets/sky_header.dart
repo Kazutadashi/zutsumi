@@ -187,7 +187,9 @@ class IsoLandPainter extends CustomPainter {
             Color.lerp(palette.sky[2], page, 0.5)!,
             page,
           ],
-          stops: const [0, 0.4, 0.75, 1],
+          // The top half keeps the first two colors, where the white
+          // text sits (see sky_contrast_test.dart); then the horizon.
+          stops: const [0, 0.55, 0.85, 1],
         ).createShader(skyRect),
     );
     // The page's grid, carried on up into the sky: the plane the land

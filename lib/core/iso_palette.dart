@@ -180,8 +180,9 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
     return switch (phase) {
       SkyPhase.dawn => (
         sky: [
-          tone(0.35, 0.42),
-          tone(0.32, 0.68),
+          // Dark enough at the top for the white greeting and titles.
+          tone(0.35, 0.3),
+          tone(0.32, 0.36),
           tone(0.8, 0.82, atHue: warm),
         ],
         top: lit(0.8, glow: const Color(0xFFFFB07A)),
@@ -189,7 +190,9 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
         side: tone(0.6, 0.28),
       ),
       SkyPhase.day => (
-        sky: [tone(0.55, 0.44), tone(0.6, 0.62), tone(0.55, 0.82)],
+        // Dark enough at the top for the white greeting and titles;
+        // light only toward the horizon.
+        sky: [tone(0.55, 0.3), tone(0.6, 0.36), tone(0.55, 0.82)],
         top: lit(0.86),
         front: tone(0.6, 0.46),
         side: tone(0.65, 0.3),
