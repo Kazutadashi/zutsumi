@@ -95,8 +95,7 @@ const double _baseHeight = 0.25;
 
 /// Draws the land of [SkyHeader] (with [skyHeight]), or on its own as
 /// it lies far below the sky (with [skyHeight] null): sunk into the page,
-/// faint plateaus toward the right on the bare grid. The other tabs have
-/// that behind them (see `IsoVoid`), so every screen is the same world.
+/// faint plateaus toward the right on the bare grid.
 class IsoLandPainter extends CustomPainter {
   /// Creates the painter.
   IsoLandPainter({

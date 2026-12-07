@@ -74,27 +74,29 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: tabAppBar(
-        context,
-        title: const Text('Habits'),
-        day: shownDay,
-        onDayChanged: showDay,
-        // A new habit is rare, so a text action at the top right, where
-        // every tab keeps its labeled action. (The order is in the grid's
-        // empty corner, above the names it sorts.)
-        actions: [
-          ActionButton(
-            icon: Icons.add,
-            label: 'New habit',
-            onPressed: () =>
-                _open(context, HabitFormScreen(appState: appState)),
-          ),
-        ],
-      ),
-      body: IsoVoid(
-        // The tab floats in the isometric void (see iso_void.dart).
-        child: RefreshIndicator(
+    return IsoBackdrop(
+      // The tab in Home's world: its sky behind the title, its land
+      // under the page (see iso_void.dart).
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: tabAppBar(
+          context,
+          title: const Text('Habits'),
+          day: shownDay,
+          onDayChanged: showDay,
+          // A new habit is rare, so a text action at the top right, where
+          // every tab keeps its labeled action. (The order is in the grid's
+          // empty corner, above the names it sorts.)
+          actions: [
+            ActionButton(
+              icon: Icons.add,
+              label: 'New habit',
+              onPressed: () =>
+                  _open(context, HabitFormScreen(appState: appState)),
+            ),
+          ],
+        ),
+        body: RefreshIndicator(
           // Pull down to read the data folder again, for example after a
           // sync.
           onRefresh: appState.reloadEvents,

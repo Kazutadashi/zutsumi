@@ -42,20 +42,12 @@ void paintIsoGrid(Canvas canvas, Size size, Color line, {double shift = 0}) {
   }
 }
 
-/// Puts [child] on the void: the page color, crossed by the faint grid,
-/// with the land of Home's landscape on it as it lies far below the sky
-/// (faint plateaus toward the right), so every tab is the same world.
+/// Puts [child] on the void: the page color, crossed by the faint grid.
 /// With [scroll], the grid moves with the scrolled content, so it stays
-/// lined up with the Home landscape's; Home draws its own land
-/// ([withLand] false).
+/// lined up with the Home landscape's.
 class IsoVoid extends StatelessWidget {
   /// Creates the void behind [child].
-  const IsoVoid({
-    super.key,
-    required this.child,
-    this.scroll,
-    this.withLand = true,
-  });
+  const IsoVoid({super.key, required this.child, this.scroll});
 
   /// The content on top.
   final Widget child;
@@ -63,30 +55,50 @@ class IsoVoid extends StatelessWidget {
   /// The scrolling of the content, to move the grid along with it.
   final ScrollController? scroll;
 
-  /// Whether to draw the land on the void.
-  final bool withLand;
-
   @override
   Widget build(BuildContext context) {
     final iso = IsoPalette.of(context);
     return CustomPaint(
       painter: _GridPainter(iso.voidColor, iso.grid, scroll),
-      child: withLand
-          ? CustomPaint(
-              // Thousands of shapes, which seldom change: worth keeping
-              // as a picture.
-              isComplex: true,
-              painter: IsoLandPainter(
-                palette: iso.sky(SkyPhase.of(DateTime.now())),
-                page: iso.voidColor,
-                grid: iso.grid,
-                skyHeight: null,
-                clearTop: 0,
-                seed: SkyHeader.seedFor(today()),
-              ),
-              child: child,
-            )
-          : child,
+      child: child,
+    );
+  }
+}
+
+/// Puts a whole tab ([child], its [Scaffold] with a see-through
+/// background and top bar) in Home's world: the void and its grid, and
+/// Home's landscape, its sky behind the tab's title and its land rising
+/// behind the date and sinking down the page. The same sky and land as
+/// Home, so every tab is plainly the same place. The title on the sky is
+/// white, as Home's greeting (see `tabAppBar`).
+class IsoBackdrop extends StatelessWidget {
+  /// Creates the backdrop behind [child].
+  const IsoBackdrop({super.key, required this.child});
+
+  /// The tab, drawn over the backdrop.
+  final Widget child;
+
+  /// How far below the status bar the sky reaches: past the title and
+  /// the date row, into the first card.
+  static const double _skyBelowStatusBar = 170;
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    return IsoVoid(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          SkyHeader(
+            phase: SkyPhase.of(DateTime.now()),
+            skyHeight: topInset + _skyBelowStatusBar,
+            // The land rises only under the title.
+            clearTop: topInset + 30,
+            seed: SkyHeader.seedFor(today()),
+          ),
+          child,
+        ],
+      ),
     );
   }
 }

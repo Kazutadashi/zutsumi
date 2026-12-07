@@ -684,9 +684,10 @@ it all, the header included:
 
 
 - The page is the **void**, with a faint isometric grid on every tab
-  (`IsoVoid`), the ground of the header's terraces. On it lies the same
-  land as at the foot of Home, made from the same daily seed: faint
-  plateaus toward the right, with holes to the grid.
+  (`IsoVoid`), the ground of the header's terraces. Every tab is in the
+  same landscape as Home (`IsoBackdrop`): the sky behind its see-through
+  title bar (the title white, as Home's greeting), the land rising
+  behind the date and sinking down the page, from the same daily seed.
 - Cards are **blocks** standing in it: their face, and a thin bottom and
   right edge 4 deep in the block colors (`IsoBlockBorder`, set for every
   `Card` in the theme; `isoBlock` for other containers such as the day

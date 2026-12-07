@@ -59,24 +59,26 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: tabAppBar(
-        context,
-        title: const Text('Exercise'),
-        day: shownDay,
-        onDayChanged: showDay,
-        actions: [
-          ActionButton(
-            icon: Icons.format_list_bulleted,
-            label: 'Exercises',
-            onPressed: () =>
-                _open(ExerciseListScreen(appState: widget.appState)),
-          ),
-        ],
-      ),
-      body: IsoVoid(
-        // The tab floats in the isometric void (see iso_void.dart).
-        child: RefreshIndicator(
+    return IsoBackdrop(
+      // The tab in Home's world: its sky behind the title, its land
+      // under the page (see iso_void.dart).
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: tabAppBar(
+          context,
+          title: const Text('Exercise'),
+          day: shownDay,
+          onDayChanged: showDay,
+          actions: [
+            ActionButton(
+              icon: Icons.format_list_bulleted,
+              label: 'Exercises',
+              onPressed: () =>
+                  _open(ExerciseListScreen(appState: widget.appState)),
+            ),
+          ],
+        ),
+        body: RefreshIndicator(
           // Pull down to read the data folder again, for example after a
           // sync.
           onRefresh: widget.appState.reloadEvents,

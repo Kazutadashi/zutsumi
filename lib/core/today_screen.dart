@@ -148,8 +148,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     return Scaffold(
       body: IsoVoid(
         scroll: _scroll,
-        // Home draws its own land, under its sky.
-        withLand: false,
         // The tab floats in the isometric void (see iso_void.dart).
         child: LayoutBuilder(
           builder: (context, constraints) {

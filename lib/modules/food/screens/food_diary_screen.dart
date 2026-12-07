@@ -141,28 +141,30 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: tabAppBar(
-        context,
-        title: const Text('Food'),
-        actions: [
-          // Every saved food, to look over and change.
-          ActionButton(
-            icon: Icons.menu_book_outlined,
-            label: 'Your foods',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => FoodsScreen(appState: widget.appState),
+    return IsoBackdrop(
+      // The tab in Home's world: its sky behind the title, its land
+      // under the page (see iso_void.dart).
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: tabAppBar(
+          context,
+          title: const Text('Food'),
+          actions: [
+            // Every saved food, to look over and change.
+            ActionButton(
+              icon: Icons.menu_book_outlined,
+              label: 'Your foods',
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => FoodsScreen(appState: widget.appState),
+                ),
               ),
             ),
-          ),
-        ],
-        day: shownDay,
-        onDayChanged: showDay,
-      ),
-      body: IsoVoid(
-        // The tab floats in the isometric void (see iso_void.dart).
-        child: RefreshIndicator(
+          ],
+          day: shownDay,
+          onDayChanged: showDay,
+        ),
+        body: RefreshIndicator(
           // Pull down to read the data folder again, for example after a
           // sync.
           onRefresh: widget.appState.reloadEvents,

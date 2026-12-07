@@ -26,9 +26,9 @@ const double _wideBar = 600;
 /// Narrower than this (in logical pixels), the date is written short.
 const double _narrowWidth = 400;
 
-/// A tab's top bar: the tab's name and its buttons, as a plain [AppBar]
-/// in the theme's colors. Only Home has the landscape; the tabs stay
-/// plain, so their content leads.
+/// A tab's top bar: the tab's name and its buttons, see-through, on the
+/// sky of Home's landscape (see `IsoBackdrop`), the title white, as
+/// Home's greeting is.
 ///
 /// For a tab about one [day], the date and the day bar go on a row under
 /// the title, or, on a wide window (a phone on its side, a tablet, a
@@ -50,22 +50,37 @@ PreferredSizeWidget tabAppBar(
         child: action,
       ),
   ];
+  // See-through, on the sky; the title white with a soft shadow, as on
+  // Home.
+  final titleStyle =
+      Theme.of(context).appBarTheme.titleTextStyle ??
+      Theme.of(context).textTheme.titleLarge;
+  AppBar bar({required List<Widget> actions, PreferredSizeWidget? bottom}) =>
+      AppBar(
+        title: title,
+        actions: actions,
+        bottom: bottom,
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        titleTextStyle: titleStyle?.copyWith(
+          color: Colors.white,
+          shadows: const [Shadow(color: Colors.black38, blurRadius: 6)],
+        ),
+      );
   if (day == null) {
-    return AppBar(title: title, actions: actions);
+    return bar(actions: actions);
   }
   if (MediaQuery.sizeOf(context).width >= _wideBar) {
-    return AppBar(
-      title: title,
+    return bar(
       actions: [
-        _DateText(day: day),
+        _DateText(day: day, onSky: true),
         const SizedBox(width: Spacing.medium),
         DayBar(day: day, onChanged: onDayChanged!),
         ...actions,
       ],
     );
   }
-  return AppBar(
-    title: title,
+  return bar(
     actions: actions,
     bottom: PreferredSize(
       preferredSize: const Size.fromHeight(_dayRowHeight),
@@ -197,9 +212,12 @@ class DayRow extends StatelessWidget {
 /// phone the short form, "Sat 21 Nov", so it keeps its size beside the
 /// day bar.
 class _DateText extends StatelessWidget {
-  const _DateText({required this.day});
+  const _DateText({required this.day, this.onSky = false});
 
   final DateTime day;
+
+  /// Whether it is on the sky (the top bar on a wide window): white.
+  final bool onSky;
 
   @override
   Widget build(BuildContext context) {
@@ -209,7 +227,9 @@ class _DateText extends StatelessWidget {
           ? formatShortDate(day)
           : describeToday(day),
       maxLines: 1,
-      style: theme.textTheme.titleSmall,
+      style: onSky
+          ? theme.textTheme.titleSmall?.copyWith(color: Colors.white)
+          : theme.textTheme.titleSmall,
     );
   }
 }
