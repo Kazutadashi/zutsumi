@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// How much room Ippo's files take in the data folder.
+/// How much room Zutsumi's files take in the data folder.
 library;
 
 import '../storage/data_folder.dart';

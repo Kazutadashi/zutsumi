@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Ippo's launcher icon in one color, for the themed icons of Android 13
+<!-- Zutsumi's launcher icon in one color, for the themed icons of Android 13
      and later: the system tints it. Tops full strength, fronts 60 %,
      ends 35 %, so the step still shows. The same faces as docs/artwork/launcher-icon.svg; the
      specification is docs/artwork/README.md. -->

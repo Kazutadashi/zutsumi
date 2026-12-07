@@ -108,7 +108,7 @@ class ChartsScreen extends StatelessWidget {
     );
   }
 
-  void _openChart(BuildContext context, IppoModule module, ChartSpec spec) {
+  void _openChart(BuildContext context, ZutsumiModule module, ChartSpec spec) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) =>

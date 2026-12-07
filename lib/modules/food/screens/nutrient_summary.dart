@@ -119,7 +119,7 @@ class AllNutrientsList extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     const shownAbove = {energyKey, 'proteins_g', 'carbohydrates_g', 'fat_g'};
-    // Every nutrient any food gave, including ones Ippo does not list
+    // Every nutrient any food gave, including ones Zutsumi does not list
     // yet, so a new nutrient shows up the day it is first logged.
     // Salt and sodium are the same thing in two units: show both,
     // always in step.

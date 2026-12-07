@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/clock_time.dart';
-import 'package:ippo/core/dates.dart';
+import 'package:zutsumi/core/clock_time.dart';
+import 'package:zutsumi/core/dates.dart';
 
 void main() {
   tearDown(() => showTimesIn24Hours = true);

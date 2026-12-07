@@ -330,7 +330,7 @@ class _HowTo extends StatelessWidget {
       title: const Text('Pasting a meal'),
       scrollable: true,
       content: const Text(
-        'Ippo never goes online, so it cannot read photos itself. An AI '
+        'Zutsumi never goes online, so it cannot read photos itself. An AI '
         'assistant can, and the photos go only where you send them.\n\n'
         '1. Take a photo of each food\'s nutrition label.\n'
         '2. Tap "Copy the format".\n'

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// "Lately": how the last 7 days compare with the weeks before them, for
-/// each measure a module offers (see `IppoModule.trendMeasures`).
+/// each measure a module offers (see `ZutsumiModule.trendMeasures`).
 ///
 /// The comparison is deliberately simple, so anyone can check it by
 /// hand: the average of the last 7 days against the average of the 28

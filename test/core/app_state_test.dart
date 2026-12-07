@@ -7,9 +7,9 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/events/uuid_v7.dart';
-import 'package:ippo/core/storage/settings_file.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/events/uuid_v7.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
 
 void main() {
   late Directory settingsFolder;
@@ -26,8 +26,8 @@ void main() {
   ) as Map<String, Object?>;
 
   setUp(() {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
   });
 
   tearDown(() {
@@ -185,9 +185,9 @@ void main() {
       expect(
         describeAndroidFolder(
           'content://com.android.externalstorage.documents/tree/'
-          'primary%3ADocuments%2FIppo',
+          'primary%3ADocuments%2FZutsumi',
         ),
-        'Documents/Ippo',
+        'Documents/Zutsumi',
       );
     });
 

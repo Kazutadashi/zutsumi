@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/links.dart';
+import 'package:zutsumi/core/links.dart';
 
 void main() {
   test('finds every web link, once, without the sentence around it', () {

@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/modules/food/food_serving.dart';
-import 'package:ippo/modules/food/nutrition_label.dart';
+import 'package:zutsumi/modules/food/food_serving.dart';
+import 'package:zutsumi/modules/food/nutrition_label.dart';
 
 void main() {
   test('a US label, values per serving', () {

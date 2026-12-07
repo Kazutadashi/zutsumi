@@ -2,7 +2,7 @@
 
 /// Creating and checking ids.
 ///
-/// Ippo uses UUIDv7 ids, defined in RFC 9562
+/// Zutsumi uses UUIDv7 ids, defined in RFC 9562
 /// (https://datatracker.ietf.org/doc/html/rfc9562). A UUIDv7 starts with
 /// the time it was made, so sorting ids roughly sorts them by time. The
 /// rest is random, so two devices never make the same id.

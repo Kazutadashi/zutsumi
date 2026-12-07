@@ -1,8 +1,8 @@
 {
   "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
-  "name": "ippo-shared-foods",
+  "name": "zutsumi-shared-foods",
   "title": "Foods with label values, collected by hand",
-  "description": "Foods with their nutrition label values per 100 g or 100 ml, as one person logged them in the Ippo app while tracking what they ate: read from packaging, restaurant information or estimates (an estimate says so in its name). Collected for personal use, not checked against a reference: values may be wrong. Each field gives its type and meaning; 'unit' is a UCUM code (https://ucum.org) and 'codes' gives the nutrient's INFOODS tagname and USDA FoodData Central numbers. An empty cell means the label did not give it, never zero. A text cell that would start with =, +, - or @ (or an apostrophe) has an apostrophe added in front, so spreadsheets do not run it as a formula: remove one leading apostrophe to get the value (the Python package's read_shared_foods does).",
+  "description": "Foods with their nutrition label values per 100 g or 100 ml, as one person logged them in the Zutsumi app while tracking what they ate: read from packaging, restaurant information or estimates (an estimate says so in its name). Collected for personal use, not checked against a reference: values may be wrong. Each field gives its type and meaning; 'unit' is a UCUM code (https://ucum.org) and 'codes' gives the nutrient's INFOODS tagname and USDA FoodData Central numbers. An empty cell means the label did not give it, never zero. A text cell that would start with =, +, - or @ (or an apostrophe) has an apostrophe added in front, so spreadsheets do not run it as a formula: remove one leading apostrophe to get the value (the Python package's read_shared_foods does).",
   "created": "2026-12-03T01:53:20Z",
   "licenses": [
     {

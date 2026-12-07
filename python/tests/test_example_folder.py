@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pandas as pd
 
-import ippo
+import zutsumi
 
 EXAMPLE = Path(__file__).resolve().parents[2] / "example-data"
 NOW = datetime(2026, 3, 5, tzinfo=timezone.utc)
@@ -30,7 +30,7 @@ def day(text):
 
 class ReadingTest(unittest.TestCase):
     def setUp(self):
-        self.data = ippo.load(EXAMPLE, now=NOW)
+        self.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
@@ -47,7 +47,7 @@ class ReadingTest(unittest.TestCase):
     def test_newer_and_future_events_are_counted(self):
         self.assertEqual(self.data.newer_version_count, 1)
         self.assertEqual(self.data.future_count, 0)
-        early = ippo.load(EXAMPLE, now=datetime(2026, 3, 2, tzinfo=timezone.utc))
+        early = zutsumi.load(EXAMPLE, now=datetime(2026, 3, 2, tzinfo=timezone.utc))
         self.assertGreater(early.future_count, 0)
 
     def test_events_are_sorted_by_exact_moment(self):
@@ -61,12 +61,12 @@ class ReadingTest(unittest.TestCase):
     def test_a_folder_without_events_is_explained(self):
         with tempfile.TemporaryDirectory() as empty:
             with self.assertRaises(FileNotFoundError):
-                ippo.load(empty)
+                zutsumi.load(empty)
 
 
 class HabitsTest(unittest.TestCase):
     def setUp(self):
-        self.data = ippo.load(EXAMPLE, now=NOW)
+        self.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_renames_and_deletions_are_applied(self):
         habits = self.data.habits().set_index("name")
@@ -79,7 +79,7 @@ class HabitsTest(unittest.TestCase):
         self.assertEqual(habits.loc["Read", "per_days"], 1)
 
     def test_odd_frequencies_mean_every_day(self):
-        from ippo.habits import _frequency
+        from zutsumi.habits import _frequency
         self.assertEqual(_frequency({"times": 3, "per_days": 7}), (3, 7))
         for odd in [None, "daily", {"times": 5, "per_days": 3}, {"times": 1.5, "per_days": 7}, {"times": True, "per_days": 2}]:
             self.assertEqual(_frequency(odd), (1, 1))
@@ -104,7 +104,7 @@ class HabitsTest(unittest.TestCase):
 
 class FoodTest(unittest.TestCase):
     def setUp(self):
-        self.data = ippo.load(EXAMPLE, now=NOW)
+        self.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_changes_and_deletions_are_applied(self):
         entries = self.data.food_entries()
@@ -129,7 +129,7 @@ class FoodTest(unittest.TestCase):
 
 class ExerciseTest(unittest.TestCase):
     def setUp(self):
-        self.data = ippo.load(EXAMPLE, now=NOW)
+        self.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_reps_and_seconds_share_one_value_column(self):
         sets = self.data.sets()
@@ -154,7 +154,7 @@ class ExerciseTest(unittest.TestCase):
         goals = self.data.exercise_goals()
         rows = [
             (row.exercise, str(row.date.date()), row.sets, row.value, row.unit,
-             [day for day in ippo.exercise.WEEKDAYS if getattr(row, day)])
+             [day for day in zutsumi.exercise.WEEKDAYS if getattr(row, day)])
             for row in goals.itertuples()
         ]
         nan = rows[-2][2]
@@ -174,7 +174,7 @@ class ExerciseTest(unittest.TestCase):
         last = goals.iloc[-1]
         self.assertEqual((last["exercise"], str(last["date"].date())), ("Plank", "2026-03-05"))
         self.assertEqual((last["sets"], last["value"], last["unit"]), (2, 45, "seconds"))
-        self.assertFalse(any(last[day] for day in ippo.exercise.WEEKDAYS))
+        self.assertFalse(any(last[day] for day in zutsumi.exercise.WEEKDAYS))
 
     def test_a_deleted_exercise_keeps_its_sets_and_times(self):
         exercises = self.data.exercises().set_index("name")
@@ -197,7 +197,7 @@ class ExerciseTest(unittest.TestCase):
 
 class SleepTest(unittest.TestCase):
     def setUp(self):
-        self.days = ippo.load(EXAMPLE, now=NOW).sleep_days()
+        self.days = zutsumi.load(EXAMPLE, now=NOW).sleep_days()
 
     def test_a_bedtime_after_midnight_counts_past_24(self):
         self.assertEqual(self.days.loc["2026-03-01", "went_to_bed_h"], 24.5)
@@ -221,7 +221,7 @@ class SleepTest(unittest.TestCase):
 
 class StepsAndBodyTest(unittest.TestCase):
     def setUp(self):
-        self.data = ippo.load(EXAMPLE, now=NOW)
+        self.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_steps_changed_in_place_and_deleted(self):
         steps = self.data.steps()
@@ -265,20 +265,20 @@ class StepsAndBodyTest(unittest.TestCase):
 
 class NewNutrientsTest(unittest.TestCase):
     def test_a_nutrient_not_listed_yet_gets_its_own_column(self):
-        events = ippo.load(EXAMPLE, now=NOW).events.copy()
+        events = zutsumi.load(EXAMPLE, now=NOW).events.copy()
         extra = events.iloc[[0]].copy()
         extra["module"] = "food"
         extra["type"] = "food_entry_recorded"
         extra["id"] = "019c0099-0000-7000-8000-000000000099"
         extra["data"] = [{"date": "2026-03-03", "name": "Yeast", "nutrients": {"energy_kcal": 20, "biotin_ug": 9}}]
-        days = ippo.food.food_days(pd.concat([events, extra], ignore_index=True))
+        days = zutsumi.food.food_days(pd.concat([events, extra], ignore_index=True))
         self.assertEqual(days.loc["2026-03-03", "biotin_ug"], 9)
         self.assertTrue(pd.isna(days.loc["2026-03-01", "biotin_ug"]))
 
 
 class DailyTest(unittest.TestCase):
     def setUp(self):
-        self.data = ippo.load(EXAMPLE, now=NOW)
+        self.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_one_row_per_day_with_every_module(self):
         daily = self.data.daily()
@@ -298,7 +298,7 @@ class DailyTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             written = self.data.export(out, parquet=False)
             names = {path.name for path in written}
-            for table in [*ippo.data.TABLE_NAMES, "events"]:
+            for table in [*zutsumi.data.TABLE_NAMES, "events"]:
                 self.assertIn(f"{table}.csv", names)
             self.assertTrue({"datapackage.json", "codebook.csv", "README.txt"} <= names)
             sleep = pd.read_csv(Path(out) / "sleep_days.csv")
@@ -329,7 +329,7 @@ class DailyTest(unittest.TestCase):
             codes = (protein["infoods"], protein["usda_fdc_id"], protein["unit_ucum"])
             self.assertEqual(codes, ("PROCNT", 1003, "g"))
 
-    @unittest.skipUnless(ippo.export.parquet_available(), "pyarrow is not installed")
+    @unittest.skipUnless(zutsumi.export.parquet_available(), "pyarrow is not installed")
     def test_parquet_keeps_the_column_types(self):
         with tempfile.TemporaryDirectory() as out:
             self.data.export(out, parquet=True)
@@ -344,10 +344,10 @@ class SaltAndSodiumTest(unittest.TestCase):
             _food_entry("019c1000-0000-7000-8000-000000000001", {"energy_kcal": 100, "salt_g": 1.5}),
             _food_entry("019c1000-0000-7000-8000-000000000002", {"energy_kcal": 100, "sodium_mg": 400}),
         ])
-        entries = ippo.food.food_entries(events)
+        entries = zutsumi.food.food_entries(events)
         self.assertEqual(list(entries["sodium_mg"]), [600, 400])
         self.assertEqual(list(entries["salt_g"]), [1.5, 1.0])
-        day = ippo.food.food_days(events).iloc[0]
+        day = zutsumi.food.food_days(events).iloc[0]
         self.assertEqual((day["salt_g"], day["sodium_mg"]), (2.5, 1000))
         self.assertTrue(day["sodium_mg_complete"])
 
@@ -364,7 +364,7 @@ def _food_entry(event_id, nutrients):
 class DiaryAndProvenanceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.data = ippo.load(EXAMPLE, now=NOW)
+        cls.data = zutsumi.load(EXAMPLE, now=NOW)
 
     def test_the_latest_mark_of_a_day_counts(self):
         days = self.data.food_days()
@@ -386,7 +386,7 @@ class DiaryAndProvenanceTest(unittest.TestCase):
 
 class LoggingActivityTest(unittest.TestCase):
     def test_each_day_and_module_says_when_it_was_logged(self):
-        activity = ippo.load(EXAMPLE, now=NOW).logging_activity().set_index(["date", "module"])
+        activity = zutsumi.load(EXAMPLE, now=NOW).logging_activity().set_index(["date", "module"])
         modules = set(activity.index.get_level_values("module"))
         self.assertEqual(modules, {"body", "exercise", "food", "habits", "sleep"})
         # Habits on 1 March were marked the same day; those of 3 March the
@@ -401,15 +401,15 @@ class LoggingActivityTest(unittest.TestCase):
 
 class CodebookTest(unittest.TestCase):
     def test_every_column_of_every_table_is_described(self):
-        data = ippo.load(EXAMPLE, now=NOW)
+        data = zutsumi.load(EXAMPLE, now=NOW)
         for name, frame in data.tables().items():
             for column in [*frame.columns, *([frame.index.name] if frame.index.name else [])]:
-                self.assertIsNotNone(ippo.codebook.describe(name, column), f"{name}.{column}")
+                self.assertIsNotNone(zutsumi.codebook.describe(name, column), f"{name}.{column}")
 
     def test_every_type_and_unit_is_from_the_standards_used(self):
         types = {"string", "integer", "number", "boolean", "date", "datetime", "any"}
         units = {"", "kg", "cm", "g", "mg", "ug", "kcal", "h", "{steps}/d"}
-        for table in ippo.codebook.TABLES.values():
+        for table in zutsumi.codebook.TABLES.values():
             for column in table.values():
                 self.assertIn(column.type, types, column.name)
                 self.assertIn(column.unit, units, column.name)
@@ -419,8 +419,8 @@ class EmptyFolderTest(unittest.TestCase):
     def test_every_table_works_without_events(self):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "events").mkdir()
-            data = ippo.load(folder)
-            for name in ippo.data.TABLE_NAMES:
+            data = zutsumi.load(folder)
+            for name in zutsumi.data.TABLE_NAMES:
                 self.assertEqual(len(getattr(data, name)()), 0, name)
             self.assertIn("0 events", data.summary())
 
@@ -431,7 +431,7 @@ if __name__ == "__main__":
 
 class FoodTableTest(unittest.TestCase):
     def test_the_food_list_is_the_table_with_its_conflict_copy(self):
-        data = ippo.load(EXAMPLE, now=NOW)
+        data = zutsumi.load(EXAMPLE, now=NOW)
         foods = data.foods().set_index("name")
         self.assertEqual(
             sorted(foods.index),
@@ -447,9 +447,9 @@ class FoodTableTest(unittest.TestCase):
 
 class SharedFoodsTest(unittest.TestCase):
     def test_the_shared_folder_is_a_described_data_package(self):
-        from ippo.shared_foods import write_shared_foods
+        from zutsumi.shared_foods import write_shared_foods
 
-        data = ippo.load(EXAMPLE, now=NOW)
+        data = zutsumi.load(EXAMPLE, now=NOW)
         with tempfile.TemporaryDirectory() as out:
             count = write_shared_foods(data.events, out, data.food_table)
             names = {path.name for path in Path(out).iterdir()}
@@ -466,7 +466,7 @@ class SharedFoodsTest(unittest.TestCase):
                 self.assertNotIn(column, table.columns)
 
     def test_formula_like_text_is_escaped_and_read_back_as_logged(self):
-        from ippo.shared_foods import _escaped
+        from zutsumi.shared_foods import _escaped
 
         table = pd.DataFrame(
             {
@@ -482,6 +482,6 @@ class SharedFoodsTest(unittest.TestCase):
             self.assertEqual(written.loc[5, "name"], "Oats")
             # Numbers stay numbers, negative or not.
             self.assertEqual(written.loc[1, "energy_kcal_per_100"], -2.0)
-            back = ippo.read_shared_foods(out)
+            back = zutsumi.read_shared_foods(out)
             self.assertEqual(list(back["name"]), list(table["name"]))
 

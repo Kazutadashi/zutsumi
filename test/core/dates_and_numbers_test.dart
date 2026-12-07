@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/number_input.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/number_input.dart';
 
 void main() {
   group('dates', () {

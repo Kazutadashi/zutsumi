@@ -13,19 +13,19 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event_log.dart';
-import 'package:ippo/core/events/event_log_reader.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
-import 'package:ippo/modules/body/body_log.dart';
-import 'package:ippo/modules/exercise/day_goals.dart';
-import 'package:ippo/modules/exercise/exercise.dart';
-import 'package:ippo/modules/exercise/exercise_log.dart';
-import 'package:ippo/modules/food/food_diary.dart';
-import 'package:ippo/modules/food/food_table.dart';
-import 'package:ippo/core/tables/object_table.dart';
-import 'package:ippo/modules/habits/habit_log.dart';
-import 'package:ippo/modules/sleep/sleep_goal.dart';
-import 'package:ippo/modules/sleep/sleep_log.dart';
+import 'package:zutsumi/core/events/event_log.dart';
+import 'package:zutsumi/core/events/event_log_reader.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
+import 'package:zutsumi/modules/body/body_log.dart';
+import 'package:zutsumi/modules/exercise/day_goals.dart';
+import 'package:zutsumi/modules/exercise/exercise.dart';
+import 'package:zutsumi/modules/exercise/exercise_log.dart';
+import 'package:zutsumi/modules/food/food_diary.dart';
+import 'package:zutsumi/modules/food/food_table.dart';
+import 'package:zutsumi/core/tables/object_table.dart';
+import 'package:zutsumi/modules/habits/habit_log.dart';
+import 'package:zutsumi/modules/sleep/sleep_goal.dart';
+import 'package:zutsumi/modules/sleep/sleep_log.dart';
 
 void main() {
   late EventLog eventLog;

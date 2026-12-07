@@ -7,14 +7,14 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/events/event.dart';
-import 'package:ippo/modules/all_modules.dart';
-import 'package:ippo/modules/body/body_log.dart';
-import 'package:ippo/modules/exercise/exercise_log.dart';
-import 'package:ippo/modules/food/food_diary.dart';
-import 'package:ippo/modules/habits/habit_log.dart';
-import 'package:ippo/modules/sleep/sleep_log.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/events/event.dart';
+import 'package:zutsumi/modules/all_modules.dart';
+import 'package:zutsumi/modules/body/body_log.dart';
+import 'package:zutsumi/modules/exercise/exercise_log.dart';
+import 'package:zutsumi/modules/food/food_diary.dart';
+import 'package:zutsumi/modules/habits/habit_log.dart';
+import 'package:zutsumi/modules/sleep/sleep_log.dart';
 
 void main() {
   // An afternoon, so today already has some entries but not all.

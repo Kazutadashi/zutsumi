@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/units.dart';
+import 'package:zutsumi/core/units.dart';
 
 void main() {
   tearDown(() => showImperialUnits = false);

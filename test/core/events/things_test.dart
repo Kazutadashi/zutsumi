@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event.dart';
-import 'package:ippo/core/events/things.dart';
+import 'package:zutsumi/core/events/event.dart';
+import 'package:zutsumi/core/events/things.dart';
 
 /// Makes an event; [number] makes the id unique and sets the order.
 Event makeEvent(

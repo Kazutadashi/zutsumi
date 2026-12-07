@@ -4,9 +4,9 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/storage/settings_file.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
 
 void main() {
   test('one day for every tab; picking today follows today again', () {

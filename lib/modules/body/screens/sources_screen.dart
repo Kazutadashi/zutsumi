@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// How Ippo works out its body and nutrition numbers: every formula, and
+/// How Zutsumi works out its body and nutrition numbers: every formula, and
 /// where it comes from.
 library;
 
@@ -13,7 +13,7 @@ import '../../../core/widgets/section_card.dart';
 /// what it means, and its unit.
 typedef _Symbol = ({String tex, String meaning, String unit});
 
-/// One card per number Ippo works out, each built from the same parts,
+/// One card per number Zutsumi works out, each built from the same parts,
 /// one below the other, so it reads like a page of a textbook rather than
 /// a block of text:
 ///
@@ -182,7 +182,7 @@ class SourcesScreen extends StatelessWidget {
           _Source(
             icon: Icons.science_outlined,
             title: 'Salt and energy on labels',
-            what: 'How label values are turned into the units Ippo keeps.',
+            what: 'How label values are turned into the units Zutsumi keeps.',
             formulas: ['salt = 2.5 × sodium', '1 kcal = 4.184 kJ'],
             symbols: [],
             why:

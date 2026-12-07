@@ -4,9 +4,9 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/modules/habits/habit.dart';
-import 'package:ippo/modules/habits/habit_log.dart';
-import 'package:ippo/modules/habits/habit_marks.dart';
+import 'package:zutsumi/modules/habits/habit.dart';
+import 'package:zutsumi/modules/habits/habit_log.dart';
+import 'package:zutsumi/modules/habits/habit_marks.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {

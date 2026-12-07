@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/trends.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/trends.dart';
 
 void main() {
   final day = DateTime(2026, 11, 20);

@@ -16,7 +16,7 @@ const List<String> mainNutrientKeys = [
   'fat_g',
 ];
 
-/// The nutrients behind "More nutrients": every other one Ippo knows,
+/// The nutrients behind "More nutrients": every other one Zutsumi knows,
 /// in label order (fats, sugars, minerals, vitamins).
 final List<String> moreNutrientKeys = [
   for (final kind in allNutrientKinds)

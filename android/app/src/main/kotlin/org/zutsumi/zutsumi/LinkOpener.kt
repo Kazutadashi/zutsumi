@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package org.ippo.ippo
+package org.zutsumi.zutsumi
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -11,7 +11,7 @@ import io.flutter.plugin.common.MethodChannel
 
 /**
  * Hands a web link to the phone's browser, such as a link to a video
- * on how an exercise is done, written in its description. Ippo itself
+ * on how an exercise is done, written in its description. Zutsumi itself
  * never goes online (it has no INTERNET permission): the browser opens
  * the page. Only `http` and `https` links are passed on.
  *
@@ -22,7 +22,7 @@ class LinkOpener(private val activity: Activity) : MethodChannel.MethodCallHandl
 
     companion object {
         /** The channel name. It must match the Dart side. */
-        const val CHANNEL_NAME = "org.ippo.ippo/links"
+        const val CHANNEL_NAME = "org.zutsumi.zutsumi/links"
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

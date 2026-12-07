@@ -60,7 +60,7 @@ class ChartScreen extends StatefulWidget {
   final AppState appState;
 
   /// The module the chart belongs to.
-  final IppoModule module;
+  final ZutsumiModule module;
 
   /// The chart's title, which finds it among the module's charts.
   final String title;

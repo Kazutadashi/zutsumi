@@ -27,9 +27,9 @@ export 'trends.dart' show TrendMeasure;
 export 'widgets/info_tile.dart' show LabeledValues, TileDetail, TileRow;
 
 /// A module: one area of the app, such as the food diary.
-abstract class IppoModule {
+abstract class ZutsumiModule {
   /// Lets modules be constant, as in `allModules`.
-  const IppoModule();
+  const ZutsumiModule();
 
   /// The module's name in event files, for example `food`. It must never
   /// change, because it is stored in every event the module writes.

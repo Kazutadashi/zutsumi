@@ -8,19 +8,19 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/main.dart';
-import 'package:ippo/modules/exercise/exercise.dart';
-import 'package:ippo/modules/exercise/exercise_actions.dart';
-import 'package:ippo/modules/exercise/exercise_log.dart';
-import 'package:ippo/modules/food/food_actions.dart';
-import 'package:ippo/modules/habits/habit_actions.dart';
-import 'package:ippo/modules/food/nutrients.dart';
-import 'package:ippo/modules/sleep/sleep_actions.dart';
-import 'package:ippo/modules/sleep/sleep_moment.dart';
-import 'package:ippo/modules/sleep/sleep_times.dart';
-import 'package:ippo/core/dates.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/main.dart';
+import 'package:zutsumi/modules/exercise/exercise.dart';
+import 'package:zutsumi/modules/exercise/exercise_actions.dart';
+import 'package:zutsumi/modules/exercise/exercise_log.dart';
+import 'package:zutsumi/modules/food/food_actions.dart';
+import 'package:zutsumi/modules/habits/habit_actions.dart';
+import 'package:zutsumi/modules/food/nutrients.dart';
+import 'package:zutsumi/modules/sleep/sleep_actions.dart';
+import 'package:zutsumi/modules/sleep/sleep_moment.dart';
+import 'package:zutsumi/modules/sleep/sleep_times.dart';
+import 'package:zutsumi/core/dates.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The tabs along the bottom, in order.
@@ -31,8 +31,8 @@ void main() {
   late Directory dataFolder;
 
   setUp(() {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
   });
 
   tearDown(() {
@@ -109,7 +109,7 @@ void main() {
         await appState.setThemeMode(themeMode);
         await addSampleData(appState);
       });
-      await tester.pumpWidget(IppoApp(appState: appState));
+      await tester.pumpWidget(ZutsumiApp(appState: appState));
       await tester.pump();
 
       for (final tab in tabNames) {

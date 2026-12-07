@@ -6,7 +6,7 @@ library;
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/uuid_v7.dart';
+import 'package:zutsumi/core/events/uuid_v7.dart';
 
 void main() {
   test('ids have the UUID shape, version 7 and the standard variant', () {

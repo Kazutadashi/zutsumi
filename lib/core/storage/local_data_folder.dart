@@ -158,7 +158,7 @@ class LocalDataFolder implements DataFolder {
               .listSync(recursive: true, followLinks: false);
           for (final entry in entries) {
             // Hidden files and folders, such as a sync tool's own, are
-            // not Ippo's.
+            // not Zutsumi's.
             final inside = entry.path.substring(fullPath.length + 1);
             final isHidden = inside
                 .split('/')

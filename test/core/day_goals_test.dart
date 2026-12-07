@@ -8,31 +8,31 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/clock_time.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/day_goal.dart';
-import 'package:ippo/core/day_goals_screen.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/core/widgets/day_goals_bar.dart';
-import 'package:ippo/core/widgets/info_tile.dart';
-import 'package:ippo/main.dart';
-import 'package:ippo/modules/body/body_actions.dart';
-import 'package:ippo/modules/exercise/day_goals.dart';
-import 'package:ippo/modules/exercise/exercise.dart';
-import 'package:ippo/modules/exercise/exercise_actions.dart';
-import 'package:ippo/modules/exercise/exercise_goal.dart';
-import 'package:ippo/modules/exercise/exercise_log.dart';
-import 'package:ippo/modules/exercise/exercise_module.dart';
-import 'package:ippo/modules/food/food_actions.dart';
-import 'package:ippo/modules/food/food_module.dart';
-import 'package:ippo/modules/food/nutrients.dart';
-import 'package:ippo/modules/habits/habit_actions.dart';
-import 'package:ippo/modules/habits/habits_module.dart';
-import 'package:ippo/modules/sleep/sleep_actions.dart';
-import 'package:ippo/modules/sleep/sleep_goal.dart';
-import 'package:ippo/modules/sleep/sleep_moment.dart';
-import 'package:ippo/modules/sleep/sleep_module.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/clock_time.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/day_goal.dart';
+import 'package:zutsumi/core/day_goals_screen.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/core/widgets/day_goals_bar.dart';
+import 'package:zutsumi/core/widgets/info_tile.dart';
+import 'package:zutsumi/main.dart';
+import 'package:zutsumi/modules/body/body_actions.dart';
+import 'package:zutsumi/modules/exercise/day_goals.dart';
+import 'package:zutsumi/modules/exercise/exercise.dart';
+import 'package:zutsumi/modules/exercise/exercise_actions.dart';
+import 'package:zutsumi/modules/exercise/exercise_goal.dart';
+import 'package:zutsumi/modules/exercise/exercise_log.dart';
+import 'package:zutsumi/modules/exercise/exercise_module.dart';
+import 'package:zutsumi/modules/food/food_actions.dart';
+import 'package:zutsumi/modules/food/food_module.dart';
+import 'package:zutsumi/modules/food/nutrients.dart';
+import 'package:zutsumi/modules/habits/habit_actions.dart';
+import 'package:zutsumi/modules/habits/habits_module.dart';
+import 'package:zutsumi/modules/sleep/sleep_actions.dart';
+import 'package:zutsumi/modules/sleep/sleep_goal.dart';
+import 'package:zutsumi/modules/sleep/sleep_moment.dart';
+import 'package:zutsumi/modules/sleep/sleep_module.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A Monday, the day the goals are looked at.
@@ -54,8 +54,8 @@ void main() {
   );
 
   setUp(() async {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
     appState = makeAppState();
     await appState.load();
     await appState.chooseLinuxDataFolder(dataFolder.path);
@@ -324,7 +324,7 @@ void main() {
         await state.chooseLinuxDataFolder(dataFolder.path);
         await before(state);
       });
-      await tester.pumpWidget(IppoApp(appState: state));
+      await tester.pumpWidget(ZutsumiApp(appState: state));
       await tester.pumpAndSettle();
       return state;
     }

@@ -381,7 +381,7 @@ const Duration _staleAfter = Duration(days: 3);
   return (device: oldest, days: quiet.inDays);
 }
 
-/// Says what the warning means and what to do: open Ippo on that device
+/// Says what the warning means and what to do: open Zutsumi on that device
 /// so it catches up, or, if it is no longer used, stop the warning.
 Future<void> _explainStaleDevice(
   BuildContext context,
@@ -397,7 +397,7 @@ Future<void> _explainStaleDevice(
       content: Text(
         'Nothing new from $name has reached this device since '
         '${formatDateAndTime(stale.device.latestRecordedAtUtc)}. If you '
-        'still use it, open Ippo there with your sync app running, and '
+        'still use it, open Zutsumi there with your sync app running, and '
         'its entries will arrive here. If you no longer use it, this '
         'warning can stop; its data stays.',
       ),
@@ -420,7 +420,7 @@ Future<void> _explainStaleDevice(
 
 /// The tile of [module] for [day]; tapping it calls [onTap].
 Widget _tileFor(
-  IppoModule module,
+  ZutsumiModule module,
   AppState appState,
   DateTime day,
   DateTime now,

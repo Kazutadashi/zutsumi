@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package org.ippo.ippo
+package org.zutsumi.zutsumi
 
 import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity

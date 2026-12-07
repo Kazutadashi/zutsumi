@@ -1,4 +1,4 @@
-# Ippo's icon
+# Zutsumi's icon
 
 A ribbon folded into one step: 一歩, "one step". A solid with flat
 faces, seen in true isometric, in three grays on a near-black ground.

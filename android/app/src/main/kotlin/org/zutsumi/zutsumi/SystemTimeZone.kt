@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package org.ippo.ippo
+package org.zutsumi.zutsumi
 
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -19,7 +19,7 @@ class SystemTimeZone : MethodChannel.MethodCallHandler {
 
     companion object {
         /** The channel name. It must match the Dart side. */
-        const val CHANNEL_NAME = "org.ippo.ippo/time_zone"
+        const val CHANNEL_NAME = "org.zutsumi.zutsumi/time_zone"
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

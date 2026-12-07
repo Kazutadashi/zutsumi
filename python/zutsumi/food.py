@@ -62,7 +62,7 @@ def foods(events, food_table=()):
     """One row per food in your list, including deleted ones.
 
     The food list is ``tables/foods.csv`` (``food_table``, its rows as
-    read by :func:`ippo.tables.read_table`). Foods kept as events in an
+    read by :func:`zutsumi.tables.read_table`). Foods kept as events in an
     older layout (``food_created`` and changes) are added for any food
     the table lacks, as in the app.
 

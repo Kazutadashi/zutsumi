@@ -1,6 +1,6 @@
-<p>Ippo is a simple, private app for the everyday things that shape your health: your habits, what you eat, your workouts and your sleep. Logging takes a moment. Over weeks and months, Ippo shows you the bigger picture.</p>
+<p>Zutsumi is a simple, private app for the everyday things that shape your health: your habits, what you eat, your workouts and your sleep. Logging takes a moment. Over weeks and months, Zutsumi shows you the bigger picture.</p>
 
-<p>Ippo (一歩) means "one step" in Japanese, from the saying "a journey of a thousand miles begins with a single step."</p>
+<p>The name is made from two Japanese words: ずつ (zutsu), "little by little", and 積み (tsumi), "piling up". Small steps, taken every day, pile up.</p>
 
 <p><b>What it does</b></p>
 <ul>
@@ -16,11 +16,11 @@
 <p><b>Your data stays yours</b></p>
 <ul>
 <li>It never goes online. The app does not have internet access. No accounts, no ads, no tracking.</li>
-<li>Your data lives in a folder you choose, as two plain files you can open, copy and keep: a log of everything you record, and your food list as a spreadsheet file. Ippo backs them up on its own.</li>
-<li>Use it on several devices: point them at the same folder and sync it with a tool such as Syncthing. If the sync tool ever makes a conflict copy, Ippo merges it back in, so nothing is lost.</li>
+<li>Your data lives in a folder you choose, as two plain files you can open, copy and keep: a log of everything you record, and your food list as a spreadsheet file. Zutsumi backs them up on its own.</li>
+<li>Use it on several devices: point them at the same folder and sync it with a tool such as Syncthing. If the sync tool ever makes a conflict copy, Zutsumi merges it back in, so nothing is lost.</li>
 <li>Ready for analysis: a small Python package turns the folder into tidy tables, CSV or Parquet, with every column explained.</li>
 </ul>
 
-<p>Want to look around first? Tap "Show example data" and Ippo fills up with six months of made-up days. None of it is saved.</p>
+<p>Want to look around first? Tap "Show example data" and Zutsumi fills up with six months of made-up days. None of it is saved.</p>
 
-<p>Ippo is free and open source (GPL-3.0-or-later). There's nothing to buy and nothing locked away.</p>
+<p>Zutsumi is free and open source (GPL-3.0-or-later). There's nothing to buy and nothing locked away.</p>

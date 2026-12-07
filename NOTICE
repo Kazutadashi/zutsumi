@@ -1,8 +1,8 @@
-Ippo
-Copyright (C) 2026 the Ippo authors (as recorded in the project's
+Zutsumi
+Copyright (C) 2026 the Zutsumi authors (as recorded in the project's
 version history)
 
-Ippo is free software: you can redistribute it and/or modify it under
+Zutsumi is free software: you can redistribute it and/or modify it under
 the terms of the GNU General Public License as published by the Free
 Software Foundation, either version 3 of the License, or (at your
 option) any later version, with the additional terms below. It is
@@ -14,27 +14,27 @@ FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
 
 ADDITIONAL TERMS UNDER SECTION 7 OF THE GNU GPL, VERSION 3
 
-These terms apply to Ippo and to every work based on it.
+These terms apply to Zutsumi and to every work based on it.
 
 1. Name and icon (section 7, paragraph e).
-   The name "Ippo" and Ippo's icon (the folded step, in
+   The name "Zutsumi" and Zutsumi's icon (the folded step, in
    docs/artwork/ and in the app's launcher icon files) are not
    licensed under the GNU GPL. You may use the name only to say,
-   truthfully, that your work is based on Ippo. A modified version
+   truthfully, that your work is based on Zutsumi. A modified version
    must use a different name and a different icon. An unmodified copy
-   of an Ippo release may keep the name and icon only if it names the
-   Ippo project as its author and does not present its distributor as
-   the maker of Ippo.
+   of a Zutsumi release may keep the name and icon only if it names the
+   Zutsumi project as its author and does not present its distributor as
+   the maker of Zutsumi.
 
 2. Marking changes (section 7, paragraph c).
    A modified version must be marked, in its description and in the
    app itself, as changed from the original, and must not claim or
-   suggest that it is Ippo, or that it is made or endorsed by the Ippo
+   suggest that it is Zutsumi, or that it is made or endorsed by the Zutsumi
    authors.
 
 3. Keeping the notices (section 7, paragraph b).
    The copyright notice above, and the statement that the work is
-   based on Ippo, must be kept in the source and shown in the app's
+   based on Zutsumi, must be kept in the source and shown in the app's
    About screen (or the equivalent place), in every copy and every
    modified version.
 
@@ -42,7 +42,7 @@ These terms apply to Ippo and to every work based on it.
 ADDITIONAL PERMISSION UNDER SECTION 7 OF THE GNU GPL, VERSION 3
 
 4. App stores.
-   You may distribute Ippo, or a work based on it, through an app
+   You may distribute Zutsumi, or a work based on it, through an app
    store or other distribution service whose terms of service, usage
    rules or digital rights management place restrictions on the
    people who receive it beyond those of the GNU GPL, provided that
@@ -55,7 +55,7 @@ ADDITIONAL PERMISSION UNDER SECTION 7 OF THE GNU GPL, VERSION 3
 
 CONTRIBUTIONS
 
-Contributions to Ippo are accepted under the same license, with the
+Contributions to Zutsumi are accepted under the same license, with the
 same additional terms and permission, and with a "Signed-off-by" line
 in each commit (the Developer Certificate of Origin, version 1.1:
 https://developercertificate.org/). See CONTRIBUTING.md.

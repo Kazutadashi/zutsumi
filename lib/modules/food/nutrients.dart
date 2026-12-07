@@ -48,7 +48,7 @@ const String sodiumKey = 'sodium_mg';
 /// No 1169/2011, Annex I, point 11).
 const double saltPerSodium = 2.5;
 
-/// Every nutrient Ippo knows, in the order they are shown, as on a
+/// Every nutrient Zutsumi knows, in the order they are shown, as on a
 /// label: energy and the macronutrients first, then fats, minerals and
 /// vitamins. Each field name ends in its unit (`_g`, `_mg`, `_ug` for
 /// micrograms).
@@ -111,7 +111,7 @@ bool isNutrientKey(String key) => _nutrientKeyPattern.hasMatch(key);
 /// The kind of nutrient with field name [key], or null if [key] is not a
 /// nutrient field name.
 ///
-/// A nutrient Ippo does not list yet (from a newer version, or another
+/// A nutrient Zutsumi does not list yet (from a newer version, or another
 /// tool) still gets a kind, named from its field: `vitamin_b5_mg` is
 /// "Vitamin b5" in mg. So such data is kept, shown and added up, and an
 /// analysis over time simply sees it start on the day it first appears.
@@ -136,7 +136,7 @@ NutrientKind? nutrientKindOf(String key) {
 }
 
 /// The nutrient field names in [keys], in the order to show them: those
-/// Ippo lists in label order, then any others alphabetically.
+/// Zutsumi lists in label order, then any others alphabetically.
 List<String> orderedNutrientKeys(Iterable<String> keys) {
   final present = keys.toSet();
   return [
@@ -169,7 +169,7 @@ class Nutrients {
   ///
   /// Returns null if [json] is not an object, has no energy, or has a
   /// known nutrient that is not a non-negative number. Fields that are
-  /// not nutrient names are ignored; nutrients Ippo does not list yet are
+  /// not nutrient names are ignored; nutrients Zutsumi does not list yet are
   /// kept (see [nutrientKindOf]).
   static Nutrients? fromJson(Object? json) {
     if (json is! Map<String, Object?>) {

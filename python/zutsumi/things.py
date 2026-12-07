@@ -14,7 +14,7 @@ import pandas as pd
 def collect_things(events, module, created_type, thing_name):
     """Returns the current state of every thing of one kind.
 
-    ``events`` is the table from :func:`ippo.reading.read_events`, oldest
+    ``events`` is the table from :func:`zutsumi.reading.read_events`, oldest
     first. ``created_type`` is the event type that creates the thing, for
     example ``"food_created"``. ``thing_name`` is the start of the other
     event types, for example ``"food"`` for ``"food_changed"``.

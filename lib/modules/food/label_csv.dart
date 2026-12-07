@@ -6,7 +6,7 @@
 /// A food is a flat record, so CSV fits it, and what an assistant writes
 /// is then exactly what goes into the food list. One column is added:
 /// `per`, so the numbers can be copied as the label prints them (often
-/// per serving) and Ippo does the arithmetic, not the assistant:
+/// per serving) and Zutsumi does the arithmetic, not the assistant:
 ///
 /// ```csv
 /// name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,fat_g,proteins_g,ingredients
@@ -111,7 +111,7 @@ List<Map<String, String>>? _readRows(String text) {
   ];
 }
 
-/// Whether [column] holds a nutrient Ippo lists, with or without the
+/// Whether [column] holds a nutrient Zutsumi lists, with or without the
 /// per-100 ending, or energy in kJ. Others (a misspelled `protien_g`)
 /// are shown as not used, never saved as a nutrient of their own.
 bool _isNutrientColumn(String column) {
@@ -121,7 +121,7 @@ bool _isNutrientColumn(String column) {
   return key == 'energy_kj' || _listedNutrients.contains(key);
 }
 
-/// The nutrients Ippo lists, by field name.
+/// The nutrients Zutsumi lists, by field name.
 final Set<String> _listedNutrients = {
   for (final kind in allNutrientKinds) kind.key,
 };

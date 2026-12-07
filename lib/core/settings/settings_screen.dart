@@ -129,7 +129,7 @@ class SettingsScreen extends StatelessWidget {
                 _DemoSection(appState: appState),
                 SettingsRow(
                   icon: Icons.info_outline,
-                  title: 'About Ippo',
+                  title: 'About Zutsumi',
                   opensScreen: true,
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

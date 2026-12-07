@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Command line use, without writing any Python:
 
-    python -m ippo summary /path/to/data
-    python -m ippo export /path/to/data /path/to/export-folder
-    python -m ippo share-foods /path/to/data /path/to/shared-foods-folder
+    python -m zutsumi summary /path/to/data
+    python -m zutsumi export /path/to/data /path/to/export-folder
+    python -m zutsumi share-foods /path/to/data /path/to/shared-foods-folder
 """
 
 import argparse
@@ -14,7 +14,7 @@ from .shared_foods import write_shared_foods
 
 def main():
     """Runs the command given on the command line."""
-    parser = argparse.ArgumentParser(prog="python -m ippo", description="Read an Ippo data folder.")
+    parser = argparse.ArgumentParser(prog="python -m zutsumi", description="Read a Zutsumi data folder.")
     commands = parser.add_subparsers(dest="command", required=True)
     summary = commands.add_parser("summary", help="show what the folder holds")
     summary.add_argument("folder", help="the data folder (the one holding events/)")

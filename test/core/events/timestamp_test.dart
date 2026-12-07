@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/timestamp.dart';
+import 'package:zutsumi/core/events/timestamp.dart';
 
 void main() {
   final moment = DateTime.utc(2026, 11, 17, 12, 4, 11, 123);

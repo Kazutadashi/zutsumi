@@ -16,7 +16,7 @@ const String folderReadmeName = 'README.txt';
 /// The note's text. It describes only what every version of the format
 /// keeps, so it never needs to change.
 const String folderReadmeText = '''
-This folder holds data from Ippo, a health and habit tracker.
+This folder holds data from Zutsumi, a health and habit tracker.
 
 events/
   events.jsonl, shared by every device. Each line is one event in
@@ -37,7 +37,7 @@ backups/
   gathered in. They repeat what is in events/, so leave them out of an
   analysis.
 
-To analyze the data, copy this folder to your computer. Ippo's source
+To analyze the data, copy this folder to your computer. Zutsumi's source
 code includes a small Python package that turns the events into tidy
 tables (habits, food, exercise sets, sleep, and one row per day), and
 the full description of the format in docs/data-format.md.

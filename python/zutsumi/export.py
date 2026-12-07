@@ -7,7 +7,7 @@ The folder holds, for each table:
 - ``<table>.parquet``: the same table in Apache Parquet, a compact file
   format for tables that keeps each column's type (pandas, R arrow,
   Polars, DuckDB, Spark read it). Written only when the optional
-  ``pyarrow`` package is installed (``pip install ippo[parquet]``).
+  ``pyarrow`` package is installed (``pip install zutsumi[parquet]``).
 
 and, describing them:
 
@@ -57,7 +57,7 @@ def export(tables, out_folder, parquet=None, about=None, readme=True):
     if parquet is None:
         parquet = parquet_available()
     elif parquet and not parquet_available():
-        raise ImportError("Writing Parquet needs pyarrow with Parquet support: pip install ippo[parquet]")
+        raise ImportError("Writing Parquet needs pyarrow with Parquet support: pip install zutsumi[parquet]")
 
     written = []
     resources = []
@@ -137,14 +137,14 @@ def _package(resources):
     """The whole ``datapackage.json``."""
     return {
         "$schema": _DATA_PACKAGE_SCHEMA,
-        "name": "ippo-export",
-        "title": "Ippo data export",
+        "name": "zutsumi-export",
+        "title": "Zutsumi data export",
         "description": (
-            "Personal tracking data from the Ippo app, as tidy tables. Each field gives its type "
+            "Personal tracking data from the Zutsumi app, as tidy tables. Each field gives its type "
             "and meaning; 'unit' is a UCUM code (https://ucum.org) and 'codes' gives identifiers "
             "from INFOODS, USDA FoodData Central and LOINC where one fits. An empty cell means "
             "not recorded, never zero. The format of the raw files is described in "
-            "docs/data-format.md of the Ippo source code."
+            "docs/data-format.md of the Zutsumi source code."
         ),
         "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "licenses": [{"name": "other-closed", "title": "The data's owner decides how it may be shared."}],
@@ -186,7 +186,7 @@ Each table is also a .parquet file (Apache Parquet): the same rows, with
 each column's type kept, for pandas, R (arrow), Polars, DuckDB or Spark.
 """
 
-_README = """This folder is an export of data from the Ippo app.
+_README = """This folder is an export of data from the Zutsumi app.
 
 Each table is a .csv file: one row per record, one value per cell.
 {parquet}
@@ -212,5 +212,5 @@ Rules that hold everywhere:
   join on them (habit_id, food_id, exercise_id).
 - events.csv holds every raw event; the other tables are worked out
   from it. The raw format is described in docs/data-format.md of the
-  Ippo source code.
+  Zutsumi source code.
 """

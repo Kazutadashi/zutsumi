@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/modules/habits/habit.dart';
-import 'package:ippo/modules/habits/habit_order.dart';
+import 'package:zutsumi/modules/habits/habit.dart';
+import 'package:zutsumi/modules/habits/habit_order.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {

@@ -7,18 +7,18 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/clock_time.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/modules/food/food_actions.dart';
-import 'package:ippo/modules/food/food_diary.dart';
-import 'package:ippo/modules/food/food_serving.dart';
-import 'package:ippo/modules/food/nutrients.dart';
-import 'package:ippo/modules/food/screens/choose_food_screen.dart';
-import 'package:ippo/modules/food/screens/food_entry_form_screen.dart';
-import 'package:ippo/modules/food/screens/food_form_screen.dart';
-import 'package:ippo/modules/food/screens/label_paste_screen.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/clock_time.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/modules/food/food_actions.dart';
+import 'package:zutsumi/modules/food/food_diary.dart';
+import 'package:zutsumi/modules/food/food_serving.dart';
+import 'package:zutsumi/modules/food/nutrients.dart';
+import 'package:zutsumi/modules/food/screens/choose_food_screen.dart';
+import 'package:zutsumi/modules/food/screens/food_entry_form_screen.dart';
+import 'package:zutsumi/modules/food/screens/food_form_screen.dart';
+import 'package:zutsumi/modules/food/screens/label_paste_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -27,8 +27,8 @@ void main() {
   late AppState appState;
 
   setUp(() {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
   });
 
   tearDown(() {
@@ -326,7 +326,7 @@ void main() {
   });
 
   test('changing an entry writes its time only when it changed', () async {
-    final folder = Directory.systemTemp.createTempSync('ippo_time_');
+    final folder = Directory.systemTemp.createTempSync('zutsumi_time_');
     addTearDown(() => folder.deleteSync(recursive: true));
     final state = AppState(
       settingsFile: SettingsFile(settingsFolder.path),

@@ -36,7 +36,7 @@ class LabelReading {
   /// The ingredients, as written after "Ingredients:", if given.
   final String? ingredients;
 
-  /// Columns in pasted CSV that Ippo does not know, so they were left
+  /// Columns in pasted CSV that Zutsumi does not know, so they were left
   /// out, such as a misspelled nutrient. Shown, so nothing is dropped
   /// silently.
   final List<String> unusedNames;

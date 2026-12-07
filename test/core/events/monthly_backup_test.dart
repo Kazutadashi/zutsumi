@@ -6,8 +6,8 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/monthly_backup.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/monthly_backup.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 const String deviceId = '019a8f3c-0000-7000-8000-000000000001';
 
@@ -16,7 +16,7 @@ void main() {
   late LocalDataFolder dataFolder;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('ippo_backup_');
+    folder = Directory.systemTemp.createTempSync('zutsumi_backup_');
     dataFolder = LocalDataFolder(folder.path);
   });
 

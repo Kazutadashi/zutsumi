@@ -7,8 +7,8 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/backup_and_clear.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/backup_and_clear.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 void main() {
   late Directory folder;
@@ -16,7 +16,7 @@ void main() {
   final now = DateTime(2026, 11, 19, 8, 5, 30);
 
   setUp(() async {
-    folder = Directory.systemTemp.createTempSync('ippo_clear_');
+    folder = Directory.systemTemp.createTempSync('zutsumi_clear_');
     dataFolder = LocalDataFolder(folder.path);
     await dataFolder.appendToTextFile('events/phone.jsonl', 'a\n');
     await dataFolder.appendToTextFile('events/desktop.jsonl', 'b\n');

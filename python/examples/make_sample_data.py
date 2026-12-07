@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Makes four years of made-up Ippo data, to try analyses on.
+"""Makes four years of made-up Zutsumi data, to try analyses on.
 
 Usage:
 

@@ -8,15 +8,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/module.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/modules/habits/habit_actions.dart';
-import 'package:ippo/modules/habits/habit_log.dart';
-import 'package:ippo/modules/habits/habits_module.dart';
-import 'package:ippo/modules/habits/habit_marks.dart';
-import 'package:ippo/modules/habits/screens/habits_screen.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/module.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/modules/habits/habit_actions.dart';
+import 'package:zutsumi/modules/habits/habit_log.dart';
+import 'package:zutsumi/modules/habits/habits_module.dart';
+import 'package:zutsumi/modules/habits/habit_marks.dart';
+import 'package:zutsumi/modules/habits/screens/habits_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 const String day = '2026-11-17';
@@ -35,8 +35,8 @@ void main() {
   }
 
   Future<void> setUpApp() async {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
     appState = AppState(
       settingsFile: SettingsFile(settingsFolder.path),
       isAndroid: false,

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Guards the promise that Ippo never uses the network, and that its
+/// Guards the promise that Zutsumi never uses the network, and that its
 /// private files never leave the phone.
 ///
 /// The Android release build must not request the INTERNET permission,

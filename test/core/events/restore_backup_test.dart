@@ -6,16 +6,16 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/backup_and_clear.dart';
-import 'package:ippo/core/settings/backup_section.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/backup_and_clear.dart';
+import 'package:zutsumi/core/settings/backup_section.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 void main() {
   late Directory folder;
   late LocalDataFolder dataFolder;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('ippo_restore_');
+    folder = Directory.systemTemp.createTempSync('zutsumi_restore_');
     dataFolder = LocalDataFolder(folder.path);
   });
 

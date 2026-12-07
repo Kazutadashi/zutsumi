@@ -6,8 +6,8 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event_file_parser.dart';
-import 'package:ippo/core/events/event_log.dart';
+import 'package:zutsumi/core/events/event_file_parser.dart';
+import 'package:zutsumi/core/events/event_log.dart';
 
 const String phoneId = '019a8f3c-0000-7000-8000-000000000001';
 const String desktopId = '019a8f3c-0000-7000-8000-000000000002';

@@ -8,17 +8,17 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/module.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/modules/exercise/exercise.dart';
-import 'package:ippo/modules/exercise/exercise_actions.dart';
-import 'package:ippo/modules/exercise/exercise_charts.dart';
-import 'package:ippo/modules/exercise/exercise_goal.dart';
-import 'package:ippo/modules/exercise/exercise_set.dart';
-import 'package:ippo/modules/exercise/exercise_log.dart';
-import 'package:ippo/modules/exercise/exercise_module.dart';
-import 'package:ippo/core/dates.dart';
+import 'package:zutsumi/core/module.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/modules/exercise/exercise.dart';
+import 'package:zutsumi/modules/exercise/exercise_actions.dart';
+import 'package:zutsumi/modules/exercise/exercise_charts.dart';
+import 'package:zutsumi/modules/exercise/exercise_goal.dart';
+import 'package:zutsumi/modules/exercise/exercise_set.dart';
+import 'package:zutsumi/modules/exercise/exercise_log.dart';
+import 'package:zutsumi/modules/exercise/exercise_module.dart';
+import 'package:zutsumi/core/dates.dart';
 
 const String day1 = '2026-11-16';
 const String day2 = '2026-11-17';
@@ -69,8 +69,8 @@ void main() {
   }
 
   setUp(() async {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
     appState = AppState(
       settingsFile: SettingsFile(settingsFolder.path),
       isAndroid: false,

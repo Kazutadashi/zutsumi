@@ -3,19 +3,19 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/charts/chart_card.dart';
-import 'package:ippo/core/charts/chart_screen.dart';
-import 'package:ippo/core/charts/charts_screen.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/modules/all_modules.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/charts/chart_card.dart';
+import 'package:zutsumi/core/charts/chart_screen.dart';
+import 'package:zutsumi/core/charts/charts_screen.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/modules/all_modules.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   late AppState appState;
 
   setUp(() async {
-    final settings = Directory.systemTemp.createTempSync('ippo_charts_');
+    final settings = Directory.systemTemp.createTempSync('zutsumi_charts_');
     addTearDown(() => settings.deleteSync(recursive: true));
     appState = AppState(
       settingsFile: SettingsFile(settings.path),

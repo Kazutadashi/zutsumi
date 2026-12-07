@@ -1,6 +1,6 @@
 # Dependencies
 
-This file lists every package Ippo depends on, what it does, and why we
+This file lists every package Zutsumi depends on, what it does, and why we
 need it. Fewer dependencies means less code to audit. See the
 Dependencies section of `CONTRIBUTING.md` before adding one.
 
@@ -47,7 +47,7 @@ need it.
 ## Artwork
 
 The launcher icon (a ribbon folded into one step, flat faces in three
-grays on near-black) was made for Ippo. `docs/artwork/README.md` specifies every measure and color. Its source is
+grays on near-black) was made for Zutsumi. `docs/artwork/README.md` specifies every measure and color. Its source is
 `docs/artwork/launcher-icon.svg`; the same shapes are the vector layers
 in `android/app/src/main/res/drawable/ic_launcher_*.xml`. The PNGs for
 older Android (`mipmap-*/ic_launcher.png`), and the store icon
@@ -58,7 +58,7 @@ moon icons are drawn in code. None of it uses artwork or fonts from other
 projects.
 
 The images at the top of the README (`docs/images/`) are made from
-Ippo itself: `app-icon.png` is the middle 72 × 72 of the launcher icon's
+Zutsumi itself: `app-icon.png` is the middle 72 × 72 of the launcher icon's
 SVG (the part a launcher shows), rendered with `rsvg-convert`, cropped
 and rounded with ImageMagick; the three GIFs were
 recorded from the app running in Flutter's test environment with its

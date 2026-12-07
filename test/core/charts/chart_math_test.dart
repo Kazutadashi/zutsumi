@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/charts/chart_data.dart';
-import 'package:ippo/core/charts/chart_math.dart';
+import 'package:zutsumi/core/charts/chart_data.dart';
+import 'package:zutsumi/core/charts/chart_math.dart';
 
 /// [value] on day [day] of November 2026.
 DayValue onNovember(int day, double value) =>

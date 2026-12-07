@@ -2,13 +2,13 @@ import java.io.FileInputStream
 import java.util.Properties
 
 // The release key's settings (where the key file is, and its
-// passwords): a file named by the IPPO_KEY_PROPERTIES environment
+// passwords): a file named by the ZUTSUMI_KEY_PROPERTIES environment
 // variable, or else android/key.properties. Neither is ever committed
 // (android/.gitignore). Without one, release builds are signed with the
 // debug key, which is fine for testing but not for sharing: see
 // "Signing a release" in docs/development-setup.md.
 val keyPropertiesFile: File? =
-    (System.getenv("IPPO_KEY_PROPERTIES")?.let { file(it) } ?: rootProject.file("key.properties"))
+    (System.getenv("ZUTSUMI_KEY_PROPERTIES")?.let { file(it) } ?: rootProject.file("key.properties"))
         .takeIf { it.exists() }
 val keyProperties = Properties().apply {
     keyPropertiesFile?.let { FileInputStream(it).use { stream -> load(stream) } }
@@ -21,7 +21,7 @@ plugins {
 }
 
 android {
-    namespace = "org.ippo.ippo"
+    namespace = "org.zutsumi.zutsumi"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -31,13 +31,13 @@ android {
     }
 
     defaultConfig {
-        // The id Android, F-Droid and app stores know Ippo by. It can never
+        // The id Android, F-Droid and app stores know Zutsumi by. It can never
         // change once people have installed the app: a new id is a new app,
         // which cannot update the old one. Based on the project's GitHub
         // address, the usual choice without a domain of one's own. The
-        // code's own package name (namespace, above) stays org.ippo.ippo:
+        // code's own package name (namespace, above) stays org.zutsumi.zutsumi:
         // the two need not match, and only this one is ever shown.
-        applicationId = "io.github.kazutadashi.ippo"
+        applicationId = "io.github.kazutadashi.zutsumi"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

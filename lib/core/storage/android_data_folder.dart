@@ -10,8 +10,10 @@ import 'data_folder.dart';
 /// The channel to the Kotlin half of the storage code.
 ///
 /// Its name must match `StorageBridge.CHANNEL_NAME` in
-/// `android/app/src/main/kotlin/org/ippo/ippo/StorageBridge.kt`.
-const MethodChannel _storageChannel = MethodChannel('org.ippo.ippo/storage');
+/// `android/app/src/main/kotlin/org/zutsumi/zutsumi/StorageBridge.kt`.
+const MethodChannel _storageChannel = MethodChannel(
+  'org.zutsumi.zutsumi/storage',
+);
 
 /// A [DataFolder] on Android.
 ///
@@ -118,7 +120,7 @@ Future<String?> pickAndroidFolder() async {
 
 /// Returns the path of the app's private folder on Android.
 ///
-/// Only this app can read or write there. Ippo keeps its settings file
+/// Only this app can read or write there. Zutsumi keeps its settings file
 /// in it (see `settings_file.dart`). Throws [DataFolderException] on
 /// failure.
 Future<String> androidPrivateFolderPath() async {

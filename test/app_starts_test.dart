@@ -7,15 +7,15 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/core/today_screen.dart';
-import 'package:ippo/core/widgets/day_goals_bar.dart';
-import 'package:ippo/core/widgets/info_tile.dart';
-import 'package:ippo/core/widgets/lately_card.dart';
-import 'package:ippo/core/widgets/week_grid.dart';
-import 'package:ippo/main.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/core/today_screen.dart';
+import 'package:zutsumi/core/widgets/day_goals_bar.dart';
+import 'package:zutsumi/core/widgets/info_tile.dart';
+import 'package:zutsumi/core/widgets/lately_card.dart';
+import 'package:zutsumi/core/widgets/week_grid.dart';
+import 'package:zutsumi/main.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -23,8 +23,8 @@ void main() {
   late Directory dataFolder;
 
   setUp(() {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
   });
 
   tearDown(() {
@@ -54,7 +54,7 @@ void main() {
         await before(appState);
       }
     });
-    await tester.pumpWidget(IppoApp(appState: appState));
+    await tester.pumpWidget(ZutsumiApp(appState: appState));
     await tester.pump();
     return appState;
   }

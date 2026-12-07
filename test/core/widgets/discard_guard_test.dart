@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/widgets/discard_guard.dart';
+import 'package:zutsumi/core/widgets/discard_guard.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A tiny form: one field inside the guard, opened from a first screen.

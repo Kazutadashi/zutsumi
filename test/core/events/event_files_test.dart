@@ -6,9 +6,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event_files.dart';
-import 'package:ippo/core/events/event_log_reader.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/event_files.dart';
+import 'package:zutsumi/core/events/event_log_reader.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 /// An event line with [id], [module] and [type].
 String line(String id, String module, String type) =>
@@ -22,7 +22,7 @@ void main() {
   final now = DateTime(2026, 12, 1, 9, 30, 5);
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('ippo_gather_');
+    folder = Directory.systemTemp.createTempSync('zutsumi_gather_');
     dataFolder = LocalDataFolder(folder.path);
     Directory('${folder.path}/events').createSync();
   });

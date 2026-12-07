@@ -16,7 +16,7 @@ import 'habits_demo.dart';
 import 'habit_order.dart';
 
 /// The habits module, as seen by the core app.
-class HabitsModule extends IppoModule {
+class HabitsModule extends ZutsumiModule {
   /// Creates the module.
   const HabitsModule();
 

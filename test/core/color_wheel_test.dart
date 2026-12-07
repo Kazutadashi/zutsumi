@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/theme.dart';
-import 'package:ippo/core/widgets/color_wheel.dart';
+import 'package:zutsumi/core/theme.dart';
+import 'package:zutsumi/core/widgets/color_wheel.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {

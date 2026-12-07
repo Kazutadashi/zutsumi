@@ -6,7 +6,7 @@ library;
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event.dart';
+import 'package:zutsumi/core/events/event.dart';
 
 /// A valid event line, as a map, for tests to change one field at a time.
 Map<String, Object?> validEventJson() => {

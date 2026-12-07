@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- The front of Ippo's launcher icon: a ribbon folded into one step,
+<!-- The front of Zutsumi's launcher icon: a ribbon folded into one step,
      its tops white, its fronts and ends in two grays. The same faces as docs/artwork/launcher-icon.svg; the
      specification is docs/artwork/README.md. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

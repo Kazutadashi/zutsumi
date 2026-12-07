@@ -13,7 +13,7 @@ For each column it gives:
   INFOODS tagnames (FAO/UN food component identifiers), USDA FoodData
   Central nutrient ids and numbers, and LOINC codes.
 
-The export (:meth:`ippo.IppoData.export`) writes it out as
+The export (:meth:`zutsumi.ZutsumiData.export`) writes it out as
 ``codebook.csv`` and inside ``datapackage.json``, so the files explain
 themselves without this package. A test checks that every column of
 every table is described here, so a new column cannot be exported
@@ -69,7 +69,7 @@ class Nutrient:
         return codes
 
 
-#: Every nutrient field Ippo names, with its unit (UCUM) and codes.
+#: Every nutrient field Zutsumi names, with its unit (UCUM) and codes.
 #: Field names follow the readable style of Open Food Facts (``proteins``,
 #: ``fiber``) with the unit at the end; the codes say exactly which
 #: component each one is.

@@ -7,15 +7,15 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/modules/sleep/sleep_goal.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/day_goal.dart';
-import 'package:ippo/core/storage/memory_data_folder.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/modules/all_modules.dart';
-import 'package:ippo/modules/habits/habit_actions.dart';
-import 'package:ippo/modules/habits/habit_log.dart';
+import 'package:zutsumi/modules/sleep/sleep_goal.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/day_goal.dart';
+import 'package:zutsumi/core/storage/memory_data_folder.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/modules/all_modules.dart';
+import 'package:zutsumi/modules/habits/habit_actions.dart';
+import 'package:zutsumi/modules/habits/habit_log.dart';
 
 void main() {
   late Directory settingsFolder;
@@ -23,8 +23,8 @@ void main() {
   late AppState appState;
 
   setUp(() async {
-    settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
-    dataFolder = Directory.systemTemp.createTempSync('ippo_data_');
+    settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
+    dataFolder = Directory.systemTemp.createTempSync('zutsumi_data_');
     appState = AppState(
       settingsFile: SettingsFile(settingsFolder.path),
       isAndroid: false,
@@ -99,7 +99,7 @@ void main() {
   });
 
   test('the demo works before a data folder is chosen', () async {
-    final emptySettings = Directory.systemTemp.createTempSync('ippo_s_');
+    final emptySettings = Directory.systemTemp.createTempSync('zutsumi_s_');
     addTearDown(() => emptySettings.deleteSync(recursive: true));
     final firstRun = AppState(
       settingsFile: SettingsFile(emptySettings.path),

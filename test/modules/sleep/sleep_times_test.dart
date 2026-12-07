@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/modules/sleep/sleep_times.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/modules/sleep/sleep_times.dart';
 
 void main() {
   final monday = DateTime(2026, 11, 16);

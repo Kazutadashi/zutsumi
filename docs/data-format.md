@@ -1,6 +1,6 @@
 # Data format
 
-This document describes exactly how Ippo stores your data. It is written
+This document describes exactly how Zutsumi stores your data. It is written
 for two kinds of readers:
 
 - **People who want to use their own data**, for example in Python,
@@ -29,7 +29,7 @@ Format version: **1**
 
 ## 1. The big picture
 
-Ippo never stores "the current state" of anything. Instead it keeps a
+Zutsumi never stores "the current state" of anything. Instead it keeps a
 **log of events**: small records of things that happened, such as
 "a habit was created" or "a set of 8 squats was done". The app works
 out the current state by reading all events from oldest to newest.
@@ -62,7 +62,7 @@ Four rules guide every module:
 
 ## 2. Files and folders
 
-You choose the data folder in the app. Ippo only reads and writes
+You choose the data folder in the app. Zutsumi only reads and writes
 inside it. The layout is:
 
 ```
@@ -409,7 +409,7 @@ something on it this morning, the sync has not finished yet.
 
 ## 7. Versions and compatibility
 
-Your devices may run different versions of Ippo, for example an older
+Your devices may run different versions of Zutsumi, for example an older
 version on a phone. The rules below make sure that never loses data.
 
 **Inside format version 1**, changes may only *add* things:
@@ -749,7 +749,7 @@ To say exactly which food component each field is, the table gives its
 [USDA FoodData Central](https://fdc.nal.usda.gov) nutrient id and its
 older nutrient number, and the unit as a [UCUM](https://ucum.org) code.
 Only codes checked against those sources are given; a dash means none
-was confirmed. The Python package's codebook (`python/ippo/codebook.py`)
+was confirmed. The Python package's codebook (`python/zutsumi/codebook.py`)
 holds the same table and writes it into every export.
 
 | Field | What | UCUM | INFOODS | USDA FDC id (number) |
@@ -1071,9 +1071,9 @@ reads a data folder into pandas tables, with changes and deletions
 applied and one row per day ready for charts:
 
 ```python
-import ippo
+import zutsumi
 
-data = ippo.load("/path/to/data")
+data = zutsumi.load("/path/to/data")
 daily = data.daily()
 ```
 
@@ -1083,7 +1083,7 @@ See `python/README.md` for every table.
 every table to a folder that explains itself:
 
 ```
-python -m ippo export /path/to/data /path/to/export-folder
+python -m zutsumi export /path/to/data /path/to/export-folder
 ```
 
 It holds each table as CSV, and as Apache Parquet when `pyarrow` is

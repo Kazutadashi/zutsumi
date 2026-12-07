@@ -14,27 +14,27 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/about_screen.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/charts/chart_screen.dart';
-import 'package:ippo/core/charts/charts_screen.dart';
-import 'package:ippo/core/dates.dart';
-import 'package:ippo/core/day_goals_screen.dart';
-import 'package:ippo/core/settings/settings_screen.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/core/theme.dart';
-import 'package:ippo/core/today_screen.dart';
-import 'package:ippo/modules/all_modules.dart';
-import 'package:ippo/modules/body/screens/body_screen.dart';
-import 'package:ippo/modules/exercise/screens/exercise_form_screen.dart';
-import 'package:ippo/modules/exercise/screens/exercise_home_screen.dart';
-import 'package:ippo/modules/food/screens/food_diary_screen.dart';
-import 'package:ippo/modules/food/screens/foods_screen.dart';
-import 'package:ippo/modules/food/screens/meal_paste_screen.dart';
-import 'package:ippo/modules/food/screens/nutrient_goals_screen.dart';
-import 'package:ippo/modules/habits/screens/habit_form_screen.dart';
-import 'package:ippo/modules/habits/screens/habits_screen.dart';
-import 'package:ippo/modules/sleep/screens/sleep_screen.dart';
+import 'package:zutsumi/core/about_screen.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/charts/chart_screen.dart';
+import 'package:zutsumi/core/charts/charts_screen.dart';
+import 'package:zutsumi/core/dates.dart';
+import 'package:zutsumi/core/day_goals_screen.dart';
+import 'package:zutsumi/core/settings/settings_screen.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/core/theme.dart';
+import 'package:zutsumi/core/today_screen.dart';
+import 'package:zutsumi/modules/all_modules.dart';
+import 'package:zutsumi/modules/body/screens/body_screen.dart';
+import 'package:zutsumi/modules/exercise/screens/exercise_form_screen.dart';
+import 'package:zutsumi/modules/exercise/screens/exercise_home_screen.dart';
+import 'package:zutsumi/modules/food/screens/food_diary_screen.dart';
+import 'package:zutsumi/modules/food/screens/foods_screen.dart';
+import 'package:zutsumi/modules/food/screens/meal_paste_screen.dart';
+import 'package:zutsumi/modules/food/screens/nutrient_goals_screen.dart';
+import 'package:zutsumi/modules/habits/screens/habit_form_screen.dart';
+import 'package:zutsumi/modules/habits/screens/habits_screen.dart';
+import 'package:zutsumi/modules/sleep/screens/sleep_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The smallest target WCAG 2.2 AA allows (success criterion 2.5.8).
@@ -90,7 +90,7 @@ void main() {
     Brightness brightness = Brightness.dark,
     double textScale = 1,
   }) async {
-    final settings = Directory.systemTemp.createTempSync('ippo_a11y_');
+    final settings = Directory.systemTemp.createTempSync('zutsumi_a11y_');
     addTearDown(() => settings.deleteSync(recursive: true));
     appState = AppState(
       settingsFile: SettingsFile(settings.path),

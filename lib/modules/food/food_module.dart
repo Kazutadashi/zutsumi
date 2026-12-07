@@ -26,7 +26,7 @@ import '../../core/units.dart';
 import '../../core/widgets/settings_rows.dart';
 
 /// The food module, as seen by the core app.
-class FoodModule extends IppoModule {
+class FoodModule extends ZutsumiModule {
   /// Creates the module.
   const FoodModule();
 

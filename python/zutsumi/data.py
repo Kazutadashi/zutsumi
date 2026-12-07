@@ -12,18 +12,18 @@ from .tables import read_table
 
 
 def load(folder, now=None):
-    """Loads the Ippo data folder at ``folder`` (the one holding
-    ``events/``) and returns an :class:`IppoData`.
+    """Loads the Zutsumi data folder at ``folder`` (the one holding
+    ``events/``) and returns an :class:`ZutsumiData`.
 
     ``now`` is only for tests: the moment used to spot events recorded in
     the future.
     """
     events, problems, newer_count, future_count = read_events(folder, now=now)
     food_table = read_table(folder, "foods.csv")
-    return IppoData(events, problems, newer_count, future_count, food_table=food_table)
+    return ZutsumiData(events, problems, newer_count, future_count, food_table=food_table)
 
 
-class IppoData:
+class ZutsumiData:
     """Everything in one data folder.
 
     Each table method returns a fresh pandas DataFrame, with every
@@ -35,13 +35,13 @@ class IppoData:
         events: every event, one row each, oldest first. Use it for
             anything the tables do not cover; ``data`` holds each event's
             details as a dictionary.
-        problems: lines that were skipped (see :class:`ippo.Problem`).
+        problems: lines that were skipped (see :class:`zutsumi.Problem`).
         newer_version_count: events skipped because they need a newer
             version of this package.
         future_count: events recorded in the future, which usually means
             a device's clock was wrong.
         food_table: the rows of ``tables/foods.csv``, the food list (see
-            :func:`ippo.tables.read_table`).
+            :func:`zutsumi.tables.read_table`).
     """
 
     def __init__(self, events, problems, newer_version_count, future_count, food_table=()):
@@ -55,94 +55,94 @@ class IppoData:
     # Each method below is a thin, documented door to one table.
 
     def habits(self):
-        """See :func:`ippo.habits.habits`."""
+        """See :func:`zutsumi.habits.habits`."""
         return self._table(habits.habits)
 
     def habit_entries(self):
-        """See :func:`ippo.habits.habit_entries`."""
+        """See :func:`zutsumi.habits.habit_entries`."""
         return self._table(habits.habit_entries)
 
     def habit_days(self):
-        """See :func:`ippo.habits.habit_days`."""
+        """See :func:`zutsumi.habits.habit_days`."""
         return self._table(habits.habit_days)
 
     def foods(self):
-        """See :func:`ippo.food.foods`, here with the food list from
+        """See :func:`zutsumi.food.foods`, here with the food list from
         ``tables/foods.csv``."""
         if "foods" not in self._tables:
             self._tables["foods"] = codebook.apply_types("foods", food.foods(self.events, self.food_table))
         return self._tables["foods"].copy()
 
     def food_entries(self):
-        """See :func:`ippo.food.food_entries`."""
+        """See :func:`zutsumi.food.food_entries`."""
         return self._table(food.food_entries)
 
     def food_days(self):
-        """See :func:`ippo.food.food_days`."""
+        """See :func:`zutsumi.food.food_days`."""
         return self._table(food.food_days)
 
     def exercises(self):
-        """See :func:`ippo.exercise.exercises`."""
+        """See :func:`zutsumi.exercise.exercises`."""
         return self._table(exercise.exercises)
 
     def sets(self):
-        """See :func:`ippo.exercise.sets`."""
+        """See :func:`zutsumi.exercise.sets`."""
         return self._table(exercise.sets)
 
     def exercise_goals(self):
-        """See :func:`ippo.exercise.exercise_goals`."""
+        """See :func:`zutsumi.exercise.exercise_goals`."""
         return self._table(exercise.exercise_goals)
 
     def exercise_days(self):
-        """See :func:`ippo.exercise.exercise_days`."""
+        """See :func:`zutsumi.exercise.exercise_days`."""
         return self._table(exercise.exercise_days)
 
     def steps(self):
-        """See :func:`ippo.exercise.steps`."""
+        """See :func:`zutsumi.exercise.steps`."""
         return self._table(exercise.steps)
 
     def exercise_day_goals(self):
-        """See :func:`ippo.exercise.exercise_day_goals`."""
+        """See :func:`zutsumi.exercise.exercise_day_goals`."""
         return self._table(exercise.exercise_day_goals)
 
     def steps_goals(self):
-        """See :func:`ippo.exercise.steps_goals`."""
+        """See :func:`zutsumi.exercise.steps_goals`."""
         return self._table(exercise.steps_goals)
 
     def weights(self):
-        """See :func:`ippo.body.weights`."""
+        """See :func:`zutsumi.body.weights`."""
         return self._table(body.weights)
 
     def profile(self):
-        """See :func:`ippo.body.profile`."""
+        """See :func:`zutsumi.body.profile`."""
         return self._table(body.profile)
 
     def energy_targets(self):
-        """See :func:`ippo.body.energy_targets`."""
+        """See :func:`zutsumi.body.energy_targets`."""
         return self._table(body.energy_targets)
 
     def nutrient_targets(self):
-        """See :func:`ippo.body.nutrient_targets`."""
+        """See :func:`zutsumi.body.nutrient_targets`."""
         return self._table(body.nutrient_targets)
 
     def sleep_days(self):
-        """See :func:`ippo.sleep.sleep_days`."""
+        """See :func:`zutsumi.sleep.sleep_days`."""
         return self._table(sleep.sleep_days)
 
     def naps(self):
-        """See :func:`ippo.sleep.naps`."""
+        """See :func:`zutsumi.sleep.naps`."""
         return self._table(sleep.naps)
 
     def sleep_goals(self):
-        """See :func:`ippo.sleep.sleep_goals`."""
+        """See :func:`zutsumi.sleep.sleep_goals`."""
         return self._table(sleep.sleep_goals)
 
     def daily(self):
-        """See :func:`ippo.daily.daily`."""
+        """See :func:`zutsumi.daily.daily`."""
         return self._table(daily.daily)
 
     def logging_activity(self):
-        """See :func:`ippo.activity.logging_activity`."""
+        """See :func:`zutsumi.activity.logging_activity`."""
         return self._table(activity.logging_activity)
 
     def devices(self):
@@ -193,7 +193,7 @@ class IppoData:
         """Writes every table into ``out_folder`` (created if needed), as
         CSV, as Parquet when ``pyarrow`` is installed, and with
         ``datapackage.json`` and ``codebook.csv`` describing every column.
-        Returns the files written. See :mod:`ippo.export`.
+        Returns the files written. See :mod:`zutsumi.export`.
 
         ``parquet``: True to require Parquet, False to skip it, None (the
         default) to write it if ``pyarrow`` is installed.
@@ -207,7 +207,7 @@ class IppoData:
         return self._tables[build].copy()
 
 
-#: The tables written by :meth:`IppoData.export`, besides the events.
+#: The tables written by :meth:`ZutsumiData.export`, besides the events.
 TABLE_NAMES = [
     "habits", "habit_entries", "habit_days",
     "foods", "food_entries", "food_days",

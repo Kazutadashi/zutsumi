@@ -141,7 +141,7 @@ def sleep_goals(events):
 
 def _moments(events, kind):
     """The wake-ups (``kind`` ``"woke_up"``) or bedtimes
-    (``"went_to_bed"``) by day, as :class:`ippo.reading.Moment`. If
+    (``"went_to_bed"``) by day, as :class:`zutsumi.reading.Moment`. If
     several were recorded for one day, the latest counts."""
     records = collect_things(events, "sleep", f"{kind}_recorded", kind)
     records = [record for record in records if not record["deleted"]]

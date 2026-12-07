@@ -13,7 +13,7 @@ import 'day_goal.dart';
 import 'widgets/day_goals_bar.dart';
 import 'widgets/section_card.dart';
 
-/// Every module's day goals (see `IppoModule.dayGoals`), one card each:
+/// Every module's day goals (see `ZutsumiModule.dayGoals`), one card each:
 /// how far along it is on [day], then the fields that set it. Fields
 /// save by themselves, from today on, so past days keep their goals.
 class DayGoalsScreen extends StatelessWidget {

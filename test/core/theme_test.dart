@@ -6,9 +6,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/core/theme.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/core/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -104,7 +104,7 @@ void main() {
     late Directory settingsFolder;
 
     setUp(() {
-      settingsFolder = Directory.systemTemp.createTempSync('ippo_settings_');
+      settingsFolder = Directory.systemTemp.createTempSync('zutsumi_settings_');
     });
 
     tearDown(() {

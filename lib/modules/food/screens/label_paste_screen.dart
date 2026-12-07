@@ -326,7 +326,7 @@ class _HowToDialog extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Ippo never goes online and sends nothing anywhere, so it '
+            'Zutsumi never goes online and sends nothing anywhere, so it '
             'cannot read a photo itself. An AI assistant can, and can '
             'write the label as CSV. The photo goes only where you send '
             'it:',

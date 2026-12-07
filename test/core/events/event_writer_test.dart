@@ -7,10 +7,10 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event_log_reader.dart';
-import 'package:ippo/core/build_info.dart';
-import 'package:ippo/core/events/event_writer.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/event_log_reader.dart';
+import 'package:zutsumi/core/build_info.dart';
+import 'package:zutsumi/core/events/event_writer.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 const String phoneId = '019a8f3c-0000-7000-8000-000000000001';
 
@@ -30,7 +30,7 @@ void main() {
       File('${temporaryFolder.path}/events/events.jsonl').readAsStringSync();
 
   setUp(() {
-    temporaryFolder = Directory.systemTemp.createTempSync('ippo_test_');
+    temporaryFolder = Directory.systemTemp.createTempSync('zutsumi_test_');
     dataFolder = LocalDataFolder(temporaryFolder.path);
     clock = DateTime.utc(2026, 11, 17, 12);
   });

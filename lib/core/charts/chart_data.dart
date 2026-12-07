@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// What a chart shows: the types a module uses to describe its charts
-/// (see `IppoModule.charts`).
+/// (see `ZutsumiModule.charts`).
 ///
 /// A module only says *what* to plot: one value per day, and a few
 /// optional extras such as a limit or a recommended band. The core draws

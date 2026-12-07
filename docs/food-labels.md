@@ -8,7 +8,7 @@ serving, every nutrient), so you can see whether it worked before
 tapping **Fill in**. You can check and change everything again before
 saving. The **ⓘ** button on that screen explains the steps below.
 
-Ippo never goes online, so it cannot read a photo by itself. The quickest
+Zutsumi never goes online, so it cannot read a photo by itself. The quickest
 way is:
 
 1. Take a photo of the label.
@@ -38,7 +38,7 @@ Potato chips,g,serving,chips,9,28,150,9,1.5,15,1,1,2,170,"Potatoes, sunflower oi
 | --- | --- |
 | `name` | The food's name. Required, with at least one nutrient column, for the text to be read as CSV. |
 | `measured_in` | `g` or `ml`. Anything else is taken as `g`. |
-| `per` | `serving` if the values are per serving, `100` if per 100 g or 100 ml. Per serving if left empty. The one column `foods.csv` does not have: it lets the numbers be copied as the label prints them, and Ippo, not the assistant, works out the values per 100. |
+| `per` | `serving` if the values are per serving, `100` if per 100 g or 100 ml. Per serving if left empty. The one column `foods.csv` does not have: it lets the numbers be copied as the label prints them, and Zutsumi, not the assistant, works out the values per 100. |
 | `serving_unit`, `serving_count`, `serving_amount` | `serving_count` pieces of `serving_unit` weigh `serving_amount` (in `measured_in` units). "2/3 cup (55 g)" is `cup`, `0.667`, `55`. |
 | a nutrient, such as `fat_g` | Its value per `per`, in the unit its name ends in. Only the nutrients the label shows need a column. `energy_kj` is turned into kcal if there is no `energy_kcal`; salt is worked out from `sodium_mg` if not given. |
 | a nutrient per 100, such as `fat_g_per_100` | Its value per 100, whatever `per` says: the food list's own columns. So rows copied from a `foods.csv` (yours, or the shared list in `foods/`), with its header line, work as they are. |
@@ -54,7 +54,7 @@ Details:
 - With several rows, the first is read (a meal reads them all, below).
 - The food list's bookkeeping columns (`food_id`, `deleted`,
   `created_at`, `updated_at`, `updated_by`) are skipped. Any other
-  column Ippo does not know (a `brand`, a misspelled nutrient) is listed
+  column Zutsumi does not know (a `brand`, a misspelled nutrient) is listed
   under the box as "Not used", so nothing is dropped silently.
 - Text that is not CSV in this shape is read as label text (below).
 
@@ -96,7 +96,7 @@ Ham,g,100,,,,110,3,1100,39,
 
 ## Label text
 
-Ippo reads the text line by line and ignores anything it does not
+Zutsumi reads the text line by line and ignores anything it does not
 recognize. It understands:
 
 - **US-style labels:** "Serving size 9 chips (28g)", "Calories 150",
@@ -130,7 +130,7 @@ Details:
 ## Entering amounts in pieces
 
 Once a food has a serving size, logging it offers a choice between its
-pieces and grams: type **9 chips** and Ippo shows "That is 28 g." under
+pieces and grams: type **9 chips** and Zutsumi shows "That is 28 g." under
 the field, and the calories; type **40 g** and it shows "That is about
 12.9 chips". The entry always
 stores the grams, plus the number of pieces if you typed pieces (see

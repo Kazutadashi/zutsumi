@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package org.ippo.ippo
+package org.zutsumi.zutsumi
 
 import android.app.Activity
 import android.os.Build
@@ -11,7 +11,7 @@ import io.flutter.plugin.common.MethodChannel
  * Tells the Dart side the phone's own accent color.
  *
  * Since Android 12, the system picks an accent color (from the wallpaper
- * or the user's choice in system settings) and offers it to apps. Ippo
+ * or the user's choice in system settings) and offers it to apps. Zutsumi
  * reads it so its colors can match the rest of the phone. This reads a
  * color only; it touches no files and needs no permission.
  *
@@ -23,7 +23,7 @@ class SystemColors(private val activity: Activity) : MethodChannel.MethodCallHan
 
     companion object {
         /** The channel name. It must match the Dart side. */
-        const val CHANNEL_NAME = "org.ippo.ippo/system_colors"
+        const val CHANNEL_NAME = "org.zutsumi.zutsumi/system_colors"
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {

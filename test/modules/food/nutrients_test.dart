@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/modules/food/nutrients.dart';
+import 'package:zutsumi/modules/food/nutrients.dart';
 
 void main() {
   test('keeps nutrients it does not list yet, and skips non-nutrients', () {

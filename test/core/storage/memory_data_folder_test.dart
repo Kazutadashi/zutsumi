@@ -4,8 +4,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/storage/data_folder.dart';
-import 'package:ippo/core/storage/memory_data_folder.dart';
+import 'package:zutsumi/core/storage/data_folder.dart';
+import 'package:zutsumi/core/storage/memory_data_folder.dart';
 
 void main() {
   test('lists, reads, appends and deletes like a real folder', () async {

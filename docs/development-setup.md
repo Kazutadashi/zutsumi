@@ -1,6 +1,6 @@
 # Development setup
 
-This guide installs everything needed to build Ippo for Android and the
+This guide installs everything needed to build Zutsumi for Android and the
 Linux desktop. Android Studio is **not** required; the command-line tools
 are enough.
 
@@ -112,7 +112,7 @@ looks wrong on your compositor, run it through XWayland with
    - If it shows `no permissions` on Arch, run
      `sudo pacman -S android-udev`, then unplug and replug the phone.
 
-Ippo does not need Google Play services, so it also runs on
+Zutsumi does not need Google Play services, so it also runs on
 de-Googled Android systems.
 
 
@@ -122,8 +122,8 @@ The Python package in `python/` needs Python 3.11 or newer and pandas.
 Its examples also use matplotlib. With conda:
 
 ```bash
-conda create -n ippo python=3.12 pandas matplotlib jupyterlab ruff
-conda activate ippo
+conda create -n zutsumi python=3.12 pandas matplotlib jupyterlab ruff
+conda activate zutsumi
 cd python
 python -m unittest        # run the package's tests
 ```
@@ -133,7 +133,7 @@ See `python/README.md` for how to use it.
 
 ## 10. Building a release
 
-Build with the script, so the About screen (Settings › About Ippo)
+Build with the script, so the About screen (Settings › About Zutsumi)
 shows which commit the build came from, its date, and the project's
 author:
 
@@ -146,7 +146,7 @@ The script reads these from git and passes them in with
 `--dart-define`, so they are never written in the code. A commit with
 uncommitted changes is shown with `+changes`. The author is the
 name of the first commit's author, unless you set another in your own
-copy of the repository with `git config ippo.author "your-name"` (kept
+copy of the repository with `git config zutsumi.author "your-name"` (kept
 in `.git/config`, never committed). Builds made any other
 way (such as `flutter run`) show them as unknown. When you change
 `version` in `pubspec.yaml`, change `appVersion` in
@@ -171,7 +171,7 @@ flutter run -d linux
 
 - The first line makes the app use Mesa. On a computer where the screen
   is connected only to the NVIDIA card, Mesa draws in software on the
-  processor. That is slower, but fast enough for Ippo.
+  processor. That is slower, but fast enough for Zutsumi.
 - The second line turns on the OpenGL feature whose absence causes the
   bug.
 - Both settings apply only to this one command.
@@ -192,24 +192,24 @@ To sign releases with your own key:
 1. Make the key once, somewhere outside the repository:
 
    ```
-   keytool -genkeypair -v -storetype PKCS12 -keystore ippo-release.jks \
-     -alias ippo -keyalg RSA -keysize 4096 -validity 36500
+   keytool -genkeypair -v -storetype PKCS12 -keystore zutsumi-release.jks \
+     -alias zutsumi -keyalg RSA -keysize 4096 -validity 36500
    ```
 
    The name and organization it asks for go into a certificate anyone
-   can read from the APK, so a generic name ("Ippo") is enough.
+   can read from the APK, so a generic name ("Zutsumi") is enough.
 
 2. Next to it, make `key.properties`:
 
    ```
-   storeFile=/path/to/ippo-release.jks
+   storeFile=/path/to/zutsumi-release.jks
    storePassword=...
-   keyAlias=ippo
+   keyAlias=zutsumi
    keyPassword=...
    ```
 
 3. Point the build at it: set the environment variable
-   `IPPO_KEY_PROPERTIES` to that file's path, or copy it to
+   `ZUTSUMI_KEY_PROPERTIES` to that file's path, or copy it to
    `android/key.properties` (ignored by Git, as are `*.jks` files).
    `tool/build.sh apk` then says "Signing with the release key".
 

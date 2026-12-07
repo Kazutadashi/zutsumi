@@ -17,8 +17,10 @@ import 'package:flutter/services.dart';
 
 /// The channel to the Kotlin code that reads the zone. Its name must
 /// match `SystemTimeZone.CHANNEL_NAME` in
-/// `android/app/src/main/kotlin/org/ippo/ippo/SystemTimeZone.kt`.
-const MethodChannel _timeZoneChannel = MethodChannel('org.ippo.ippo/time_zone');
+/// `android/app/src/main/kotlin/org/zutsumi/zutsumi/SystemTimeZone.kt`.
+const MethodChannel _timeZoneChannel = MethodChannel(
+  'org.zutsumi.zutsumi/time_zone',
+);
 
 /// The IANA name of the device's time zone, or null if it cannot be
 /// found. Not knowing it is not an error: events are then written

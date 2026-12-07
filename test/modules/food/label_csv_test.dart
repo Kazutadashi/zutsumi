@@ -4,9 +4,9 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/modules/food/label_csv.dart';
-import 'package:ippo/modules/food/nutrients.dart';
-import 'package:ippo/modules/food/nutrition_label.dart';
+import 'package:zutsumi/modules/food/label_csv.dart';
+import 'package:zutsumi/modules/food/nutrients.dart';
+import 'package:zutsumi/modules/food/nutrition_label.dart';
 
 void main() {
   test('reads one food per serving, as the label prints it', () {

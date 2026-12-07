@@ -1,12 +1,12 @@
-# Ippo data in Python
+# Zutsumi data in Python
 
-A small package that turns an Ippo data folder into pandas tables, with
+A small package that turns a Zutsumi data folder into pandas tables, with
 every change and deletion already applied, so you see the same thing as
 the app. Its only dependency is pandas (plus pyarrow, optionally, for
 Parquet files).
 
 Every column of every table is described in the codebook
-(`ippo/codebook.py`): its type, its meaning, its unit as a
+(`zutsumi/codebook.py`): its type, its meaning, its unit as a
 [UCUM](https://ucum.org) code, and, where one fits, its code in a
 recognized vocabulary: INFOODS tagnames and USDA FoodData Central ids
 for nutrients, LOINC for body weight and daily steps. The tables use
@@ -29,14 +29,14 @@ pip install ".[parquet]"    # also write Parquet files
 ```
 
 Or skip installing: run Python from this folder, or add it to
-`sys.path`, and `import ippo` works.
+`sys.path`, and `import zutsumi` works.
 
 ## Use
 
 ```python
-import ippo
+import zutsumi
 
-data = ippo.load("/path/to/data")
+data = zutsumi.load("/path/to/data")
 print(data.summary())       # what was loaded, and anything odd
 
 daily = data.daily()        # one row per day, every module side by side
@@ -70,7 +70,7 @@ daily["sleep_before_h"].rolling(28).mean().plot()
 
 ## Missing data
 
-Ippo records what people logged, and people do not log everything. The
+Zutsumi records what people logged, and people do not log everything. The
 tables never fill a gap in for you:
 
 - **Empty means not logged.** On a day nothing was logged in a module,
@@ -83,7 +83,7 @@ tables never fill a gap in for you:
 - **Logged is not the same as complete.** A day with one meal logged may
   be a day of one meal, or a day the rest was never written down, and
   the data cannot tell which. The same goes for workouts: a rest day and
-  a day nobody logged look alike. Ippo does not guess; deciding which
+  a day nobody logged look alike. Zutsumi does not guess; deciding which
   days to trust is part of the analysis.
 - **Gaps are probably not random.** People tend to skip logging on
   busy, ill or off-plan days, so averages over logged days only can be
@@ -105,17 +105,17 @@ were, right for "what time do I go to bed?" across trips and daylight
 saving. Hour columns such as `went_to_bed_h` count from that day's
 midnight, so a bedtime of 01:00 the next morning is `25.0`.
 
-Each docstring explains its table in detail: `help(ippo.food.food_days)`.
+Each docstring explains its table in detail: `help(zutsumi.food.food_days)`.
 
 ## Share your food list
 
 ```
-python -m ippo share-foods /path/to/data /path/to/shared-foods
+python -m zutsumi share-foods /path/to/data /path/to/shared-foods
 ```
 
 writes your foods, each as it is now (name, unit, label values, serving,
 ingredients), into a folder of two files: `foods.csv`, in the columns of
-the app's own `tables/foods.csv`, for any tool (an Ippo user copies it
+the app's own `tables/foods.csv`, for any tool (a Zutsumi user copies it
 into their data folder's `tables/` as `foods-shared.csv`, and the app
 adds the foods); and `datapackage.json`, a Frictionless Data Package
 describing every column with its UCUM unit and the nutrient's INFOODS
@@ -126,16 +126,16 @@ twice. This repository's `foods/` folder is one, made this way.
 
 A text cell that would start with `=`, `+`, `-` or `@` gets an
 apostrophe in front, so spreadsheets never run it as a formula.
-`ippo.read_shared_foods(path)` reads such a file with the values
+`zutsumi.read_shared_foods(path)` reads such a file with the values
 exactly as logged.
 
 The food list itself is read from `tables/foods.csv` (see
-`ippo.tables.read_table`), with any sync conflict copy merged in.
+`zutsumi.tables.read_table`), with any sync conflict copy merged in.
 
 ## Export: for any other program
 
 ```
-python -m ippo export /path/to/data /path/to/export-folder
+python -m zutsumi export /path/to/data /path/to/export-folder
 ```
 
 or `data.export("/path/to/export-folder")` writes a folder that explains
@@ -149,7 +149,7 @@ itself:
 | `codebook.csv` | The same descriptions as one table: `table`, `column`, `type`, `unit_ucum`, `description`, `infoods`, `usda_fdc_id`, `usda_fdc_number`, `loinc`. |
 | `README.txt` | The rules that hold everywhere (empty means not recorded, never zero; what `date`, `_utc` and `_local` mean). |
 
-`python -m ippo summary /path/to/data` prints what the folder holds.
+`python -m zutsumi summary /path/to/data` prints what the folder holds.
 
 ## Try it without your own data
 
@@ -158,8 +158,8 @@ person, with the untidy parts of real use. `examples/overview.py` draws
 charts from any data folder (it also needs matplotlib):
 
 ```
-python examples/make_sample_data.py /tmp/ippo-sample
-python examples/overview.py /tmp/ippo-sample /tmp/ippo-charts
+python examples/make_sample_data.py /tmp/zutsumi-sample
+python examples/overview.py /tmp/zutsumi-sample /tmp/zutsumi-charts
 ```
 
 ## Writing your own reader

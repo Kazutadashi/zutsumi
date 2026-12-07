@@ -9,9 +9,9 @@ import 'package:flutter/services.dart';
 
 /// The channel to the Kotlin code that reads the color. Its name must
 /// match `SystemColors.CHANNEL_NAME` in
-/// `android/app/src/main/kotlin/org/ippo/ippo/SystemColors.kt`.
+/// `android/app/src/main/kotlin/org/zutsumi/zutsumi/SystemColors.kt`.
 const MethodChannel _systemColorsChannel = MethodChannel(
-  'org.ippo.ippo/system_colors',
+  'org.zutsumi.zutsumi/system_colors',
 );
 
 /// Returns the accent color chosen in the phone's system settings (or
@@ -19,7 +19,7 @@ const MethodChannel _systemColorsChannel = MethodChannel(
 ///
 /// Only Android 12 and later have one. On Linux, on older Android, or if
 /// Android does not answer, this returns null and the app uses the
-/// color picked in Ippo's own settings instead. A missing system color
+/// color picked in Zutsumi's own settings instead. A missing system color
 /// is not an error: it only changes how the app looks.
 Future<Color?> readSystemAccentColor() async {
   if (!Platform.isAndroid) {

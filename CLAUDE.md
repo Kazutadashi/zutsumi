@@ -17,8 +17,11 @@ section of `CONTRIBUTING.md`.
 
 ## What this project is
 
-**Ippo** (一歩, "one step", from 千里の道も一歩から: "a journey of a
-thousand miles begins with a single step"). A personal health app meant
+**Zutsumi** (a made-up word from ずつ, *zutsu*, "little by little", and
+積み, *tsumi*, "piling up": small daily steps piling up; renamed from
+Ippo on 2026-12-07 because of a trademark filed for that name). Its
+motto is 千里の道も一歩から: "a journey of a thousand miles begins with
+a single step", which the step in the icon shows. A personal health app meant
 to become a generic, open-source app that
 other people can use and extend. It is built from modules:
 
@@ -123,11 +126,11 @@ or details of their hardware, OS, or sync setup. Paths are always chosen
 by the user at runtime or built from platform APIs, never written out.
 (Git commit author info is fine and not covered by this rule. The one
 other exceptions, both by the owner's choice: the app id,
-`io.github.kazutadashi.ippo` in `android/app/build.gradle.kts` and
+`io.github.kazutadashi.zutsumi` in `android/app/build.gradle.kts` and
 `linux/CMakeLists.txt`, based on the project's public GitHub address,
 because an app id can never change once released (use it nowhere
 else); and the owner's own food list in `foods/` (`foods.csv`,
 `datapackage.json`, CC0), shared for others to use, made by
-`python -m ippo share-foods`, without device names, ids or times.)
+`python -m zutsumi share-foods`, without device names, ids or times.)
 Examples, defaults, tests, and sample data use generic placeholders (`my-phone`, `/path/to/data`, "Read 10 pages"). The owner's
 own configuration lives only in their data folder, never in the code.

@@ -31,11 +31,11 @@ def daily(events):
       ``python/README.md``.
     - ``habits_done``: yes/no habits marked done;
       ``habits_marked``: habits with any value that day.
-    - ``food_entries`` and every column of :func:`ippo.food.food_days`
+    - ``food_entries`` and every column of :func:`zutsumi.food.food_days`
       (nutrient totals, and whether each total is complete).
     - ``woke_up_h``, ``went_to_bed_h``, ``sleep_before_h``,
       ``time_zone_changed``, ``awake_h``, ``nap_h`` from
-      :func:`ippo.sleep.sleep_days`.
+      :func:`zutsumi.sleep.sleep_days`.
     - ``exercise_sets``: how many sets were logged; ``steps``: the
       steps walked.
     - ``weight_kg``: the weight logged that day; ``energy_target_kcal``:

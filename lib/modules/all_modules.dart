@@ -16,7 +16,7 @@ import 'habits/habits_module.dart';
 import 'sleep/sleep_module.dart';
 
 /// Every module, in the order shown on the home screen.
-const List<IppoModule> allModules = [
+const List<ZutsumiModule> allModules = [
   HabitsModule(),
   FoodModule(),
   ExerciseModule(),

@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/widgets/save_on_leave_field.dart';
+import 'package:zutsumi/core/widgets/save_on_leave_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {

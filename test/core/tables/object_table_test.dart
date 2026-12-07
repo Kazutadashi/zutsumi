@@ -6,9 +6,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
-import 'package:ippo/core/tables/csv.dart';
-import 'package:ippo/core/tables/object_table.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/tables/csv.dart';
+import 'package:zutsumi/core/tables/object_table.dart';
 
 const TableSpec spec = TableSpec(
   fileName: 'things.csv',
@@ -105,7 +105,7 @@ void main() {
     final now = DateTime(2026, 12, 1, 9, 30);
 
     setUp(() {
-      folder = Directory.systemTemp.createTempSync('ippo_tables_');
+      folder = Directory.systemTemp.createTempSync('zutsumi_tables_');
       dataFolder = LocalDataFolder(folder.path);
     });
 

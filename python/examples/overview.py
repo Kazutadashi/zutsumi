@@ -14,22 +14,22 @@ from pathlib import Path
 
 try:
     import matplotlib
-    import pandas  # noqa: F401  (only checked here; ippo uses it)
+    import pandas  # noqa: F401  (only checked here; zutsumi uses it)
 except ImportError as missing:
     sys.exit(
         f"This example needs {missing.name}, which this Python does not have.\n"
         "Use a separate environment rather than the system Python, for example:\n"
-        "  conda create -n ippo python=3.12 pandas matplotlib\n"
-        "  conda activate ippo"
+        "  conda create -n zutsumi python=3.12 pandas matplotlib\n"
+        "  conda activate zutsumi"
     )
 
 matplotlib.use("Agg")  # write files; no window needed
 import matplotlib.pyplot as plt  # noqa: E402  (must come after use())
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # find ippo without installing
-import ippo  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # find zutsumi without installing
+import zutsumi  # noqa: E402
 
-data = ippo.load(sys.argv[1])
+data = zutsumi.load(sys.argv[1])
 out = Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
 print(data.summary())

@@ -2,7 +2,7 @@
 
 /// Making up data for the demo: a few weeks of everyday use, ending now.
 ///
-/// Each module makes up its own events (see `IppoModule.demoEvents`)
+/// Each module makes up its own events (see `ZutsumiModule.demoEvents`)
 /// with the help of a [DemoPlan], so a new module can add demo data
 /// without changing anything here. The events are made fresh each time,
 /// around today, so the demo always looks current; nothing is stored in

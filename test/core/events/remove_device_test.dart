@@ -7,9 +7,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/event_files.dart';
-import 'package:ippo/core/events/remove_device.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/event_files.dart';
+import 'package:zutsumi/core/events/remove_device.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 const String phone = '01900000-0000-7000-8000-000000000001';
 const String oldPhone = '01900000-0000-7000-8000-000000000002';
@@ -25,7 +25,7 @@ void main() {
   late LocalDataFolder dataFolder;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('ippo_remove_');
+    folder = Directory.systemTemp.createTempSync('zutsumi_remove_');
     dataFolder = LocalDataFolder(folder.path);
     Directory('${folder.path}/events').createSync();
   });

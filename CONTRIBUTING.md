@@ -157,7 +157,7 @@ data. Clear code is what makes that possible.
 
 ## License
 
-Ippo is free software under the GNU General Public License, version 3
+Zutsumi is free software under the GNU General Public License, version 3
 or later (`GPL-3.0-or-later`), with the additional terms and the app
 store permission in `NOTICE`. See `LICENSE` and `NOTICE`.
 

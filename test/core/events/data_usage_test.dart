@@ -6,8 +6,8 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/data_usage.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/data_usage.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 void main() {
   test('sizes are written as Android does, with 1000 bytes to a kB', () {
@@ -20,7 +20,7 @@ void main() {
   });
 
   test('events and backups are measured apart', () async {
-    final folder = Directory.systemTemp.createTempSync('ippo_usage_');
+    final folder = Directory.systemTemp.createTempSync('zutsumi_usage_');
     addTearDown(() => folder.deleteSync(recursive: true));
     final dataFolder = LocalDataFolder(folder.path);
     await dataFolder.appendToTextFile('events/my-phone.jsonl', '1234');

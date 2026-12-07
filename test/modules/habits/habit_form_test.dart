@@ -6,16 +6,16 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/storage/settings_file.dart';
-import 'package:ippo/core/theme.dart';
-import 'package:ippo/modules/habits/habit_marks.dart';
-import 'package:ippo/modules/habits/screens/habit_form_screen.dart';
+import 'package:zutsumi/core/app_state.dart';
+import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/core/theme.dart';
+import 'package:zutsumi/modules/habits/habit_marks.dart';
+import 'package:zutsumi/modules/habits/screens/habit_form_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('tapping a preview day cycles ✓, ✗ and nothing', (tester) async {
-    final settings = Directory.systemTemp.createTempSync('ippo_form_');
+    final settings = Directory.systemTemp.createTempSync('zutsumi_form_');
     addTearDown(() => settings.deleteSync(recursive: true));
     final appState = AppState(
       settingsFile: SettingsFile(settings.path),
@@ -64,7 +64,7 @@ void main() {
   testWidgets('a ✗ shows as covered only while the chain holds', (
     tester,
   ) async {
-    final settings = Directory.systemTemp.createTempSync('ippo_form_');
+    final settings = Directory.systemTemp.createTempSync('zutsumi_form_');
     addTearDown(() => settings.deleteSync(recursive: true));
     final appState = AppState(
       settingsFile: SettingsFile(settings.path),

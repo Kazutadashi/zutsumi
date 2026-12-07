@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-name: ippo
+name: zutsumi
 description: "A personal health app: habits, food, exercise and sleep. Plain files, no network."
 publish_to: 'none'
 version: 0.1.0+1

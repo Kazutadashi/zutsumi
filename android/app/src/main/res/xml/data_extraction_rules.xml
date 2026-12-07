@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Android 12 and later: nothing of Ippo's own goes into a cloud backup
+<!-- Android 12 and later: nothing of Zutsumi's own goes into a cloud backup
      or a transfer to a new phone. Its private files (the settings: device
      id and name, the chosen folder, display choices) stay on this phone.
      Your data lives in the folder you chose, which you back up and sync

@@ -22,7 +22,7 @@ import 'sleep_charts.dart';
 import 'sleep_demo.dart';
 
 /// The sleep module, as seen by the core app.
-class SleepModule extends IppoModule {
+class SleepModule extends ZutsumiModule {
   /// Creates the module.
   const SleepModule();
 

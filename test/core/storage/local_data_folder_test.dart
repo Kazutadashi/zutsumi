@@ -6,15 +6,15 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/storage/data_folder.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/storage/data_folder.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 void main() {
   late Directory temporaryFolder;
   late LocalDataFolder dataFolder;
 
   setUp(() {
-    temporaryFolder = Directory.systemTemp.createTempSync('ippo_test_');
+    temporaryFolder = Directory.systemTemp.createTempSync('zutsumi_test_');
     dataFolder = LocalDataFolder(temporaryFolder.path);
   });
 

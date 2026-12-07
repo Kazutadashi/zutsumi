@@ -733,8 +733,8 @@ class AppState extends ChangeNotifier {
 /// Turns an Android folder URI into something readable.
 ///
 /// For example
-/// `content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FIppo`
-/// becomes `Documents/Ippo`. Unfamiliar URIs are shown as they are.
+/// `content://com.android.externalstorage.documents/tree/primary%3ADocuments%2FZutsumi`
+/// becomes `Documents/Zutsumi`. Unfamiliar URIs are shown as they are.
 String describeAndroidFolder(String folderUri) {
   const marker = '/tree/';
   final markerIndex = folderUri.indexOf(marker);
@@ -744,7 +744,7 @@ String describeAndroidFolder(String folderUri) {
   final decoded = Uri.decodeComponent(
     folderUri.substring(markerIndex + marker.length),
   );
-  // "primary:Documents/Ippo" means internal storage, Documents/Ippo.
+  // "primary:Documents/Zutsumi" means internal storage, Documents/Zutsumi.
   final colonIndex = decoded.indexOf(':');
   final path = colonIndex < 0 ? decoded : decoded.substring(colonIndex + 1);
   return path.isEmpty ? '(top level of the storage)' : path;

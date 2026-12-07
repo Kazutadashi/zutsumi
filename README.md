@@ -2,7 +2,7 @@
 
 <img src="docs/images/app-icon.png" width="128" alt="">
 
-# Ippo
+# Zutsumi
 
 **Keep track of your habits, food, exercise and sleep<br>
 in one calm, private app.**
@@ -13,15 +13,15 @@ No account, no ads, and it never goes online.
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/tour.gif" width="250" alt="A tour of Ippo: Home on a full day, in gold, then the Habits, Food, Exercise and Sleep tabs."><br>
+      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: Home on a full day, in gold, then the Habits, Food, Exercise and Sleep tabs."><br>
       <b>A quick tour</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/logging.gif" width="250" alt="Logging in Ippo: ticking a habit, adding a food and typing in an exercise set, which completes the day's goals and turns Home gold."><br>
+      <img src="docs/images/logging.gif" width="250" alt="Logging in Zutsumi: ticking a habit, adding a food and typing in an exercise set, which completes the day's goals and turns Home gold."><br>
       <b>Logging a day</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/details.gif" width="250" alt="Ippo in detail: the day's goals, the charts, a weight chart over a month, every nutrient of the day, and the accent color in Settings."><br>
+      <img src="docs/images/details.gif" width="250" alt="Zutsumi in detail: the day's goals, the charts, a weight chart over a month, every nutrient of the day, and the accent color in Settings."><br>
       <b>Charts and details</b>
     </td>
   </tr>
@@ -31,16 +31,17 @@ No account, no ads, and it never goes online.
 
 </div>
 
-**Ippo** is a simple, private app for the everyday things that shape
+**Zutsumi** is a simple, private app for the everyday things that shape
 your health: your habits, what you eat, your workouts and your sleep.
-Logging takes a moment. Over weeks and months, Ippo shows you the bigger
+Logging takes a moment. Over weeks and months, Zutsumi shows you the bigger
 picture.
 
-Ippo (一歩) means "one step" in Japanese, from the saying "a journey of
-a thousand miles begins with a single step." Small steps, taken every
-day, add up.
+The name is made from two Japanese words: ずつ (*zutsu*), "little by
+little", and 積み (*tsumi*), "piling up". Small steps, taken every day,
+pile up. Its motto is the saying 千里の道も一歩から: "a journey of a
+thousand miles begins with a single step."
 
-> **Still early.** Ippo works, but it isn't in any app store yet, and it
+> **Still early.** Zutsumi works, but it isn't in any app store yet, and it
 > will keep changing as it grows.
 
 ## What it does
@@ -64,7 +65,7 @@ Adding a new food is quicker if you paste in its nutrition label. Take
 a photo, let an AI assistant read it, and paste the answer, a line of
 CSV ([here's how](docs/food-labels.md)). You can even log a whole meal at
 once: send the assistant photos of the labels and how much you ate of
-each, paste its reply, and Ippo adds any new foods to your list and
+each, paste its reply, and Zutsumi adds any new foods to your list and
 logs everything. The Food tab then shows the day's
 calories, protein, carbs and fat against your limit, along with any
 vitamins and minerals your labels list. You can set your own daily
@@ -103,11 +104,11 @@ for OLED screens. Use your phone's accent color or choose your own,
 and switch between metric and imperial, or 24- and 12-hour time.
 
 Want to look around first? Tap **Show example data** on the welcome
-screen or in Settings, and Ippo fills up with six months of made-up
+screen or in Settings, and Zutsumi fills up with six months of made-up
 days. None of it is saved, and your own data comes back as soon as
 you're done.
 
-Ippo is completely free. There's nothing to buy and nothing locked away.
+Zutsumi is completely free. There's nothing to buy and nothing locked away.
 
 ## Your data stays yours
 
@@ -117,12 +118,12 @@ Ippo is completely free. There's nothing to buy and nothing locked away.
 - **It's kept in plain files.** Your data lives in a folder you choose,
   in two files you can open, copy and keep for as long as you like: a
   log of everything you record (`events.jsonl`, one line each) and your
-  food list (`foods.csv`). Ippo backs them up on its own, and whenever
+  food list (`foods.csv`). Zutsumi backs them up on its own, and whenever
   you tap **Back up now**.
 - **It works across devices.** Point your phone and computer at the same
   folder and keep it in sync with something like
   [Syncthing](https://syncthing.net). If two devices change the files
-  at the same time and the sync tool makes a conflict copy, Ippo merges
+  at the same time and the sync tool makes a conflict copy, Zutsumi merges
   it back in by itself, so nothing is lost. Settings shows when each
   device was last seen, and lets you remove an old one.
 - **It's ready for analysis.** If you like digging into numbers, a small
@@ -133,9 +134,9 @@ Ippo is completely free. There's nothing to buy and nothing locked away.
   their label values, free to use for anything (CC0), in the same
   columns as the app's own food list.
 
-## Getting Ippo
+## Getting Zutsumi
 
-Ippo isn't in any app store yet, so for now you install it yourself.
+Zutsumi isn't in any app store yet, so for now you install it yourself.
 It only takes a minute.
 
 ### On Android
@@ -148,16 +149,16 @@ It only takes a minute.
    back.
 3. Tap **Install**, then **Open**.
 
-The first time Ippo opens, it asks where to keep your data: pick or
-create a folder, such as `Documents/Ippo`. Or tap **Show example data**
+The first time Zutsumi opens, it asks where to keep your data: pick or
+create a folder, such as `Documents/Zutsumi`. Or tap **Show example data**
 to look around first.
 
 To update, download the newer `.apk` and install it the same way. Your
 data stays where it is.
 
 > **Please read before installing.** An `.apk` from outside an app
-> store skips the store's checks, so only download Ippo from this
-> project's Releases page, never from a copy somewhere else. Ippo is
+> store skips the store's checks, so only download Zutsumi from this
+> project's Releases page, never from a copy somewhere else. Zutsumi is
 > early software and comes with no warranty of any kind (see the
 > [license](LICENSE)). It could have bugs that lose or mix up data, so
 > keep a backup of your data folder. You install and use it at your own
@@ -165,7 +166,7 @@ data stays where it is.
 
 ### On Linux
 
-There's no ready-made download for Linux yet. You can build Ippo
+There's no ready-made download for Linux yet. You can build Zutsumi
 yourself: [`docs/development-setup.md`](docs/development-setup.md)
 walks you through it step by step.
 
@@ -174,7 +175,7 @@ installing and updating as easy as any other app.
 
 ## For developers
 
-Ippo is built with Flutter. The code is written to be easy to read,
+Zutsumi is built with Flutter. The code is written to be easy to read,
 easy to change and easy to trust, and contributions are welcome,
 especially from people just starting out.
 
@@ -200,13 +201,13 @@ flutter test              # run the tests
 
 ## License, name and contributing
 
-Ippo is free software under the GNU General Public License, version 3
+Zutsumi is free software under the GNU General Public License, version 3
 or later ([`LICENSE`](LICENSE)), with a few additional terms that the
 license allows ([`NOTICE`](NOTICE)):
 
 - **The name and icon are not part of the license.** Forks are welcome,
   under the GPL, with a name and icon of their own, marked as changed
-  from Ippo and keeping its copyright notice.
+  from Zutsumi and keeping its copyright notice.
 - **App stores are allowed**, for anyone, as long as the full source of
   what is shipped stays available to everyone under the same terms.
 

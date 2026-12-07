@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The colors of Ippo's isometric world, made from two colors chosen in
+/// The colors of Zutsumi's isometric world, made from two colors chosen in
 /// Settings, as the cells of the Home header are:
 ///
 /// - the **primary** color (the accent, silver by default) is the lit

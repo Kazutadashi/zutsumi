@@ -3,10 +3,10 @@
 #
 # Builds the Android files for a release, from the code as committed:
 #
-#   build/release/ippo-<version>-arm64-v8a.apk     almost every phone today
-#   build/release/ippo-<version>-armeabi-v7a.apk   older 32-bit phones
-#   build/release/ippo-<version>-x86_64.apk        emulators and a few tablets
-#   build/release/ippo-<version>.apk               all of them in one (larger)
+#   build/release/zutsumi-<version>-arm64-v8a.apk     almost every phone today
+#   build/release/zutsumi-<version>-armeabi-v7a.apk   older 32-bit phones
+#   build/release/zutsumi-<version>-x86_64.apk        emulators and a few tablets
+#   build/release/zutsumi-<version>.apk               all of them in one (larger)
 #   build/release/SHA256SUMS                       checksums, to check a download
 #
 # The version is the one in pubspec.yaml. See "Making a release" in
@@ -24,7 +24,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')"
-echo "Building Ippo $version."
+echo "Building Zutsumi $version."
 
 out="build/release"
 rm -rf "$out"
@@ -35,13 +35,13 @@ mkdir -p "$out"
 tool/build.sh apk --split-per-abi
 for abi in arm64-v8a armeabi-v7a x86_64; do
   cp "build/app/outputs/flutter-apk/app-$abi-release.apk" \
-    "$out/ippo-$version-$abi.apk"
+    "$out/zutsumi-$version-$abi.apk"
 done
 
 # And one file that works on every phone, for anyone unsure which to
 # take.
 tool/build.sh apk
-cp build/app/outputs/flutter-apk/app-release.apk "$out/ippo-$version.apk"
+cp build/app/outputs/flutter-apk/app-release.apk "$out/zutsumi-$version.apk"
 
 (cd "$out" && sha256sum ./*.apk > SHA256SUMS)
 echo

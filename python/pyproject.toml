@@ -4,9 +4,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "ippo"
+name = "zutsumi"
 version = "0.1.0"
-description = "Load data from the Ippo app into pandas tables."
+description = "Load data from the Zutsumi app into pandas tables."
 readme = "README.md"
 license = "GPL-3.0-or-later"
 requires-python = ">=3.11"
@@ -17,7 +17,7 @@ dependencies = ["pandas>=2.0"]
 parquet = ["pyarrow>=14"]
 
 [tool.setuptools]
-packages = ["ippo"]
+packages = ["zutsumi"]
 
 [tool.ruff]
 # Wider than the default 88: tables of column names read better on one line.

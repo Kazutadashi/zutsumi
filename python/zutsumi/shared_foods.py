@@ -3,7 +3,7 @@
 
 - ``foods.csv``: one row per food, one column per nutrient (per 100 g or
   100 ml), in the columns of the app's own food list
-  (``tables/foods.csv``). Anyone can open it in any tool; an Ippo user
+  (``tables/foods.csv``). Anyone can open it in any tool; a Zutsumi user
   can copy it into their data folder's ``tables/`` folder (under another
   name starting with ``foods``, such as ``foods-shared.csv``) and the
   app gathers the foods into their list.
@@ -33,11 +33,11 @@ from .food import foods
 
 #: What ``datapackage.json`` says about the shared list.
 _ABOUT = {
-    "name": "ippo-shared-foods",
+    "name": "zutsumi-shared-foods",
     "title": "Foods with label values, collected by hand",
     "description": (
         "Foods with their nutrition label values per 100 g or 100 ml, as one person logged "
-        "them in the Ippo app while tracking what they ate: read from packaging, restaurant "
+        "them in the Zutsumi app while tracking what they ate: read from packaging, restaurant "
         "information or estimates (an estimate says so in its name). Collected for personal "
         "use, not checked against a reference: values may be wrong. Each field gives its "
         "type and meaning; 'unit' is a UCUM code (https://ucum.org) and 'codes' gives the "

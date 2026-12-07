@@ -20,7 +20,7 @@ import 'exercise_charts.dart';
 import 'exercise_demo.dart';
 
 /// The exercise module, as seen by the core app.
-class ExerciseModule extends IppoModule {
+class ExerciseModule extends ZutsumiModule {
   /// Creates the module.
   const ExerciseModule();
 

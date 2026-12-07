@@ -16,12 +16,12 @@ const String appVersion = '0.1.0';
 /// The short id of the git commit this build was made from, such as
 /// `e42cd7f`, with `+changes` if the code had uncommitted changes; empty
 /// if unknown.
-const String buildCommit = String.fromEnvironment('IPPO_COMMIT');
+const String buildCommit = String.fromEnvironment('ZUTSUMI_COMMIT');
 
 /// When that commit was made, as ISO 8601 with its time zone offset;
 /// empty if unknown.
-const String buildCommitDate = String.fromEnvironment('IPPO_COMMIT_DATE');
+const String buildCommitDate = String.fromEnvironment('ZUTSUMI_COMMIT_DATE');
 
-/// The project's author: the git setting `ippo.author` if set, else the
+/// The project's author: the git setting `zutsumi.author` if set, else the
 /// author of the repository's first commit; empty if unknown.
-const String buildAuthor = String.fromEnvironment('IPPO_AUTHOR');
+const String buildAuthor = String.fromEnvironment('ZUTSUMI_AUTHOR');

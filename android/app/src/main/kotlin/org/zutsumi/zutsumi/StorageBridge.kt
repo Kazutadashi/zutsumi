@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-package org.ippo.ippo
+package org.zutsumi.zutsumi
 
 import android.app.Activity
 import android.content.ContentResolver
@@ -16,7 +16,7 @@ import java.io.FileNotFoundException
 import java.util.concurrent.Executors
 
 /**
- * The Android half of Ippo's storage: the only Kotlin code that touches files.
+ * The Android half of Zutsumi's storage: the only Kotlin code that touches files.
  *
  * Android does not let apps open shared folders with normal file paths.
  * Instead, the user picks a folder in the system's folder picker (the
@@ -37,7 +37,7 @@ import java.util.concurrent.Executors
  *   Android itself remembers which folder access it granted, so the app
  *   does not need to store this anywhere.
  * - `privateFolderPath()`: the path of the app's own private folder, where
- *   only this app can read and write. Ippo keeps its settings file there
+ *   only this app can read and write. Zutsumi keeps its settings file there
  *   (see `lib/core/storage/settings_file.dart`). Dart reads and writes
  *   that one file directly, because private folders need no picker.
  * - `listFiles(folderUri, path)`: names of the files (not folders) directly
@@ -63,7 +63,7 @@ class StorageBridge(private val activity: Activity) : MethodChannel.MethodCallHa
 
     companion object {
         /** The channel name. It must match the Dart side. */
-        const val CHANNEL_NAME = "org.ippo.ippo/storage"
+        const val CHANNEL_NAME = "org.zutsumi.zutsumi/storage"
 
         /** Identifies our folder picker request when its result comes back. */
         const val PICK_FOLDER_REQUEST_CODE = 4201
@@ -279,7 +279,7 @@ class StorageBridge(private val activity: Activity) : MethodChannel.MethodCallHa
         if (!entry.isFolder) {
             return entry.size
         }
-        // Hidden entries, such as a sync tool's own folder, are not Ippo's.
+        // Hidden entries, such as a sync tool's own folder, are not Zutsumi's.
         return listChildren(folderUri, entry.id)
             .filter { child -> !child.name.startsWith(".") }
             .sumOf { child -> sizeOf(folderUri, child) }

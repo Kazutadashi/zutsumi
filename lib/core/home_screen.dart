@@ -230,7 +230,7 @@ class _ChooseDataFolderFirst extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Welcome to Ippo',
+                'Welcome to Zutsumi',
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
@@ -239,7 +239,7 @@ class _ChooseDataFolderFirst extends StatelessWidget {
               // a new user picks an empty folder, a second device picks
               // the synced folder that already has the data.
               const Text(
-                'Ippo keeps everything you log as plain files in a folder '
+                'Zutsumi keeps everything you log as plain files in a folder '
                 'you choose. Pick an empty folder to start fresh, or the '
                 'folder your other device uses to carry on from there.',
                 textAlign: TextAlign.center,
@@ -287,7 +287,7 @@ class _FolderMissing extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Ippo cannot reach your data folder.',
+                'Zutsumi cannot reach your data folder.',
                 style: Theme.of(context).textTheme.titleMedium,
                 textAlign: TextAlign.center,
               ),

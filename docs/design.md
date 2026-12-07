@@ -1,6 +1,6 @@
-# Ippo design guide
+# Zutsumi design guide
 
-This guide describes how every screen in Ippo looks and behaves, so the
+This guide describes how every screen in Zutsumi looks and behaves, so the
 app feels like one thing and stays quick to use. Follow it for every new
 screen and module. If a rule gets in the way, change it here first, then
 change every screen to match.
@@ -127,14 +127,14 @@ opens the calendar to look back; "Back to today" follows it while
 looking back), and at the right the Charts and Settings icons, white.
 A small warning icon joins them only when another device has not
 synced for more than three days. Pressed, it says which device, since
-when, and what to do: open Ippo there with the sync app running, or,
+when, and what to do: open Zutsumi there with the sync app running, or,
 if it is no longer used, **No longer in use**, which stops the warning
 for that device (a setting of this device only; Settings › Devices
 offers **Still in use** to undo it). Its data is never touched. There is no day bar on Home: pressing a day
 in the week table shows that day. Along the landscape's foot, where it fades into the page, a small
 **goals card** (`DayGoalsBar`): one ring per goal that counts that day
 (the calorie limit, every habit due, the exercise, steps, sleep; see
-`IppoModule.dayGoals`), the goal's icon inside, filling as it gets
+`ZutsumiModule.dayGoals`), the goal's icon inside, filling as it gets
 done and solid once met; then "3 of 5" and a chevron, so it plainly
 opens something. With no goal set it says "Set day goals". Pressing it opens **Day goals**: one
 card per goal with how far along it is ("6,240 of 8,000", a check once
@@ -175,10 +175,10 @@ anything today, does not belong on Home.
   it, and one row per module, named with
   its unit on the left ("Habits (%)", "Food (kcal)", "Exercises",
   "Steps (k)", "Sleep (h)"), with one short value per day, like a small
-  table (`IppoModule.weekRows`). A day without data shows a quiet dash.
+  table (`ZutsumiModule.weekRows`). A day without data shows a quiet dash.
   A module without any data yet has no row. Tapping a day shows it;
   the seven days stay put while the day shown is one of them.
-- **One tile per module** (`IppoModule.homeTile`, drawn by
+- **One tile per module** (`ZutsumiModule.homeTile`, drawn by
   `HomeTileCard`). Every tile has the same four parts, in the same
   places, so tiles side by side line up:
   1. the header: the module's icon, white on a small solid accent
@@ -226,7 +226,7 @@ was on Home, but made Home longer than a screen; it belongs with the
 measures over time.
 
 **Lately** (`LatelyCard`): one row per measure
-(`IppoModule.trendMeasures`): the average of the 7 days before the
+(`ZutsumiModule.trendMeasures`): the average of the 7 days before the
 day shown (not the day itself, which is not over: half a day would
 pull every average down; so these match the tiles' "Avg (7 days)"),
 your usual (the 28 days before those), and an arrow for which way it
@@ -245,7 +245,7 @@ The charts are meant to be read like figures in a paper, on a phone:
   chart: its name and unit, its change per week over the last 30 days,
   a small line of those days (`ChartSparkline`), and its latest 7-day
   mean, labeled. Tapping a row opens the chart on a screen of its own
-  (`ChartScreen`). A module offers its charts with `IppoModule.charts`,
+  (`ChartScreen`). A module offers its charts with `ZutsumiModule.charts`,
   as `ChartSpec`s: one value per day logged, and optionally a limit, a
   recommended band or spans (bedtime to waking up). The core draws them
   all the same way (`lib/core/charts/`), so a new chart is a few lines
@@ -319,7 +319,7 @@ In **All nutrients**, salt and sodium are one row: **Salt**, against its
 daily amount, with the same amount as sodium written under it.
 
 **Every formula is open.** An ⓘ on the Body screen opens "How these are
-worked out" (`SourcesScreen`): each number Ippo works out, its formula
+worked out" (`SourcesScreen`): each number Zutsumi works out, its formula
 typeset in LaTeX, what each letter means, why that formula, and full
 citations. A rule of thumb is called one.
 
@@ -630,7 +630,7 @@ by themselves unless the user picked another day.
 ## 8. Icons
 
 Tab icons follow Material: an **outline** while the tab is closed, the
-**filled** icon on the open tab (`IppoModule.buildOutlinedIcon` and
+**filled** icon on the open tab (`ZutsumiModule.buildOutlinedIcon` and
 `buildIcon`). The drawn dumbbell and moon have both forms, with the
 outline at Material's stroke weight, so all five tabs match. (Food's
 fork and knife has no outline in Material and stays filled.)
@@ -651,8 +651,8 @@ fork and knife has no outline in Material and stays filled.)
 | Your foods (a list) | `list_alt` |
 | Quick food | `bolt` |
 | Paste a meal | `content_paste` |
-| Exercise | `DumbbellIcon`, drawn: a level dumbbell with thick plates (`IppoModule.buildIcon`) |
-| Sleep, a night | `MoonIcon`, drawn: a full, even crescent with a small star (`IppoModule.buildIcon`) |
+| Exercise | `DumbbellIcon`, drawn: a level dumbbell with thick plates (`ZutsumiModule.buildIcon`) |
+| Sleep, a night | `MoonIcon`, drawn: a full, even crescent with a small star (`ZutsumiModule.buildIcon`) |
 | A nap | `airline_seat_flat` |
 | A length of time (nap form) | `timelapse` |
 | Settings | `settings_outlined` (the gear on Home) |
@@ -752,7 +752,7 @@ keep their own shapes.
 
 ## 10. Density, spacing and sizes
 
-Ippo is a logging tool, so it is **compact**: more fits on a screen,
+Zutsumi is a logging tool, so it is **compact**: more fits on a screen,
 with less scrolling. Compact is about how things *look*; every tap
 target still stays at least 48 × 48 (Android's accessibility
 guidance).
@@ -825,14 +825,14 @@ Fixed sizes:
 | Nothing exists yet (no exercises) | A note explaining the first step: "Tap \"New exercise\" to start." |
 | Loading | A centered progress circle, only while the app starts |
 | No data folder | A short explanation and a button leading to Settings |
-| Saved data folder missing at start (a drive not connected) | Instead of the welcome: "Ippo cannot reach your data folder.", where it looked, that nothing is lost, **Try again** and a way to Settings |
+| Saved data folder missing at start (a drive not connected) | Instead of the welcome: "Zutsumi cannot reach your data folder.", where it looked, that nothing is lost, **Try again** and a way to Settings |
 | Data folder unreadable while open | A strip above the tabs, in the theme's `errorContainer`, on every tab: "The data folder cannot be read. Shown as last read." with **Details** (Settings). It goes once a reload succeeds |
 | Unreadable data | A red line under the day bar: "2 entries in the data could not be read and are not shown." |
 
 
 ## 13. Accessibility
 
-Ippo follows **WCAG 2.2 level AA** and Android's accessibility
+Zutsumi follows **WCAG 2.2 level AA** and Android's accessibility
 guidance. `test/accessibility_test.dart` checks every main screen, in
 light and dark mode with the demo data, using Flutter's guideline
 checks; a new screen should be added there.
@@ -929,7 +929,7 @@ A new module also needs:
   `charts` (its charts on the Charts screen),
   `datesLogged` (days with anything logged, for Lately's last line),
   `demoEvents` (its demo data) and
-  `buildSettingsCard` (a card in Settings), from `IppoModule`;
+  `buildSettingsCard` (a card in Settings), from `ZutsumiModule`;
 - an entry in `lib/modules/all_modules.dart`;
 - its screens in `test/screens_fit_test.dart`, with long sample data.
 

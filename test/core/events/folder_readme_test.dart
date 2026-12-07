@@ -6,15 +6,15 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/events/folder_readme.dart';
-import 'package:ippo/core/storage/local_data_folder.dart';
+import 'package:zutsumi/core/events/folder_readme.dart';
+import 'package:zutsumi/core/storage/local_data_folder.dart';
 
 void main() {
   late Directory folder;
   late LocalDataFolder dataFolder;
 
   setUp(() {
-    folder = Directory.systemTemp.createTempSync('ippo_readme_');
+    folder = Directory.systemTemp.createTempSync('zutsumi_readme_');
     dataFolder = LocalDataFolder(folder.path);
   });
 

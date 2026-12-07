@@ -2,10 +2,10 @@
 
 /// The one door to the disk.
 ///
-/// All of Ippo's file access goes through a [DataFolder]. To see exactly
+/// All of Zutsumi's file access goes through a [DataFolder]. To see exactly
 /// what the app can read and write, an auditor only needs to read this
 /// folder (`lib/core/storage/`) and its Android half,
-/// `android/app/src/main/kotlin/org/ippo/ippo/StorageBridge.kt`.
+/// `android/app/src/main/kotlin/org/zutsumi/zutsumi/StorageBridge.kt`.
 ///
 /// A data folder only offers seven operations: list files, list folders,
 /// read a file, append to a file, replace a file, delete a file, and
@@ -21,7 +21,7 @@
 /// file) into the two data files (see `gatherEventFiles`).
 library;
 
-/// The folder the user picked for their Ippo data.
+/// The folder the user picked for their Zutsumi data.
 ///
 /// Every path given to these methods is relative to that folder and uses
 /// `/` between folder names, for example `events/my-device.jsonl`. Paths

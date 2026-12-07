@@ -8,10 +8,10 @@
 ///
 /// - Android: the app's private files folder, which no other app can
 ///   read.
-/// - Linux: `$XDG_CONFIG_HOME/ippo/`, or `~/.config/ippo/` if
+/// - Linux: `$XDG_CONFIG_HOME/zutsumi/`, or `~/.config/zutsumi/` if
 ///   `XDG_CONFIG_HOME` is not set, as the XDG standard says.
 ///
-/// This is the only file Ippo reads or writes outside the data folder.
+/// This is the only file Zutsumi reads or writes outside the data folder.
 library;
 
 import 'dart:convert';
@@ -39,7 +39,9 @@ class SettingsFile {
     if (Platform.isAndroid) {
       return SettingsFile(await androidPrivateFolderPath());
     }
-    return SettingsFile(_linuxSettingsFolderPath());
+    final path = _linuxSettingsFolderPath();
+    _moveOldSettingsFolder(path);
+    return SettingsFile(path);
   }
 
   String get _filePath => '$folderPath/$settingsFileName';
@@ -92,12 +94,30 @@ class SettingsFile {
   }
 }
 
+/// The app was called Ippo until 2026-12-07, with its settings in an
+/// `ippo` folder beside [path]. If that folder is there and [path] is
+/// not, it is moved to [path] once, so this install keeps its device id
+/// and data folder. Nothing happens otherwise; a failed move leaves the
+/// old folder as it was.
+void _moveOldSettingsFolder(String path) {
+  final newFolder = Directory(path);
+  final oldFolder = Directory('${newFolder.parent.path}/ippo');
+  if (newFolder.existsSync() || !oldFolder.existsSync()) {
+    return;
+  }
+  try {
+    oldFolder.renameSync(path);
+  } on FileSystemException {
+    // Left as it was: the app starts as a new install instead.
+  }
+}
+
 /// Finds the settings folder on Linux, following the XDG standard.
 String _linuxSettingsFolderPath() {
   final environment = Platform.environment;
   final configHome = environment['XDG_CONFIG_HOME'];
   if (configHome != null && configHome.startsWith('/')) {
-    return '$configHome/ippo';
+    return '$configHome/zutsumi';
   }
   final home = environment['HOME'];
   if (home == null || !home.startsWith('/')) {
@@ -105,5 +125,5 @@ String _linuxSettingsFolderPath() {
       'Cannot find a folder for settings: HOME is not set.',
     );
   }
-  return '$home/.config/ippo';
+  return '$home/.config/zutsumi';
 }

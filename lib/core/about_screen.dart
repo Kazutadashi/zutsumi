@@ -14,7 +14,7 @@ import 'widgets/section_card.dart';
 /// `build_info.dart`).
 const String _unknownBuild = 'Unknown (not built with tool/build.sh)';
 
-/// Shows why the app is called Ippo, who made it, the version and
+/// Shows why the app is called Zutsumi, who made it, the version and
 /// commit it was built from, the data format, and the license.
 class AboutScreen extends StatelessWidget {
   /// Creates the screen.
@@ -25,7 +25,7 @@ class AboutScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('About Ippo')),
+      appBar: AppBar(title: const Text('About Zutsumi')),
       body: ListView(
         padding: belowNavigationBar(
           context,
@@ -34,14 +34,14 @@ class AboutScreen extends StatelessWidget {
         children: [
           const SizedBox(height: 8),
           Text(
-            '一歩',
+            'ずつ積み',
             textAlign: TextAlign.center,
             style: theme.textTheme.displayMedium?.copyWith(
               color: colors.primary,
             ),
           ),
           Text(
-            'Ippo · "one step"',
+            'Zutsumi · "piling up, little by little"',
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
@@ -50,6 +50,11 @@ class AboutScreen extends StatelessWidget {
             children: [
               const CardHeader(icon: Icons.translate, title: 'The name'),
               const SizedBox(height: 4),
+              const NoteText(
+                'Made from two Japanese words: ずつ (zutsu), "little by '
+                'little", and 積み (tsumi), "piling up". Its motto:',
+              ),
+              const SizedBox(height: 8),
               Text('千里の道も一歩から', style: theme.textTheme.titleMedium),
               const SizedBox(height: 2),
               Text(
@@ -89,7 +94,7 @@ class AboutScreen extends StatelessWidget {
               const CardHeader(icon: Icons.lock_outline, title: 'Privacy'),
               const SizedBox(height: 4),
               const NoteText(
-                'Ippo has no internet permission: it cannot send anything '
+                'Zutsumi has no internet permission: it cannot send anything '
                 'anywhere. Your data is plain text files in the folder you '
                 'chose, and only that folder.',
               ),
@@ -100,11 +105,11 @@ class AboutScreen extends StatelessWidget {
               const CardHeader(icon: Icons.gavel, title: 'License'),
               const SizedBox(height: 4),
               const NoteText(
-                'Copyright © 2026 the Ippo authors.\n'
-                'Ippo is free software under the GNU General Public '
+                'Copyright © 2026 the Zutsumi authors.\n'
+                'Zutsumi is free software under the GNU General Public '
                 'License, version 3 or later (GPL-3.0-or-later), with '
                 'additional terms (see NOTICE in the source): you may '
-                'use, study, change and share it. The name Ippo and its '
+                'use, study, change and share it. The name Zutsumi and its '
                 'icon are not part of the license; changed versions use '
                 'their own.',
               ),
@@ -114,11 +119,11 @@ class AboutScreen extends StatelessWidget {
                 child: TextButton.icon(
                   onPressed: () => showLicensePage(
                     context: context,
-                    applicationName: 'Ippo',
+                    applicationName: 'Zutsumi',
                     applicationVersion: appVersion,
                   ),
                   icon: const Icon(Icons.description_outlined),
-                  label: const Text('Licenses of the parts Ippo uses'),
+                  label: const Text('Licenses of the parts Zutsumi uses'),
                 ),
               ),
             ],

@@ -3,7 +3,7 @@
 /// Finding web links in text the user wrote, and handing one to the
 /// browser.
 ///
-/// Ippo never goes online itself (it has no network permission): a link
+/// Zutsumi never goes online itself (it has no network permission): a link
 /// is passed to the phone's browser (Android) or the desktop's default
 /// one (Linux, through `xdg-open`), which opens the page.
 library;
@@ -14,8 +14,8 @@ import 'package:flutter/services.dart';
 
 /// The channel to the Kotlin code that opens links. Its name must match
 /// `LinkOpener.CHANNEL_NAME` in
-/// `android/app/src/main/kotlin/org/ippo/ippo/LinkOpener.kt`.
-const MethodChannel _linksChannel = MethodChannel('org.ippo.ippo/links');
+/// `android/app/src/main/kotlin/org/zutsumi/zutsumi/LinkOpener.kt`.
+const MethodChannel _linksChannel = MethodChannel('org.zutsumi.zutsumi/links');
 
 /// Matches a web link: `http://` or `https://` and everything up to the
 /// next space.

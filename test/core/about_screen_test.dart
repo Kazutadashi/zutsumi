@@ -6,8 +6,8 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:ippo/core/about_screen.dart';
-import 'package:ippo/core/build_info.dart';
+import 'package:zutsumi/core/about_screen.dart';
+import 'package:zutsumi/core/build_info.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -25,7 +25,7 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: AboutScreen()));
 
-    expect(find.text('一歩'), findsOneWidget);
+    expect(find.text('ずつ積み'), findsOneWidget);
     expect(find.text('千里の道も一歩から'), findsOneWidget);
     expect(find.text(appVersion), findsOneWidget);
     // Tests are not built with tool/build.sh, so the commit is unknown.

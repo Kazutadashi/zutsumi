@@ -1,6 +1,6 @@
 # Data principles
 
-Ippo exists to collect good longitudinal data: years of everyday
+Zutsumi exists to collect good longitudinal data: years of everyday
 observations that a person, a statistician or a researcher can analyze
 with confidence. The screens matter, because data that is a chore to log
 is never logged, but **the data is the product**. Every change to the
@@ -11,7 +11,7 @@ the data is stored; this page says why, and what every new feature must
 respect. When a principle and convenience disagree, the principle wins;
 when a principle must change, change it here first.
 
-The reader to keep in mind: someone who has never seen Ippo, opens an
+The reader to keep in mind: someone who has never seen Zutsumi, opens an
 export years from now, and must be able to trust and understand every
 value without asking anyone.
 
@@ -71,12 +71,12 @@ deletions are new events, so any past state can be rebuilt.
 
 ## 6. Open, plain, documented formats
 
-- The raw data is UTF-8 JSON Lines that anyone can read without Ippo.
+- The raw data is UTF-8 JSON Lines that anyone can read without Zutsumi.
 - The Python package turns it into tidy tables (one row per
   observation, one column per variable) and exports CSV, Apache Parquet,
   a Frictionless Data Package (`datapackage.json`) and a codebook.
 - Every column of every table is described in the codebook
-  (`python/ippo/codebook.py`); a test fails if a column is not.
+  (`python/zutsumi/codebook.py`); a test fails if a column is not.
 - `example-data/` holds every awkward case, and the app's tests and the
   Python tests must get the same answers from it.
 

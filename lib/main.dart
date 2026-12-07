@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The entry point of the Ippo app.
+/// The entry point of the Zutsumi app.
 ///
 /// It finds the settings file, starts the app, then loads the settings
 /// and the data folder in the background.
@@ -43,7 +43,7 @@ Future<void> main() async {
     defaultDeviceName: _defaultDeviceName(),
     systemAccentColor: await readSystemAccentColor(),
   );
-  runApp(IppoApp(appState: appState));
+  runApp(ZutsumiApp(appState: appState));
   await appState.load();
 }
 
@@ -57,18 +57,18 @@ String _defaultDeviceName() {
 }
 
 /// The root widget of the app.
-class IppoApp extends StatefulWidget {
+class ZutsumiApp extends StatefulWidget {
   /// Creates the root widget, showing [appState].
-  const IppoApp({super.key, required this.appState});
+  const ZutsumiApp({super.key, required this.appState});
 
   /// The app-wide state, shared by every screen.
   final AppState appState;
 
   @override
-  State<IppoApp> createState() => _IppoAppState();
+  State<ZutsumiApp> createState() => _ZutsumiAppState();
 }
 
-class _IppoAppState extends State<IppoApp> {
+class _ZutsumiAppState extends State<ZutsumiApp> {
   late final AppLifecycleListener _lifecycle;
 
   // The themes built last, and what they were built from. Building a
@@ -129,7 +129,7 @@ class _IppoAppState extends State<IppoApp> {
         showImperialUnits =
             widget.appState.settings?.usesImperialUnits ?? false;
         return MaterialApp(
-          title: 'Ippo',
+          title: 'Zutsumi',
           theme: _lightTheme,
           darkTheme: _darkTheme,
           themeMode: parseThemeMode(widget.appState.settings?.themeMode),
@@ -190,12 +190,12 @@ class StartupErrorApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Ippo',
+      title: 'Zutsumi',
       home: Scaffold(
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text('Ippo could not start.\n\n$message'),
+            child: Text('Zutsumi could not start.\n\n$message'),
           ),
         ),
       ),

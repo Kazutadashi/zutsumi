@@ -174,7 +174,7 @@ class _DevicesSectionState extends State<DevicesSection> {
         _spaced(
           ProblemText(
             '${eventLog.newerVersionEventCount} events were written by a '
-            'newer version of Ippo. Update this app to see them.',
+            'newer version of Zutsumi. Update this app to see them.',
           ),
         ),
       if (eventLog.futureEventCount > 0)

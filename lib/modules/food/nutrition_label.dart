@@ -76,7 +76,7 @@ const List<(List<String>, String)> _nutrientWords = [
   (['vitamin k'], 'vitamin_k_ug'),
 ];
 
-/// Lines with these words are about something Ippo does not track (or
+/// Lines with these words are about something Zutsumi does not track (or
 /// would be mistaken for something it does), so they are skipped.
 const List<String> _skippedWords = ['from fat', 'alcohol', 'daily value'];
 
