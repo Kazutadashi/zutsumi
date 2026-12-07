@@ -5,6 +5,9 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'iso_palette.dart';
+import 'widgets/iso_block_border.dart';
+
 /// One accent color the user can pick.
 class AccentChoice {
   /// Creates a choice named [name] with [color].
@@ -163,36 +166,33 @@ ThemeData buildTheme(
   final main = generated.primary;
   final onMain = generated.onPrimary;
   final isDark = brightness == Brightness.dark;
-  // The dark surfaces, page first, then each card level a step lighter.
-  final darkSurfaces = trueBlack ? _trueBlackSurfaces : _nightSurfaces;
-  // In light mode, white cards on a page a shade darker, so a card's
-  // edge shows; in dark mode, the night navy of the Home landscape.
-  // The page in light mode: white with a faint wash of the accent, so
-  // the whole app carries its color; white cards stand out on it.
-  final page = isDark
-      ? darkSurfaces[0]
-      : Color.alphaBlend(main.withValues(alpha: 0.07), Colors.white);
-  final card = isDark ? darkSurfaces[3] : Colors.white;
-  final raised = isDark ? darkSurfaces[4] : generated.surfaceContainerHigh;
+  // The isometric world, from the accent: the page is its void, cards
+  // are blocks in it (see `iso_palette.dart`).
+  final iso = IsoPalette.from(accent, isDark: isDark, trueBlack: trueBlack);
+  Color shade(double lightness) =>
+      HSLColor.fromAHSL(1, iso.hue, 0.3 * iso.strength, lightness).toColor();
+  final page = iso.voidColor;
+  final card = iso.blockFace;
+  final raised = isDark
+      ? (trueBlack ? shade(0.13) : shade(0.19))
+      : generated.surfaceContainerHigh;
   // The accent is kept for what is chosen or acted on. A selected
   // choice gets this faint wash of it; nothing else is tinted.
   final selected = Color.alphaBlend(main.withValues(alpha: 0.12), card);
   // The bottom bar: a surface of its own, unlike the cards, so a card
   // going under it is plainly cut off: a deeper wash of the accent in
   // light mode, darker than the page in dark mode.
-  final bar = isDark
-      ? darkSurfaces[1]
-      : Color.alphaBlend(main.withValues(alpha: 0.13), Colors.white);
+  final bar = isDark ? (trueBlack ? Colors.black : shade(0.045)) : shade(0.89);
   final colorScheme = generated.copyWith(
     // Main text a soft white in dark mode: pure white glares on the
     // navy; gray text stays gray.
     onSurface: isDark ? darkText : null,
     surface: page,
-    surfaceContainerLowest: isDark ? darkSurfaces[1] : Colors.white,
-    surfaceContainerLow: isDark ? darkSurfaces[2] : null,
+    surfaceContainerLowest: isDark ? bar : Colors.white,
+    surfaceContainerLow: isDark ? shade(trueBlack ? 0.06 : 0.1) : null,
     surfaceContainer: card,
     surfaceContainerHigh: raised,
-    surfaceContainerHighest: isDark ? darkSurfaces[5] : null,
+    surfaceContainerHighest: isDark ? shade(trueBlack ? 0.17 : 0.24) : null,
     primaryContainer: main,
     onPrimaryContainer: onMain,
     secondary: main,
@@ -211,6 +211,7 @@ ThemeData buildTheme(
   const controlShape = RoundedRectangleBorder();
   final theme = ThemeData(
     colorScheme: colorScheme,
+    extensions: [iso],
     // Standard density: every button and icon button can be tapped over
     // at least 48 × 48, as Android's accessibility guidance asks. (Compact
     // density shrank them to 40, which an accessibility check showed.)
@@ -331,7 +332,14 @@ ThemeData buildTheme(
     cardTheme: CardThemeData(
       elevation: 0,
       color: card,
-      shape: RoundedRectangleBorder(side: BorderSide(color: edge)),
+      // A block in the void: its face, with a thin bottom and right
+      // edge in the block colors (as the Home header's terraces).
+      shape: IsoBlockBorder(
+        side: BorderSide(color: edge),
+        depth: 4,
+        sideColor: iso.blockSide,
+        bottomColor: iso.blockBottom,
+      ),
     ),
     // Chips show logged things, such as a set of 20 reps. Filled with
     // a neutral gray, they look like data, never like an empty
@@ -361,28 +369,6 @@ ThemeData buildTheme(
     textTheme: _withTabularDigits(_withTypeScale(theme.textTheme)),
   );
 }
-
-/// The night surfaces of dark mode: page, then the card levels from
-/// lowest to highest. Deep navy, from the Home landscape's night sky.
-const List<Color> _nightSurfaces = [
-  Color(0xFF0B1120),
-  Color(0xFF080D19),
-  Color(0xFF101828),
-  Color(0xFF162033),
-  Color(0xFF1C283D),
-  Color(0xFF243148),
-];
-
-/// The true-black surfaces: a black page, and the darkest grays that
-/// still show a card's edge.
-const List<Color> _trueBlackSurfaces = [
-  Colors.black,
-  Colors.black,
-  Color(0xFF0B0B0B),
-  Color(0xFF141414),
-  Color(0xFF1C1C1C),
-  Color(0xFF242424),
-];
 
 /// The app's type scale: Material's sizes, with weights that make a
 /// hierarchy. Big numbers and titles are semibold (600), so the eye

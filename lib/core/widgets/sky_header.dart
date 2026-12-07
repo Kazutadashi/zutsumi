@@ -7,91 +7,17 @@
 ///
 /// The land is made up fresh for each day (the date is the seed), so
 /// Home looks a little different every day, and the same all through
-/// one day.
+/// one day. Its colors come from the accent color (see `iso_palette.dart`),
+/// so the header changes with it.
 library;
 
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-/// The four skies, by time of day.
-enum SkyPhase {
-  /// Early morning: a warm horizon and a low sun.
-  dawn,
+import '../iso_palette.dart';
 
-  /// The day: a blue sky and a high sun.
-  day,
-
-  /// The evening: a darkening sky, the moon rising, the first stars.
-  dusk,
-
-  /// The night: a deep sky, the moon and many stars.
-  night;
-
-  /// The sky for the hour of [moment].
-  static SkyPhase of(DateTime moment) {
-    final hour = moment.hour;
-    if (hour >= 5 && hour < 8) {
-      return dawn;
-    }
-    if (hour >= 8 && hour < 17) {
-      return day;
-    }
-    if (hour >= 17 && hour < 21) {
-      return dusk;
-    }
-    return night;
-  }
-}
-
-/// The colors of one sky and its terraces.
-class _Palette {
-  const _Palette({
-    required this.sky,
-    required this.top,
-    required this.front,
-    required this.side,
-  });
-
-  /// The sky from top to horizon.
-  final List<Color> sky;
-
-  /// The terraces' tops, in the light.
-  final Color top;
-
-  /// Their faces toward the viewer.
-  final Color front;
-
-  /// Their faces to the right, in shadow.
-  final Color side;
-}
-
-const Map<SkyPhase, _Palette> _palettes = {
-  SkyPhase.dawn: _Palette(
-    sky: [Color(0xFF4A6A96), Color(0xFF9AB2D0), Color(0xFFF2C6A0)],
-    top: Color(0xFFAC93A6),
-    front: Color(0xFF7A6784),
-    side: Color(0xFF4B405E),
-  ),
-  SkyPhase.day: _Palette(
-    sky: [Color(0xFF2F6BB0), Color(0xFF6FA3DA), Color(0xFFBFD8EE)],
-    top: Color(0xFF8FA4C4),
-    front: Color(0xFF5F769C),
-    side: Color(0xFF3A4A6A),
-  ),
-  SkyPhase.dusk: _Palette(
-    sky: [Color(0xFF16213A), Color(0xFF34406A), Color(0xFF9A7488)],
-    top: Color(0xFFDCD3DE),
-    front: Color(0xFF8E89A8),
-    side: Color(0xFF4C4E66),
-  ),
-  SkyPhase.night: _Palette(
-    sky: [Color(0xFF0B1424), Color(0xFF17243B), Color(0xFF2A3A57)],
-    top: Color(0xFFC9D1E4),
-    front: Color(0xFF7E8AA8),
-    side: Color(0xFF465170),
-  ),
-};
+export '../iso_palette.dart' show SkyPhase;
 
 /// The landscape: the sky for its time of day, and a field of terraces
 /// made up from [seed], fading into the page below. Decoration only, so
@@ -140,7 +66,8 @@ class SkyHeader extends StatelessWidget {
           width: double.infinity,
           child: CustomPaint(
             painter: _TerracePainter(
-              palette: _palettes[phase]!,
+              // The world's colors, from the accent (see iso_palette.dart).
+              palette: IsoPalette.of(context).sky(phase),
               background: Theme.of(context).scaffoldBackgroundColor,
               clearTop: clearTop,
               seed: seed,
@@ -167,7 +94,7 @@ class _TerracePainter extends CustomPainter {
     required this.seed,
   });
 
-  final _Palette palette;
+  final SkyColors palette;
   final Color background;
   final double clearTop;
   final int seed;

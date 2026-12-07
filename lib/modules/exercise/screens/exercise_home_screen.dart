@@ -20,6 +20,7 @@ import 'exercise_list_screen.dart';
 import 'set_fields.dart';
 import 'steps_card.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/iso_void.dart';
 
 /// The tracker. Exercises are built in their own form (see
 /// [ExerciseFormScreen]) and listed on [ExerciseListScreen]; here they
@@ -73,108 +74,111 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
           ),
         ],
       ),
-      body: RefreshIndicator(
-        // Pull down to read the data folder again, for example after a
-        // sync.
-        onRefresh: widget.appState.reloadEvents,
-        child: ListenableBuilder(
-          listenable: widget.appState,
-          builder: (context, _) {
-            final log = ExerciseLog.of(widget.appState);
-            final date = formatDate(shownDay);
-            bool isPlanned(Exercise exercise) =>
-                log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
-            final planned = log.activeExercises.where(isPlanned).toList();
-            final others = log.activeExercises
-                .where((exercise) => !isPlanned(exercise))
-                .toList();
-            final newExercise = ActionButton(
-              icon: Icons.add,
-              label: 'New',
-              onPressed: () =>
-                  _open(ExerciseFormScreen(appState: widget.appState)),
-            );
-            return ListView(
-              // Pull to refresh works even when the content is short.
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: pagePadding,
-              children: [
-                if (log.invalidCount > 0)
-                  ProblemText(
-                    '${log.invalidCount} items in the data could not be read '
-                    'and are not shown.',
-                  ),
-                // The day's steps first: one number, typed in once a day.
-                StepsCard(
-                  appState: widget.appState,
-                  date: date,
-                  saved: log.stepsOn(date),
-                ),
-                // The day's plan first, always: a day with nothing
-                // planned says so, and shows no other day's exercises.
-                SectionCard(
-                  children: [
-                    CardHeader(
-                      icon: Icons.event_available,
-                      title: 'Planned',
-                      action: newExercise,
+      body: IsoVoid(
+        // The tab floats in the isometric void (see iso_void.dart).
+        child: RefreshIndicator(
+          // Pull down to read the data folder again, for example after a
+          // sync.
+          onRefresh: widget.appState.reloadEvents,
+          child: ListenableBuilder(
+            listenable: widget.appState,
+            builder: (context, _) {
+              final log = ExerciseLog.of(widget.appState);
+              final date = formatDate(shownDay);
+              bool isPlanned(Exercise exercise) =>
+                  log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
+              final planned = log.activeExercises.where(isPlanned).toList();
+              final others = log.activeExercises
+                  .where((exercise) => !isPlanned(exercise))
+                  .toList();
+              final newExercise = ActionButton(
+                icon: Icons.add,
+                label: 'New',
+                onPressed: () =>
+                    _open(ExerciseFormScreen(appState: widget.appState)),
+              );
+              return ListView(
+                // Pull to refresh works even when the content is short.
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: pagePadding,
+                children: [
+                  if (log.invalidCount > 0)
+                    ProblemText(
+                      '${log.invalidCount} items in the data could not be read '
+                      'and are not shown.',
                     ),
-                    if (planned.isEmpty)
-                      NoteText(
-                        log.activeExercises.isEmpty
-                            ? 'No exercises yet.'
-                            : 'Nothing planned for '
-                                  '${fullWeekdayNames[shownDay.weekday - 1]}.',
-                      ),
-                    for (final (index, exercise) in planned.indexed)
-                      _row(
-                        log,
-                        exercise,
-                        date,
-                        isPlanned: true,
-                        isFirst: index == 0,
-                      ),
-                  ],
-                ),
-                // The rest, hidden unless asked for: only those with
-                // sets on the day stay in view, so nothing logged hides.
-                if (others.isNotEmpty)
+                  // The day's steps first: one number, typed in once a day.
+                  StepsCard(
+                    appState: widget.appState,
+                    date: date,
+                    saved: log.stepsOn(date),
+                  ),
+                  // The day's plan first, always: a day with nothing
+                  // planned says so, and shows no other day's exercises.
                   SectionCard(
                     children: [
                       CardHeader(
-                        icon: Icons.format_list_bulleted,
-                        title: 'Other exercises',
-                        action: TextButton.icon(
-                          onPressed: () =>
-                              setState(() => _showsOthers = !_showsOthers),
-                          icon: Icon(
-                            _showsOthers
-                                ? Icons.expand_less
-                                : Icons.expand_more,
-                          ),
-                          label: Text(
-                            _showsOthers ? 'Hide' : 'Show ${others.length}',
-                          ),
-                        ),
+                        icon: Icons.event_available,
+                        title: 'Planned',
+                        action: newExercise,
                       ),
-                      for (final (index, exercise) in [
-                        for (final exercise in others)
-                          if (_showsOthers ||
-                              log.setsOn(date, exercise.id).isNotEmpty)
-                            exercise,
-                      ].indexed)
+                      if (planned.isEmpty)
+                        NoteText(
+                          log.activeExercises.isEmpty
+                              ? 'No exercises yet.'
+                              : 'Nothing planned for '
+                                    '${fullWeekdayNames[shownDay.weekday - 1]}.',
+                        ),
+                      for (final (index, exercise) in planned.indexed)
                         _row(
                           log,
                           exercise,
                           date,
-                          isPlanned: false,
+                          isPlanned: true,
                           isFirst: index == 0,
                         ),
                     ],
                   ),
-              ],
-            );
-          },
+                  // The rest, hidden unless asked for: only those with
+                  // sets on the day stay in view, so nothing logged hides.
+                  if (others.isNotEmpty)
+                    SectionCard(
+                      children: [
+                        CardHeader(
+                          icon: Icons.format_list_bulleted,
+                          title: 'Other exercises',
+                          action: TextButton.icon(
+                            onPressed: () =>
+                                setState(() => _showsOthers = !_showsOthers),
+                            icon: Icon(
+                              _showsOthers
+                                  ? Icons.expand_less
+                                  : Icons.expand_more,
+                            ),
+                            label: Text(
+                              _showsOthers ? 'Hide' : 'Show ${others.length}',
+                            ),
+                          ),
+                        ),
+                        for (final (index, exercise) in [
+                          for (final exercise in others)
+                            if (_showsOthers ||
+                                log.setsOn(date, exercise.id).isNotEmpty)
+                              exercise,
+                        ].indexed)
+                          _row(
+                            log,
+                            exercise,
+                            date,
+                            isPlanned: false,
+                            isFirst: index == 0,
+                          ),
+                      ],
+                    ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

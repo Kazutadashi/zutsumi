@@ -26,6 +26,7 @@ import '../../../core/widgets/tab_app_bar.dart';
 import '../time_span_bar.dart';
 import 'night_bars.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/iso_void.dart';
 
 /// The wake-up time suggested until the first wake-up is logged.
 const ClockTime _firstWakeGuess = ClockTime(7, 0);
@@ -68,99 +69,102 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
         day: shownDay,
         onDayChanged: showDay,
       ),
-      body: RefreshIndicator(
-        // Pull down to read the data folder again, for example after a
-        // sync.
-        onRefresh: widget.appState.reloadEvents,
-        child: ListenableBuilder(
-          listenable: widget.appState,
-          builder: (context, _) {
-            final log = SleepLog.of(widget.appState);
-            final date = formatDate(shownDay);
-            final wakeUp = log.wakeUpOn(date);
-            final bedtime = log.bedtimeOf(date);
-            final sleptBefore = log.sleepBefore(date);
-            return ListView(
-              // Pull to refresh works even when the content is short.
-              physics: const AlwaysScrollableScrollPhysics(),
+      body: IsoVoid(
+        // The tab floats in the isometric void (see iso_void.dart).
+        child: RefreshIndicator(
+          // Pull down to read the data folder again, for example after a
+          // sync.
+          onRefresh: widget.appState.reloadEvents,
+          child: ListenableBuilder(
+            listenable: widget.appState,
+            builder: (context, _) {
+              final log = SleepLog.of(widget.appState);
+              final date = formatDate(shownDay);
+              final wakeUp = log.wakeUpOn(date);
+              final bedtime = log.bedtimeOf(date);
+              final sleptBefore = log.sleepBefore(date);
+              return ListView(
+                // Pull to refresh works even when the content is short.
+                physics: const AlwaysScrollableScrollPhysics(),
 
-              padding: pagePadding,
-              children: [
-                if (log.invalidCount > 0)
-                  ProblemText(
-                    '${log.invalidCount} entries in the data could not be '
-                    'read and are not shown.',
+                padding: pagePadding,
+                children: [
+                  if (log.invalidCount > 0)
+                    ProblemText(
+                      '${log.invalidCount} entries in the data could not be '
+                      'read and are not shown.',
+                    ),
+                  // The night before the day, large: the number that
+                  // matters most here.
+                  _LastNightCard(
+                    slept: sleptBefore,
+                    bedtime: log.bedtimeOf(formatDate(addDays(shownDay, -1))),
+                    wakeUp: wakeUp,
+                    log: log,
+                    day: shownDay,
+                    isToday: showsToday,
                   ),
-                // The night before the day, large: the number that
-                // matters most here.
-                _LastNightCard(
-                  slept: sleptBefore,
-                  bedtime: log.bedtimeOf(formatDate(addDays(shownDay, -1))),
-                  wakeUp: wakeUp,
-                  log: log,
-                  day: shownDay,
-                  isToday: showsToday,
-                ),
-                SectionCard(
-                  children: [
-                    CardHeader(
-                      icon: Icons.schedule,
-                      title: showsToday ? 'Today' : 'This day',
-                      // One action at a time: the one-tap "now" button
-                      // when there is one (the usual case, morning and
-                      // night), else clearing, quiet: it is rare, and
-                      // can be undone right after.
-                      action: _headerAction(log, shownDay, wakeUp, bedtime),
-                    ),
-                    const SizedBox(height: 8),
-                    _DayEntry(
-                      // A new key whenever the day or its saved times
-                      // change, so the fields start from what is saved.
-                      key: ValueKey(
-                        '$date ${wakeUp?.id} ${wakeUp?.at} '
-                        '${bedtime?.id} ${bedtime?.at}',
+                  SectionCard(
+                    children: [
+                      CardHeader(
+                        icon: Icons.schedule,
+                        title: showsToday ? 'Today' : 'This day',
+                        // One action at a time: the one-tap "now" button
+                        // when there is one (the usual case, morning and
+                        // night), else clearing, quiet: it is rare, and
+                        // can be undone right after.
+                        action: _headerAction(log, shownDay, wakeUp, bedtime),
                       ),
-                      appState: widget.appState,
-                      day: shownDay,
-                      wakeUp: wakeUp,
-                      bedtime: bedtime,
-                      wakeGuess:
-                          log.latest(MomentKind.wokeUp)?.clock ??
-                          _firstWakeGuess,
-                      bedGuess:
-                          log.latest(MomentKind.wentToBed)?.clock ??
-                          _firstBedGuess,
-                    ),
-                  ],
-                ),
-                // The day's naps, with Add in the header like every list.
-                SectionCard(
-                  children: [
-                    CardHeader(
-                      icon: Icons.airline_seat_flat_outlined,
-                      title: 'Naps',
-                      action: ActionButton(
-                        icon: Icons.add,
-                        label: 'Add',
-                        onPressed: () => _open(
-                          NapFormScreen.addNap(
-                            appState: widget.appState,
-                            day: shownDay,
+                      const SizedBox(height: 8),
+                      _DayEntry(
+                        // A new key whenever the day or its saved times
+                        // change, so the fields start from what is saved.
+                        key: ValueKey(
+                          '$date ${wakeUp?.id} ${wakeUp?.at} '
+                          '${bedtime?.id} ${bedtime?.at}',
+                        ),
+                        appState: widget.appState,
+                        day: shownDay,
+                        wakeUp: wakeUp,
+                        bedtime: bedtime,
+                        wakeGuess:
+                            log.latest(MomentKind.wokeUp)?.clock ??
+                            _firstWakeGuess,
+                        bedGuess:
+                            log.latest(MomentKind.wentToBed)?.clock ??
+                            _firstBedGuess,
+                      ),
+                    ],
+                  ),
+                  // The day's naps, with Add in the header like every list.
+                  SectionCard(
+                    children: [
+                      CardHeader(
+                        icon: Icons.airline_seat_flat_outlined,
+                        title: 'Naps',
+                        action: ActionButton(
+                          icon: Icons.add,
+                          label: 'Add',
+                          onPressed: () => _open(
+                            NapFormScreen.addNap(
+                              appState: widget.appState,
+                              day: shownDay,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    // No naps: the header alone says so, with Add; a line
-                    // saying "none" would only push the page down.
-                    if (log.napsOn(date).isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      ..._buildNaps(log.napsOn(date)),
+                      // No naps: the header alone says so, with Add; a line
+                      // saying "none" would only push the page down.
+                      if (log.napsOn(date).isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        ..._buildNaps(log.napsOn(date)),
+                      ],
                     ],
-                  ],
-                ),
-              ],
-            );
-          },
+                  ),
+                ],
+              );
+            },
+          ),
         ),
       ),
     );

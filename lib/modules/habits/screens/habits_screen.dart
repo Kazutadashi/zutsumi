@@ -20,6 +20,7 @@ import '../habit_marks.dart';
 import 'habit_form_screen.dart';
 import '../habit_order.dart';
 import '../../../core/widgets/buttons.dart';
+import '../../../core/widgets/iso_void.dart';
 
 /// How many days the grid shows; scroll sideways to see further back.
 const int _shownDays = 60;
@@ -91,58 +92,61 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
           ),
         ],
       ),
-      body: RefreshIndicator(
-        // Pull down to read the data folder again, for example after a
-        // sync.
-        onRefresh: appState.reloadEvents,
-        child: ListenableBuilder(
-          listenable: appState,
-          builder: (context, _) {
-            final log = HabitLog.of(appState);
-            final habits = habitsInOrder(appState, log);
-            return ListView(
-              // Pull to refresh works even when the content is short.
-              physics: const AlwaysScrollableScrollPhysics(),
+      body: IsoVoid(
+        // The tab floats in the isometric void (see iso_void.dart).
+        child: RefreshIndicator(
+          // Pull down to read the data folder again, for example after a
+          // sync.
+          onRefresh: appState.reloadEvents,
+          child: ListenableBuilder(
+            listenable: appState,
+            builder: (context, _) {
+              final log = HabitLog.of(appState);
+              final habits = habitsInOrder(appState, log);
+              return ListView(
+                // Pull to refresh works even when the content is short.
+                physics: const AlwaysScrollableScrollPhysics(),
 
-              padding: pagePadding,
-              children: [
-                if (log.invalidCount > 0)
-                  ProblemText(
-                    '${log.invalidCount} items in the data could not be read '
-                    'and are not shown.',
-                  ),
-                if (habits.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(top: Spacing.screen),
-                    child: NoteText('No habits yet.'),
-                  )
-                else
-                  Card(
-                    margin: const EdgeInsets.only(top: Spacing.medium),
-                    clipBehavior: Clip.antiAlias,
-                    // Room above the dates and below the last habit, so
-                    // today's column ends inside the card, not at its edge.
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: Spacing.small,
-                      ),
-                      child: _HabitGrid(
-                        // The day shown first: today, or a day looked
-                        // back to with the date bar.
-                        today: shownDay,
-                        appState: appState,
-                        log: log,
-                        habits: habits,
-                        onEditHabit: (habit) => _open(
-                          context,
-                          HabitFormScreen(appState: appState, habit: habit),
+                padding: pagePadding,
+                children: [
+                  if (log.invalidCount > 0)
+                    ProblemText(
+                      '${log.invalidCount} items in the data could not be read '
+                      'and are not shown.',
+                    ),
+                  if (habits.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.only(top: Spacing.screen),
+                      child: NoteText('No habits yet.'),
+                    )
+                  else
+                    Card(
+                      margin: const EdgeInsets.only(top: Spacing.medium),
+                      clipBehavior: Clip.antiAlias,
+                      // Room above the dates and below the last habit, so
+                      // today's column ends inside the card, not at its edge.
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: Spacing.small,
+                        ),
+                        child: _HabitGrid(
+                          // The day shown first: today, or a day looked
+                          // back to with the date bar.
+                          today: shownDay,
+                          appState: appState,
+                          log: log,
+                          habits: habits,
+                          onEditHabit: (habit) => _open(
+                            context,
+                            HabitFormScreen(appState: appState, habit: habit),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
