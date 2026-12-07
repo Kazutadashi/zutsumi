@@ -59,19 +59,17 @@ void main() {
     final wentToBedLeft = tester.getTopLeft(find.text('Went to bed')).dx;
     expect(wokeUpLeft, lessThan(wentToBedLeft));
     expect(find.text('Save'), findsNothing);
-    // Woke up starts at the usual time; went to bed is not set yet.
-    final day = today();
-    expect(find.text(formatShortDate(day)), findsOneWidget);
-    expect(find.text('07:00'), findsOneWidget);
-    expect(find.text('Not set'), findsOneWidget);
+    // Nothing is filled in before it is saved: no made-up times.
+    expect(find.text('07:00'), findsNothing);
+    expect(find.text('Not set'), findsNWidgets(2));
     expect(find.byTooltip('Clear this day'), findsNothing);
   });
 
   testWidgets('a picked wake-up is saved at once, and alone', (tester) async {
     await openSleepScreen(tester);
 
-    // Open the clock at the usual time and accept it.
-    await tester.tap(find.text('07:00'));
+    // The clock opens at the usual time; accept it.
+    await tester.tap(find.text('Not set').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     // The save starts as the picker closes. Real file access needs real

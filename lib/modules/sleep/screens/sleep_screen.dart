@@ -321,8 +321,10 @@ class _DayEntry extends StatefulWidget {
 }
 
 class _DayEntryState extends State<_DayEntry> {
+  // Nothing is shown before it is saved: both fields say "Not set", and
+  // their pickers open at the usual times.
   late DateTime? _wokeUp = widget.wakeUp == null
-      ? wakeUpMoment(widget.day, widget.wakeGuess)
+      ? null
       : localDateTimeOf(widget.wakeUp!.at);
   late DateTime? _wentToBed = widget.bedtime == null
       ? null
@@ -332,7 +334,7 @@ class _DayEntryState extends State<_DayEntry> {
   /// Where the bedtime pickers start: the usual bedtime, after midnight
   /// if it is earlier on the clock than waking up.
   DateTime get _bedSuggestion {
-    return bedtimeMoment(widget.day, widget.bedGuess, _wokeClock);
+    return bedtimeMoment(widget.day, widget.bedGuess, _wakeClockOrUsual);
   }
 
   /// The wake-up clock time, for working out the bedtime's date.
@@ -341,15 +343,12 @@ class _DayEntryState extends State<_DayEntry> {
     return wokeUp == null ? null : ClockTime(wokeUp.hour, wokeUp.minute);
   }
 
-  /// Whether the wake-up shown is only the usual time, not saved and not
-  /// changed by the user.
-  bool get _wakeIsSuggestion =>
-      widget.wakeUp == null &&
-      _wokeUp == wakeUpMoment(widget.day, widget.wakeGuess);
+  /// The wake-up clock time, or the usual one before it is set.
+  ClockTime get _wakeClockOrUsual => _wokeClock ?? widget.wakeGuess;
 
   /// Saves a time as soon as it is picked: the one way a logged value
   /// is saved on a tab. Checked against the other time first (only a
-  /// saved wake-up counts, not the usual time shown as a suggestion).
+  /// saved wake-up counts).
   Future<void> _pick(MomentKind kind, DateTime moment) async {
     final isWake = kind == MomentKind.wokeUp;
     final savedWake = widget.wakeUp == null
@@ -413,7 +412,6 @@ class _DayEntryState extends State<_DayEntry> {
               child: DateTimeField(
                 label: MomentKind.wokeUp.label,
                 value: _wokeUp,
-                isSuggestion: _wakeIsSuggestion,
                 suggestion: wakeUpMoment(widget.day, widget.wakeGuess),
                 momentFor: (time) => wakeUpMoment(widget.day, time),
                 onChanged: (moment) => _pick(MomentKind.wokeUp, moment),
@@ -426,7 +424,7 @@ class _DayEntryState extends State<_DayEntry> {
                 value: _wentToBed,
                 suggestion: _bedSuggestion,
                 momentFor: (time) =>
-                    bedtimeMoment(widget.day, time, _wokeClock),
+                    bedtimeMoment(widget.day, time, _wakeClockOrUsual),
                 onChanged: (moment) => _pick(MomentKind.wentToBed, moment),
               ),
             ),

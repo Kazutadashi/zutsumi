@@ -216,9 +216,7 @@ class DayAndTimeFields extends StatelessWidget {
 /// 01:00 is on the next calendar day). The calendar button changes the
 /// date itself, for the rare case where that is wrong.
 ///
-/// [value] null shows "Not set". With [isSuggestion], the value is only
-/// a suggestion that is not saved yet: it is shown in gray, marked
-/// "Suggested", so it is never mistaken for a saved time.
+/// [value] null shows "Not set"; the pickers then open at [suggestion].
 class DateTimeField extends StatelessWidget {
   /// Creates the field.
   const DateTimeField({
@@ -228,7 +226,6 @@ class DateTimeField extends StatelessWidget {
     required this.suggestion,
     required this.momentFor,
     required this.onChanged,
-    this.isSuggestion = false,
   });
 
   /// What the moment is, for example `Went to bed`.
@@ -242,9 +239,6 @@ class DateTimeField extends StatelessWidget {
 
   /// Turns a picked clock time into a moment, choosing its date.
   final DateTime Function(ClockTime time) momentFor;
-
-  /// Whether [value] is a suggestion that has not been saved.
-  final bool isSuggestion;
 
   /// Called with the newly picked moment.
   final ValueChanged<DateTime> onChanged;
@@ -288,14 +282,12 @@ class DateTimeField extends StatelessWidget {
     final value = this.value;
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final grayed = value == null || isSuggestion;
     return InkWell(
       onTap: () => _pickTime(context),
       borderRadius: BorderRadius.circular(4),
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
-          helperText: isSuggestion ? 'Suggested' : null,
           suffixIcon: IconButton(
             tooltip: 'Change date',
             icon: const Icon(Icons.event),
@@ -309,9 +301,7 @@ class DateTimeField extends StatelessWidget {
           children: [
             Text(
               value == null ? ' ' : formatShortDate(value),
-              style: textTheme.bodyMedium?.copyWith(
-                color: grayed ? muted : null,
-              ),
+              style: textTheme.bodyMedium,
             ),
             // "Not set" smaller than a time, so it does not read as one,
             // but on a line of the same height.
@@ -319,9 +309,7 @@ class DateTimeField extends StatelessWidget {
               value == null ? 'Not set' : showTimeOfDay(value),
               style: value == null
                   ? textTheme.bodyLarge?.copyWith(color: muted)
-                  : textTheme.titleLarge?.copyWith(
-                      color: grayed ? muted : null,
-                    ),
+                  : textTheme.titleLarge,
               strutStyle: StrutStyle.fromTextStyle(
                 textTheme.titleLarge!,
                 forceStrutHeight: true,

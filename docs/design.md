@@ -415,8 +415,9 @@ Rules:
   rather than guessed.
 - A field that has nothing yet shows "Not set". Saving skips it, so the
   data never holds a value nobody entered.
-- A value that is **only a suggestion** (the usual wake-up time) is shown
-  gray and marked "Suggested", so it is never mistaken for a saved one.
+- **No pre-filled values.** An empty field says "Not set", never a
+  guessed value (the owner's choice, 2026-12-06); its picker opens at
+  the usual value (such as the usual wake-up time) instead.
 - Tapping a `DateTimeField` opens the **clock** straight away and works
   out the date; its calendar button changes the date, which is rarely
   needed.
