@@ -30,20 +30,50 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pick a color'), findsOneWidget);
 
-    // The picker is the 220 by 220 square: hue across, strength down.
-    final wheel = find.byWidgetPredicate(
-      (widget) => widget is SizedBox && widget.width == 220,
+    // The 220 by 220 square: strength across, brightness down; under it
+    // the strip of hues.
+    final square = tester.getRect(
+      find.byWidgetPredicate(
+        (widget) => widget is SizedBox && widget.height == 220,
+      ),
     );
-    final box = tester.getRect(wheel);
-    // The top left of the square: hue 0 (red), full strength.
-    await tester.tapAt(box.topLeft + const Offset(0.1, 0.1));
+    final strip = tester.getRect(
+      find.byWidgetPredicate(
+        (widget) => widget is SizedBox && widget.height == 28,
+      ),
+    );
+    // The left end of the strip: red. Then halfway across the square and
+    // a quarter down: half strength, three quarters bright.
+    await tester.tapAt(strip.centerLeft + const Offset(0.1, 0));
+    await tester.pump();
+    await tester.tapAt(square.topLeft + const Offset(110, 55));
     await tester.pump();
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
 
     final hsv = HSVColor.fromColor(picked!);
     expect(hsv.hue, closeTo(0, 2));
-    expect(hsv.saturation, closeTo(1, 0.02));
+    expect(hsv.saturation, closeTo(0.5, 0.02));
+    expect(hsv.value, closeTo(0.75, 0.02));
+  });
+
+  testWidgets('a color the app adjusts shows both previews', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: CustomColorCircle(
+            color: const Color(0xFF102040),
+            purpose: 'accent color',
+            onPicked: (_) {},
+            asShown: (color) => accentAsShown(color, Brightness.dark),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(CustomColorCircle));
+    await tester.pumpAndSettle();
+    expect(find.text('#102040'), findsOneWidget);
+    expect(find.text('In the app'), findsOneWidget);
   });
 
   testWidgets('a custom color shows on the circle with a tick', (tester) async {
