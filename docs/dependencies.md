@@ -46,7 +46,7 @@ need it.
 
 ## Artwork
 
-The launcher icon (a ribbon folded into one step, with bevelled edges,
+The launcher icon (a ribbon folded into one step, with finely rounded edges,
 in deep blues on the Home header's night navy) was made for Ippo as a
 small 3D model, rendered in isometric with one light; the comment in
 its SVG gives every measure. Its source is
