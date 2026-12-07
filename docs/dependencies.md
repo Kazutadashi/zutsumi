@@ -46,9 +46,8 @@ need it.
 
 ## Artwork
 
-The launcher icon (a round badge of the night sky: the moon and a few
-stars over two soft ridges, framed by a moon-colored ring, in the Home
-header's colors) was drawn for Ippo. Its source is
+The launcher icon (a thick ribbon folded into one step, lit from above,
+in deep blues on the Home header's night navy) was drawn for Ippo. Its source is
 `docs/artwork/launcher-icon.svg`; the same shapes are the vector layers
 in `android/app/src/main/res/drawable/ic_launcher_*.xml`. The PNGs for
 older Android (`mipmap-*/ic_launcher.png`), and the store icon

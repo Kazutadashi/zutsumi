@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Ippo's launcher icon on Android 8 and later: a round badge of the
-     night sky, with the moon and stars over two soft ridges, framed by a
-     moon-colored ring, in the Home header's colors. The night around it
-     is the back layer and the badge the front one, so launchers that
-     move the layers apart give it a little depth. The monochrome layer
-     lets Android 13 and later tint it to match the phone's themed icons.
-     Older Android uses the mipmap-*/ PNGs, rendered from the same drawing
-     (docs/artwork/launcher-icon.svg). -->
+<!-- Ippo's launcher icon on Android 8 and later: a thick ribbon folded
+     into one step (一歩, "one step"), lit from above, on the Home
+     header's night navy. The navy is the back layer and the ribbon the
+     front one, so launchers that move the layers apart give it a little
+     depth. The monochrome layer lets Android 13 and later tint it to
+     match the phone's themed icons. Older Android uses the mipmap-*/
+     PNGs, rendered from the same drawing (docs/artwork/launcher-icon.svg). -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@drawable/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />
