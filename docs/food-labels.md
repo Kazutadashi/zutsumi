@@ -14,8 +14,8 @@ way is:
 1. Take a photo of the label.
 2. Tap **Copy the format**. It copies instructions for the CSV format
    below, including the full list of nutrient names.
-3. Send the photo and those instructions to an AI assistant (such as
-   Claude). It replies with two lines of CSV.
+3. Send the photo and those instructions to an AI assistant of your
+   choice. It replies with two lines of CSV.
 4. Copy the answer, tap **Paste**, check what was found, tap **Fill in**.
 
 Plain label text also works: copy it from a shop's website or a food

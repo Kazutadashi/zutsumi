@@ -336,7 +336,7 @@ class _HowToDialog extends StatelessWidget {
           step(
             '2',
             'Tap "Copy the format", then send the photo and the copied '
-                'instructions to an AI assistant (such as Claude).',
+                'instructions to an AI assistant.',
           ),
           step('3', 'Copy its answer, then tap "Paste" here.'),
           step(
