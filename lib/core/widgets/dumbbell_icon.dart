@@ -69,25 +69,22 @@ class _DumbbellPainter extends CustomPainter {
             ..strokeWidth = 1.6)
         : paint;
     final inset = isOutlined ? 0.8 : 0.0;
-    RRect part(double left, double top, double width, double height) {
-      return RRect.fromRectAndRadius(
-        Rect.fromLTWH(
-          left + inset,
-          top + inset,
-          width - 2 * inset,
-          height - 2 * inset,
-        ),
-        const Radius.circular(1.2),
+    Rect part(double left, double top, double width, double height) {
+      return Rect.fromLTWH(
+        left + inset,
+        top + inset,
+        width - 2 * inset,
+        height - 2 * inset,
       );
     }
 
     // The bar.
     canvas.drawRect(const Rect.fromLTWH(6, 10.75, 12, 2.5), paint);
     // Big inner plates, then small outer ones, the same on each side.
-    canvas.drawRRect(part(5, 5, 3.5, 14), plate);
-    canvas.drawRRect(part(15.5, 5, 3.5, 14), plate);
-    canvas.drawRRect(part(1.5, 7.5, 3, 9), plate);
-    canvas.drawRRect(part(19.5, 7.5, 3, 9), plate);
+    canvas.drawRect(part(5, 5, 3.5, 14), plate);
+    canvas.drawRect(part(15.5, 5, 3.5, 14), plate);
+    canvas.drawRect(part(1.5, 7.5, 3, 9), plate);
+    canvas.drawRect(part(19.5, 7.5, 3, 9), plate);
   }
 
   @override

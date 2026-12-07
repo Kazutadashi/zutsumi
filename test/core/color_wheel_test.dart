@@ -30,19 +30,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Pick a color'), findsOneWidget);
 
-    // The right edge of the wheel is pure red at full strength.
-    // The wheel is the 220 by 220 square.
+    // The picker is the 220 by 220 square: hue across, strength down.
     final wheel = find.byWidgetPredicate(
       (widget) => widget is SizedBox && widget.width == 220,
     );
     final box = tester.getRect(wheel);
-    await tester.tapAt(Offset(box.right - 1, box.center.dy));
+    // The top left of the square: hue 0 (red), full strength.
+    await tester.tapAt(box.topLeft + const Offset(0.1, 0.1));
     await tester.pump();
     await tester.tap(find.text('Choose'));
     await tester.pumpAndSettle();
 
     final hsv = HSVColor.fromColor(picked!);
-    expect(hsv.hue, closeTo(0, 1));
+    expect(hsv.hue, closeTo(0, 2));
     expect(hsv.saturation, closeTo(1, 0.02));
   });
 

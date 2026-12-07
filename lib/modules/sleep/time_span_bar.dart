@@ -101,7 +101,7 @@ class TimeSpanBar extends StatelessWidget {
                     height: 6,
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.zero,
                     ),
                     child: _stretch(color),
                   ),
@@ -210,7 +210,7 @@ class TimeSpanBar extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.zero,
             ),
           ),
         ),

@@ -221,7 +221,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
           // The name and its goal open the exercise itself, as the
           // chevron says: one press, one level.
           InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.zero,
             onTap: () => _open(
               ExerciseFormScreen(appState: widget.appState, exercise: exercise),
             ),

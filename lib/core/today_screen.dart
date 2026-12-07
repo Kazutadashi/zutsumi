@@ -529,7 +529,7 @@ class DayHeading extends StatelessWidget {
               label: 'Pick a day, ${describeToday(day)} shown',
               excludeSemantics: true,
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.zero,
                 onTap: () => _pickDay(context),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),

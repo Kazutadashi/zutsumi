@@ -301,10 +301,11 @@ class _HowToDialog extends StatelessWidget {
         children: [
           // Solid accent with dark numerals: readable, unlike the pale
           // default.
-          CircleAvatar(
-            radius: 12,
-            backgroundColor: theme.colorScheme.primary,
-            foregroundColor: theme.colorScheme.onPrimary,
+          Container(
+            width: 24,
+            height: 24,
+            alignment: Alignment.center,
+            color: theme.colorScheme.primary,
             child: Text(
               number,
               style: theme.textTheme.labelMedium?.copyWith(

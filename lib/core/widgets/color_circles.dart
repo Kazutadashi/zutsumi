@@ -88,14 +88,14 @@ class ColorSwatchButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      customBorder: const CircleBorder(),
+      customBorder: const RoundedRectangleBorder(),
       child: Container(
         width: colorCircleSize,
         height: colorCircleSize,
         alignment: Alignment.center,
         // The ring: around the swatch, with a little gap.
         decoration: BoxDecoration(
-          shape: BoxShape.circle,
+          shape: BoxShape.rectangle,
           border: Border.all(
             color: isSelected
                 ? Theme.of(context).colorScheme.onSurface
@@ -106,7 +106,7 @@ class ColorSwatchButton extends StatelessWidget {
         child: Container(
           width: colorSwatchSize,
           height: colorSwatchSize,
-          decoration: swatch.copyWith(shape: BoxShape.circle),
+          decoration: swatch.copyWith(shape: BoxShape.rectangle),
           child: mark,
         ),
       ),

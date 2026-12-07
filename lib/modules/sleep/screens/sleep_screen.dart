@@ -519,7 +519,7 @@ class _NapIcon extends StatelessWidget {
       height: 40,
       decoration: BoxDecoration(
         color: colors.primary.withValues(alpha: 0.15),
-        shape: BoxShape.circle,
+        shape: BoxShape.rectangle,
       ),
       child: Icon(Icons.airline_seat_flat, color: colors.primary, size: 22),
     );

@@ -60,7 +60,7 @@ class TimeField extends StatelessWidget {
     final onCleared = this.onCleared;
     return InkWell(
       onTap: () => _pick(context),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.zero,
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -133,7 +133,7 @@ class DateField extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: () => _pick(context),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.zero,
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,
@@ -284,7 +284,7 @@ class DateTimeField extends StatelessWidget {
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return InkWell(
       onTap: () => _pickTime(context),
-      borderRadius: BorderRadius.circular(4),
+      borderRadius: BorderRadius.zero,
       child: InputDecorator(
         decoration: InputDecoration(
           labelText: label,

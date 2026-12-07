@@ -111,11 +111,13 @@ ThemeMode parseThemeMode(String? name) {
 /// pure white.
 const Color darkText = Color(0xFFE4E8EF);
 
-/// The corner radius of every control: fields, buttons, choices.
-const double controlRadius = 6;
+/// The corner radius of every control: fields, buttons, choices. Zero:
+/// the app is drawn in the isometric launcher icon's style, all sharp
+/// corners and straight edges, with nothing rounded.
+const double controlRadius = 0;
 
-/// The corner radius of cards.
-const double cardRadius = 8;
+/// The corner radius of cards: zero, as for controls.
+const double cardRadius = 0;
 
 /// Builds the app's theme from the [accent] color, light or dark.
 ///
@@ -205,10 +207,8 @@ ThemeData buildTheme(
   final edge = isDark
       ? Colors.white.withValues(alpha: 0.08)
       : generated.outlineVariant;
-  // One corner radius for every control, another for cards.
-  final controlShape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(controlRadius),
-  );
+  // Sharp corners on everything (see [controlRadius]).
+  const controlShape = RoundedRectangleBorder();
   final theme = ThemeData(
     colorScheme: colorScheme,
     // Standard density: every button and icon button can be tapped over
@@ -278,8 +278,42 @@ ThemeData buildTheme(
       // cards (see the border in `home_screen.dart`).
       backgroundColor: bar,
       elevation: 0,
+      indicatorShape: controlShape,
     ),
-    navigationRailTheme: NavigationRailThemeData(indicatorColor: selected),
+    navigationRailTheme: NavigationRailThemeData(
+      indicatorColor: selected,
+      indicatorShape: controlShape,
+    ),
+    // Everything Material would round, made sharp: the touch highlight
+    // of icon buttons, dialogs, messages, menus, check boxes, progress
+    // bars and the date picker's days.
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(shape: controlShape),
+    ),
+    dialogTheme: const DialogThemeData(shape: controlShape),
+    snackBarTheme: const SnackBarThemeData(shape: controlShape),
+    popupMenuTheme: const PopupMenuThemeData(shape: controlShape),
+    checkboxTheme: const CheckboxThemeData(shape: controlShape),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(color: colorScheme.inverseSurface),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      borderRadius: BorderRadius.zero,
+      stopIndicatorRadius: 0,
+    ),
+    datePickerTheme: const DatePickerThemeData(
+      shape: controlShape,
+      dayShape: WidgetStatePropertyAll(controlShape),
+    ),
+    timePickerTheme: const TimePickerThemeData(
+      shape: controlShape,
+      hourMinuteShape: controlShape,
+      dayPeriodShape: controlShape,
+    ),
+    expansionTileTheme: const ExpansionTileThemeData(
+      shape: controlShape,
+      collapsedShape: controlShape,
+    ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(shape: controlShape),
     ),
@@ -297,10 +331,7 @@ ThemeData buildTheme(
     cardTheme: CardThemeData(
       elevation: 0,
       color: card,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(cardRadius),
-        side: BorderSide(color: edge),
-      ),
+      shape: RoundedRectangleBorder(side: BorderSide(color: edge)),
     ),
     // Chips show logged things, such as a set of 20 reps. Filled with
     // a neutral gray, they look like data, never like an empty

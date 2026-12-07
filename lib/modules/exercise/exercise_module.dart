@@ -339,7 +339,7 @@ class _PlanBar extends StatelessWidget {
     return Semantics(
       label: '$done of $planned planned sets done',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(3),
+        borderRadius: BorderRadius.zero,
         child: LinearProgressIndicator(
           value: planned == 0 ? 0 : (done / planned).clamp(0, 1).toDouble(),
           minHeight: 6,

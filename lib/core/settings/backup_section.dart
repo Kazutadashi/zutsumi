@@ -196,21 +196,25 @@ class _RestoreDialogState extends State<_RestoreDialog> {
               'twice is safe.',
             ),
             const SizedBox(height: 12),
+            // One choice from a list: the chosen row marked with a check,
+            // square like everything else (no round radio buttons).
             Flexible(
-              child: RadioGroup<String>(
-                groupValue: _chosen,
-                onChanged: (value) => setState(() => _chosen = value!),
-                child: ListView(
-                  shrinkWrap: true,
-                  children: [
-                    for (final backup in widget.backups)
-                      RadioListTile<String>(
-                        value: backup,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(backupLabel(backup)),
+              child: ListView(
+                shrinkWrap: true,
+                children: [
+                  for (final backup in widget.backups)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      selected: backup == _chosen,
+                      leading: Icon(
+                        backup == _chosen
+                            ? Icons.check_box
+                            : Icons.check_box_outline_blank,
                       ),
-                  ],
-                ),
+                      title: Text(backupLabel(backup)),
+                      onTap: () => setState(() => _chosen = backup),
+                    ),
+                ],
               ),
             ),
           ],

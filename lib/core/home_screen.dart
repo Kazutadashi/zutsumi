@@ -56,7 +56,9 @@ class _HomeScreenState extends State<HomeScreen> {
       builder: (context, _) {
         if (widget.appState.isLoading) {
           return const Scaffold(
-            body: Center(child: CircularProgressIndicator()),
+            body: Center(
+              child: SizedBox(width: 120, child: LinearProgressIndicator()),
+            ),
           );
         }
         final hasDataFolder = widget.appState.dataFolder != null;

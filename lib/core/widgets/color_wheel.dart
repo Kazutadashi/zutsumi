@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Picking any color from a wheel, for when none of the preset color
-/// circles is right.
+/// Picking any color from a square (hue across, strength down), for when
+/// none of the preset colors is right. A square, not a wheel: the app
+/// has no round shapes.
 library;
-
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +76,7 @@ class CustomColorCircle extends StatelessWidget {
         onTap: () => _open(context),
         // A rainbow until a custom color is chosen.
         swatch: chosen == null
-            ? const BoxDecoration(gradient: SweepGradient(colors: _hueColors))
+            ? const BoxDecoration(gradient: LinearGradient(colors: _hueColors))
             : BoxDecoration(color: chosen),
         mark: Icon(
           chosen == null ? Icons.palette_outlined : Icons.check,
@@ -106,11 +105,11 @@ const List<Color> _hueColors = [
   Color(0xFFFF0000),
 ];
 
-/// How wide the wheel is: as wide as fits in a dialog on a small phone.
+/// How wide the square is: as wide as fits in a dialog on a small phone.
 const double _wheelSide = 220;
 
-/// The wheel: hue goes around it, and strength (saturation) out from
-/// the pale center to the rim. A slider below sets the brightness.
+/// The square: hue goes across it, and strength (saturation) from full
+/// at the top to pale at the bottom. A slider below sets the brightness.
 class _ColorWheelDialog extends StatefulWidget {
   const _ColorWheelDialog({required this.initial, required this.asShown});
 
@@ -130,12 +129,8 @@ class _ColorWheelDialogState extends State<_ColorWheelDialog> {
   /// Picks the color under [position], a point in a wheel [side] wide.
   /// A point outside the rim picks the color at the rim.
   void _pickAt(Offset position, double side) {
-    final radius = side / 2;
-    final fromCenter = position - Offset(radius, radius);
-    // The angle, measured clockwise from the right, as the wheel is
-    // drawn; from 0 to 360 degrees.
-    final degrees = (atan2(fromCenter.dy, fromCenter.dx) * 180 / pi) % 360;
-    final saturation = min(fromCenter.distance / radius, 1.0);
+    final degrees = (position.dx / side).clamp(0.0, 1.0) * 359.9;
+    final saturation = 1 - (position.dy / side).clamp(0.0, 1.0);
     setState(() {
       _color = _color.withHue(degrees).withSaturation(saturation);
     });
@@ -165,11 +160,15 @@ class _ColorWheelDialogState extends State<_ColorWheelDialog> {
             children: [
               const Icon(Icons.brightness_6_outlined),
               Expanded(
-                child: Slider(
-                  value: _color.value,
-                  min: 0.2,
-                  onChanged: (value) =>
-                      setState(() => _color = _color.withValue(value)),
+                child: SliderTheme(
+                  data: SliderTheme.of(context)
+                      .copyWith(thumbShape: const _SquareThumb()),
+                  child: Slider(
+                    value: _color.value,
+                    min: 0.2,
+                    onChanged: (value) =>
+                        setState(() => _color = _color.withValue(value)),
+                  ),
                 ),
               ),
             ],
@@ -182,7 +181,7 @@ class _ColorWheelDialogState extends State<_ColorWheelDialog> {
                 // As the app will show it, not the raw color.
                 decoration: BoxDecoration(
                   color: widget.asShown(color),
-                  shape: BoxShape.circle,
+                  shape: BoxShape.rectangle,
                 ),
               ),
               const SizedBox(width: 12),
@@ -208,8 +207,8 @@ class _ColorWheelDialogState extends State<_ColorWheelDialog> {
   }
 }
 
-/// Draws the wheel at the chosen brightness, and a ring where [color]
-/// is on it.
+/// Draws the square at the chosen brightness, and a square frame where
+/// [color] is on it.
 class _WheelPainter extends CustomPainter {
   _WheelPainter(this.color);
 
@@ -217,47 +216,43 @@ class _WheelPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = size.width / 2;
-    final center = Offset(radius, radius);
-    final circle = Rect.fromCircle(center: center, radius: radius);
-    // Hues around the rim...
-    canvas.drawCircle(
-      center,
-      radius,
+    final rect = Offset.zero & size;
+    // Hues across...
+    canvas.drawRect(
+      rect,
       Paint()
-        ..shader = const SweepGradient(colors: _hueColors).createShader(circle),
+        ..shader = const LinearGradient(colors: _hueColors).createShader(rect),
     );
-    // ...fading to white at the center...
-    canvas.drawCircle(
-      center,
-      radius,
+    // ...fading to white toward the bottom...
+    canvas.drawRect(
+      rect,
       Paint()
-        ..shader = const RadialGradient(
-          colors: [Color(0xFFFFFFFF), Color(0x00FFFFFF)],
-        ).createShader(circle),
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+        ).createShader(rect),
     );
     // ...and darkened by the brightness slider.
-    canvas.drawCircle(
-      center,
-      radius,
+    canvas.drawRect(
+      rect,
       Paint()..color = Color.fromRGBO(0, 0, 0, 1 - color.value),
     );
-    // The ring marking the chosen color.
-    final angle = color.hue * pi / 180;
-    final marker =
-        center + Offset(cos(angle), sin(angle)) * radius * color.saturation;
+    // The frame marking the chosen color.
+    final marker = Offset(
+      color.hue / 360 * size.width,
+      (1 - color.saturation) * size.height,
+    );
     canvas
-      ..drawCircle(
-        marker,
-        10,
+      ..drawRect(
+        Rect.fromCenter(center: marker, width: 18, height: 18),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 3
           ..color = Colors.white,
       )
-      ..drawCircle(
-        marker,
-        12,
+      ..drawRect(
+        Rect.fromCenter(center: marker, width: 22, height: 22),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
@@ -267,4 +262,33 @@ class _WheelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_WheelPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// The brightness slider's handle: a square, as everything in the app.
+class _SquareThumb extends SliderComponentShape {
+  const _SquareThumb();
+
+  @override
+  Size getPreferredSize(bool isEnabled, bool isDiscrete) => const Size(18, 18);
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset center, {
+    required Animation<double> activationAnimation,
+    required Animation<double> enableAnimation,
+    required bool isDiscrete,
+    required TextPainter labelPainter,
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required TextDirection textDirection,
+    required double value,
+    required double textScaleFactor,
+    required Size sizeWithOverflow,
+  }) {
+    context.canvas.drawRect(
+      Rect.fromCenter(center: center, width: 18, height: 18),
+      Paint()..color = sliderTheme.thumbColor ?? Colors.black,
+    );
+  }
 }

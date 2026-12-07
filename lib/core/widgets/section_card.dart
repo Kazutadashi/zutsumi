@@ -312,7 +312,7 @@ class IconBadge extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: colors.primary.withValues(alpha: 0.13),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.zero,
       ),
       alignment: Alignment.center,
       child: IconTheme(

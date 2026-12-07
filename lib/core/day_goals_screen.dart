@@ -110,7 +110,7 @@ class _Summary extends StatelessWidget {
                   if (index > 0) const SizedBox(width: 4),
                   Expanded(
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(3),
+                      borderRadius: BorderRadius.zero,
                       child: LinearProgressIndicator(
                         value: goal.progress,
                         minHeight: 6,
@@ -153,7 +153,7 @@ class _GoalCard extends StatelessWidget {
           const SizedBox(height: Spacing.small),
           if (goal.counts)
             ClipRRect(
-              borderRadius: BorderRadius.circular(3),
+              borderRadius: BorderRadius.zero,
               child: LinearProgressIndicator(
                 value: goal.progress,
                 minHeight: 6,

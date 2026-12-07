@@ -457,25 +457,28 @@ class _SwatchPainter extends CustomPainter {
     final middle = size.center(Offset.zero);
     switch (swatch) {
       case _Swatch.dot:
-        canvas.drawCircle(middle, 2.5, faint);
+        canvas.drawRect(
+          Rect.fromCenter(center: middle, width: 4.5, height: 4.5),
+          faint,
+        );
       case _Swatch.bar:
         canvas.drawRect(
           Rect.fromCenter(center: middle, width: 5, height: size.height),
           faint,
         );
       case _Swatch.partialDot:
-        canvas.drawCircle(middle, 2.5, fainter);
+        canvas.drawRect(
+          Rect.fromCenter(center: middle, width: 4.5, height: 4.5),
+          fainter,
+        );
       case _Swatch.partialBar:
         canvas.drawRect(
           Rect.fromCenter(center: middle, width: 5, height: size.height),
           fainter,
         );
       case _Swatch.range:
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromCenter(center: middle, width: 4, height: size.height),
-            const Radius.circular(2),
-          ),
+        canvas.drawRect(
+          Rect.fromCenter(center: middle, width: 4, height: size.height),
           faint,
         );
       case _Swatch.line:
@@ -485,7 +488,7 @@ class _SwatchPainter extends CustomPainter {
           Paint()
             ..color = colors.data
             ..strokeWidth = 2
-            ..strokeCap = StrokeCap.round,
+            ..strokeCap = StrokeCap.butt,
         );
       case _Swatch.dashes:
         final paint = Paint()

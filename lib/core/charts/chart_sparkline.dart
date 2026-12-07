@@ -83,7 +83,15 @@ class _SparklinePainter extends CustomPainter {
       }
       canvas.drawPath(path, linePaint);
     }
-    canvas.drawCircle(place(points.last), 2.5, Paint()..color = color);
+    // The last value, as a small square: the app has no round shapes.
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: place(points.last),
+        width: 2 * 2.5,
+        height: 2 * 2.5,
+      ),
+      Paint()..color = color,
+    );
   }
 
   @override

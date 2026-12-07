@@ -76,7 +76,7 @@ class WeekGrid extends StatelessWidget {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         color: colors.primary.withValues(alpha: 0.10),
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.zero,
                       ),
                     ),
                   ),
@@ -121,7 +121,7 @@ class WeekGrid extends StatelessWidget {
                         button: true,
                         label: 'Show ${formatShortDate(days[index])}',
                         child: InkWell(
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.zero,
                           onTap: () => onDaySelected(days[index]),
                         ),
                       ),

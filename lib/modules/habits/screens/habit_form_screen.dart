@@ -572,12 +572,12 @@ class _PreviewDay extends StatelessWidget {
       case DayMark.none:
         icon = isToday
             ? Icon(
-                Icons.circle_outlined,
+                Icons.check_box_outline_blank,
                 size: 15,
                 color: color.withValues(alpha: 0.7),
               )
             : Icon(
-                Icons.circle,
+                Icons.square,
                 size: 5,
                 color: Theme.of(context).colorScheme.outlineVariant,
               );

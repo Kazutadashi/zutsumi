@@ -80,7 +80,7 @@ class ShareBar extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(height / 2),
+        borderRadius: BorderRadius.zero,
       ),
       // Flex parts rather than measured widths, so a tile's height can
       // be worked out before it is laid out.
@@ -93,7 +93,7 @@ class ShareBar extends StatelessWidget {
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   color: color,
-                  borderRadius: BorderRadius.circular(height / 2),
+                  borderRadius: BorderRadius.zero,
                 ),
               ),
             ),

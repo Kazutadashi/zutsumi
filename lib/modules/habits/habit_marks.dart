@@ -159,7 +159,7 @@ class _Dot extends StatelessWidget {
           heightFactor: 0.3,
           child: Container(
             decoration: BoxDecoration(
-              shape: BoxShape.circle,
+              shape: BoxShape.rectangle,
               color: color.withValues(alpha: 0.5),
             ),
           ),
@@ -171,7 +171,7 @@ class _Dot extends StatelessWidget {
     // at a glance, also with weak eyesight or color blindness.
     return Container(
       decoration: BoxDecoration(
-        shape: BoxShape.circle,
+        shape: BoxShape.rectangle,
         color: mark == DayMark.done ? color : null,
         border: mark == DayMark.done
             ? null
@@ -218,7 +218,7 @@ class _CheckPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = size.width * 0.16
-      ..strokeCap = StrokeCap.round
+      ..strokeCap = StrokeCap.butt
       ..strokeJoin = StrokeJoin.round;
     // The short stroke down to the bottom, then the long one up.
     final path = Path()
@@ -255,7 +255,7 @@ class CoveredMark extends StatelessWidget {
       height: size / 2,
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.8),
-        shape: BoxShape.circle,
+        shape: BoxShape.rectangle,
       ),
     );
   }

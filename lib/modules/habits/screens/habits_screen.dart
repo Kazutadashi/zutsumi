@@ -39,7 +39,7 @@ const double _todayWidth = 40;
 const double _rowHeight = 42;
 
 /// How round the ends of today's column are.
-const Radius _todayCorner = Radius.circular(10);
+const Radius _todayCorner = Radius.zero;
 
 /// The height of the row of dates at the top.
 const double _headerHeight = 48;
@@ -431,15 +431,15 @@ class _DayCell extends StatelessWidget {
         );
         meaning = 'not done';
       case DayMark.none:
-        // Today, an empty ring in the habit's color: a box waiting to be
-        // ticked. Past days, only a quiet dot, so the grid stays calm.
+        // Today, an empty square in the habit's color: a box waiting to be
+        // ticked. Past days, only a quiet small square, so the grid stays calm.
         icon = isToday
             ? Icon(
-                Icons.circle_outlined,
+                Icons.check_box_outline_blank,
                 size: _markSize * 0.8,
                 color: habit.displayColor(theme).withValues(alpha: 0.7),
               )
-            : Icon(Icons.circle, size: 5, color: colors.outlineVariant);
+            : Icon(Icons.square, size: 5, color: colors.outlineVariant);
         meaning = 'not recorded';
     }
     return Semantics(

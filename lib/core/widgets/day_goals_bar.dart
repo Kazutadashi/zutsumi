@@ -125,7 +125,7 @@ class _DayGoalsBarState extends State<DayGoalsBar>
         color: isFull ? const Color(0xFFFFF4D8) : colors.surfaceContainer,
         elevation: 2,
         shadowColor: Colors.black26,
-        borderRadius: BorderRadius.circular(controlRadius + 4),
+        borderRadius: BorderRadius.zero,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: widget.onPressed,
@@ -190,8 +190,9 @@ const double _cardHeight = 44;
 /// A deeper gold, readable as text and icons on the pale gold card.
 const Color _deepGold = Color(0xFF8A5A00);
 
-/// One goal: its icon in a ring that fills as the goal gets done, and a
-/// filled disc once it is met.
+/// One goal: its icon in a square that fills from the bottom as the goal
+/// gets done, solid once it is met. (Squares, not rings: the app has no
+/// round shapes.)
 class _GoalRing extends StatelessWidget {
   const _GoalRing({required this.goal, required this.isFull});
 
@@ -208,17 +209,30 @@ class _GoalRing extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          if (isMet)
-            Container(
-              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            )
-          else
-            CircularProgressIndicator(
-              value: goal.progress ?? 0,
-              strokeWidth: 2.5,
-              color: accent,
-              backgroundColor: colors.outlineVariant,
+          // The empty square: an outline.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border.all(
+                  color: isMet ? accent : colors.outlineVariant,
+                  width: 2,
+                ),
+              ),
             ),
+          ),
+          // How much is done, filling up from the bottom.
+          Positioned.fill(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: FractionallySizedBox(
+                heightFactor: isMet ? 1 : (goal.progress ?? 0).clamp(0, 1),
+                widthFactor: 1,
+                child: ColoredBox(
+                  color: isMet ? accent : accent.withValues(alpha: 0.28),
+                ),
+              ),
+            ),
+          ),
           IconTheme(
             data: IconThemeData(
               size: 16,

@@ -334,15 +334,12 @@ class ChartPainter extends CustomPainter {
     final paint = Paint()..color = colors.data.withValues(alpha: _valueAlpha);
     for (final range in plot.ranges) {
       final x = layout.xOf(range.date);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTRB(
-            x - width / 2,
-            layout.yOf(range.high),
-            x + width / 2,
-            layout.yOf(range.low),
-          ),
-          Radius.circular(math.min(width / 2, 2)),
+      canvas.drawRect(
+        Rect.fromLTRB(
+          x - width / 2,
+          layout.yOf(range.high),
+          x + width / 2,
+          layout.yOf(range.low),
         ),
         paint,
       );
@@ -378,12 +375,16 @@ class ChartPainter extends CustomPainter {
           );
         }
       case ChartMark.dots:
-        // Smaller dots when many days share the width.
-        final radius = layout.dayWidth >= 4 ? 2.5 : 1.6;
+        // Small squares (the app has no round shapes), smaller when
+        // many days share the width.
+        final side = layout.dayWidth >= 4 ? 4.5 : 3.0;
         for (final value in plot.values) {
-          canvas.drawCircle(
-            Offset(layout.xOf(value.date), layout.yOf(value.value)),
-            radius,
+          canvas.drawRect(
+            Rect.fromCenter(
+              center: Offset(layout.xOf(value.date), layout.yOf(value.value)),
+              width: side,
+              height: side,
+            ),
             paintFor(value),
           );
         }
@@ -427,7 +428,7 @@ class ChartPainter extends CustomPainter {
       ..strokeWidth = 2
       ..style = PaintingStyle.stroke
       ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
+      ..strokeCap = StrokeCap.butt;
     for (final piece in plot.mean) {
       if (piece.length == 1) {
         // A one-day piece is a short dash, so it still shows.
@@ -465,9 +466,12 @@ class ChartPainter extends CustomPainter {
     );
     for (final value in plot.values) {
       if (value.date == day && plot.mark != ChartMark.none) {
-        canvas.drawCircle(
-          Offset(x, layout.yOf(value.value)),
-          4,
+        canvas.drawRect(
+          Rect.fromCenter(
+            center: Offset(x, layout.yOf(value.value)),
+            width: 8,
+            height: 8,
+          ),
           Paint()
             ..color = colors.selection
             ..style = PaintingStyle.stroke

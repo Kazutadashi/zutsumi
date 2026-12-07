@@ -665,6 +665,13 @@ Card headers show their icon in the accent color. Home tiles use their
 module's icon, so a glance says which tab a tile belongs to.
 
 
+**Sharp, never round.** The app is drawn in the isometric style of its
+icon and Home header: every corner is square (`controlRadius` and
+`cardRadius` are 0), and nothing is a circle. Progress fills squares,
+chart points are small squares, check boxes replace switches and radio
+buttons, and the color picker is a square. Icons from the icon font
+keep their own shapes.
+
 ## 9. Color
 
 1. **The phone's colors by default.** On Android 12 and later, Ippo

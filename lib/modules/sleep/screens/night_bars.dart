@@ -231,7 +231,7 @@ class _Bar extends StatelessWidget {
           : (_barsHeight * fraction).clamp(3, _barsHeight),
       decoration: BoxDecoration(
         color: fraction == null ? emptyColor : color,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+        borderRadius: BorderRadius.zero,
       ),
     );
   }

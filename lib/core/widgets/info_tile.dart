@@ -156,7 +156,7 @@ class HomeTileCard extends StatelessWidget {
                       height: 24,
                       decoration: BoxDecoration(
                         color: colors.primary,
-                        shape: BoxShape.circle,
+                        shape: BoxShape.rectangle,
                       ),
                       alignment: Alignment.center,
                       child: IconTheme(
@@ -369,7 +369,7 @@ class _Badge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
         color: tone.withValues(alpha: 0.18),
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: BorderRadius.zero,
       ),
       child: Text(
         text,

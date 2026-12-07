@@ -373,7 +373,7 @@ class _RemoveBackground extends StatelessWidget {
       padding: const EdgeInsets.only(right: Spacing.screen),
       decoration: BoxDecoration(
         color: colors.errorContainer,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.zero,
       ),
       child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
     );
