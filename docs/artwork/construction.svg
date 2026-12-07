@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1120" font-family="Inter, Roboto, Helvetica, Arial, sans-serif">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Zutsumi's icon, constructed: see docs/artwork/README.md. Every point is P(b, v, w) below. -->
+<rect width="1600" height="1120" fill="#FAFAFB"/>
+<text x="48.00" y="64.00" font-size="30" fill="#1C1D24" text-anchor="start" font-weight="600">Zutsumi's icon: construction</text>
+<text x="48.00" y="96.00" font-size="17" fill="#6B6E7A" text-anchor="start" font-weight="400">A ribbon folded into one step, in true isometric. Every length is a multiple of R, every angle 30°, 90° or 120°.</text>
+<clipPath id="drawing"><rect x="0" y="120" width="990" height="840"/></clipPath>
+<g stroke="#E4E6EC" stroke-width="1" clip-path="url(#drawing)">
+<line x1="-369.62" y1="870.00" x2="175.98" y2="1185.00" />
+<line x1="-369.62" y1="570.00" x2="175.98" y2="255.00" />
+<line x1="-304.66" y1="832.50" x2="240.93" y2="1147.50" />
+<line x1="-304.66" y1="607.50" x2="240.93" y2="292.50" />
+<line x1="-239.71" y1="795.00" x2="305.88" y2="1110.00" />
+<line x1="-239.71" y1="645.00" x2="305.88" y2="330.00" />
+<line x1="-174.76" y1="757.50" x2="370.84" y2="1072.50" />
+<line x1="-174.76" y1="682.50" x2="370.84" y2="367.50" />
+<line x1="-109.81" y1="720.00" x2="435.79" y2="1035.00" />
+<line x1="-109.81" y1="720.00" x2="435.79" y2="405.00" />
+<line x1="-44.86" y1="682.50" x2="500.74" y2="997.50" />
+<line x1="-44.86" y1="757.50" x2="500.74" y2="442.50" />
+<line x1="20.10" y1="645.00" x2="565.69" y2="960.00" />
+<line x1="20.10" y1="795.00" x2="565.69" y2="480.00" />
+<line x1="85.05" y1="607.50" x2="630.64" y2="922.50" />
+<line x1="85.05" y1="832.50" x2="630.64" y2="517.50" />
+<line x1="150.00" y1="570.00" x2="695.60" y2="885.00" />
+<line x1="150.00" y1="870.00" x2="695.60" y2="555.00" />
+<line x1="214.95" y1="532.50" x2="760.55" y2="847.50" />
+<line x1="214.95" y1="907.50" x2="760.55" y2="592.50" />
+<line x1="279.90" y1="495.00" x2="825.50" y2="810.00" />
+<line x1="279.90" y1="945.00" x2="825.50" y2="630.00" />
+<line x1="344.86" y1="457.50" x2="890.45" y2="772.50" />
+<line x1="344.86" y1="982.50" x2="890.45" y2="667.50" />
+<line x1="409.81" y1="420.00" x2="955.40" y2="735.00" />
+<line x1="409.81" y1="1020.00" x2="955.40" y2="705.00" />
+<line x1="474.76" y1="382.50" x2="1020.36" y2="697.50" />
+<line x1="474.76" y1="1057.50" x2="1020.36" y2="742.50" />
+<line x1="539.71" y1="345.00" x2="1085.31" y2="660.00" />
+<line x1="539.71" y1="1095.00" x2="1085.31" y2="780.00" />
+<line x1="604.66" y1="307.50" x2="1150.26" y2="622.50" />
+<line x1="604.66" y1="1132.50" x2="1150.26" y2="817.50" />
+<line x1="669.62" y1="270.00" x2="1215.21" y2="585.00" />
+<line x1="669.62" y1="1170.00" x2="1215.21" y2="855.00" />
+<line x1="734.57" y1="232.50" x2="1280.16" y2="547.50" />
+<line x1="734.57" y1="1207.50" x2="1280.16" y2="892.50" />
+<line x1="799.52" y1="195.00" x2="1345.12" y2="510.00" />
+<line x1="799.52" y1="1245.00" x2="1345.12" y2="930.00" />
+<line x1="864.47" y1="157.50" x2="1410.07" y2="472.50" />
+<line x1="864.47" y1="1282.50" x2="1410.07" y2="967.50" />
+</g>
+<polygon points="279.90,441.00 513.73,576.00 643.63,501.00 409.81,366.00" fill="#F2F2F4" stroke="#1C1D24" stroke-width="1.5" stroke-linejoin="miter"/>
+<polygon points="279.90,591.00 513.73,726.00 513.73,576.00 279.90,441.00" fill="#A9AAB4" stroke="#1C1D24" stroke-width="1.5" stroke-linejoin="miter"/>
+<polygon points="150.00,666.00 383.83,801.00 513.73,726.00 279.90,591.00" fill="#F2F2F4" stroke="#1C1D24" stroke-width="1.5" stroke-linejoin="miter"/>
+<polygon points="150.00,720.00 383.83,855.00 383.83,801.00 150.00,666.00" fill="#A9AAB4" stroke="#1C1D24" stroke-width="1.5" stroke-linejoin="miter"/>
+<polygon points="383.83,855.00 383.83,801.00 513.73,726.00 513.73,576.00 643.63,501.00 643.63,555.00 560.50,603.00 560.50,753.00" fill="#5B5D6B" stroke="#1C1D24" stroke-width="1.5" stroke-linejoin="miter"/>
+<g stroke="#6B6E7A" stroke-width="1" stroke-dasharray="5 5" fill="none">
+<line x1="150.00" y1="720.00" x2="150.00" y2="666.00" />
+<line x1="150.00" y1="666.00" x2="279.90" y2="591.00" />
+<line x1="279.90" y1="591.00" x2="279.90" y2="441.00" />
+<line x1="279.90" y1="441.00" x2="409.81" y2="366.00" />
+<line x1="409.81" y1="366.00" x2="409.81" y2="420.00" />
+<line x1="409.81" y1="420.00" x2="326.67" y2="468.00" />
+<line x1="326.67" y1="468.00" x2="326.67" y2="618.00" />
+<line x1="326.67" y1="618.00" x2="150.00" y2="720.00" />
+<line x1="409.81" y1="420.00" x2="643.63" y2="555.00" />
+<line x1="326.67" y1="468.00" x2="560.50" y2="603.00" />
+<line x1="326.67" y1="618.00" x2="560.50" y2="753.00" />
+</g>
+<circle cx="150.00" cy="720.00" r="5" fill="#3F5DBF"/>
+<text x="138.00" y="744.00" font-size="19" fill="#3F5DBF" text-anchor="end" font-weight="600">O</text>
+<line x1="130.00" y1="330.00" x2="280.00" y2="330.00" stroke="#3F5DBF" stroke-width="1" stroke-dasharray="3 4"/>
+<line x1="150.00" y1="330.00" x2="232.27" y2="377.50" stroke="#3F5DBF" stroke-width="2.5"/>
+<polygon points="232.27,377.50 219.47,375.25 223.93,367.53" fill="#3F5DBF"/>
+<text x="240.27" y="393.50" font-size="18" fill="#3F5DBF" text-anchor="start" font-weight="600" font-style="italic">w  across</text>
+<line x1="150.00" y1="330.00" x2="232.27" y2="282.50" stroke="#3F5DBF" stroke-width="2.5"/>
+<polygon points="232.27,282.50 223.93,292.47 219.47,284.75" fill="#3F5DBF"/>
+<text x="240.27" y="278.50" font-size="18" fill="#3F5DBF" text-anchor="start" font-weight="600" font-style="italic">b  back</text>
+<line x1="150.00" y1="330.00" x2="150.00" y2="235.00" stroke="#3F5DBF" stroke-width="2.5"/>
+<polygon points="150.00,235.00 154.46,247.21 145.54,247.21" fill="#3F5DBF"/>
+<text x="150.00" y="223.00" font-size="18" fill="#3F5DBF" text-anchor="middle" font-weight="600" font-style="italic">v  up</text>
+<path d="M208.00,330.00 A58,58 0 0 1 200.23,359.00" fill="none" stroke="#3F5DBF" stroke-width="1.5"/>
+<text x="214.00" y="350.00" font-size="15" fill="#3F5DBF" text-anchor="start" font-weight="600">30°</text>
+<path d="M200.23,301.00 A58,58 0 0 1 208.00,330.00" fill="none" stroke="#3F5DBF" stroke-width="1.5"/>
+<text x="214.00" y="322.00" font-size="15" fill="#3F5DBF" text-anchor="start" font-weight="600">30°</text>
+<path d="M150.00,296.00 A34,34 0 0 1 179.44,347.00" fill="none" stroke="#3F5DBF" stroke-width="1.5"/>
+<text x="142.00" y="356.00" font-size="13" fill="#3F5DBF" text-anchor="end" font-weight="400">120° from v to w</text>
+<line x1="150.00" y1="720.00" x2="91.54" y2="686.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="150.00" y1="666.00" x2="91.54" y2="632.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="91.54" y1="686.25" x2="91.54" y2="632.25" stroke="#1C1D24" stroke-width="1.5"/>
+<rect x="88.54" y="683.25" width="6" height="6" fill="#1C1D24"/>
+<rect x="88.54" y="629.25" width="6" height="6" fill="#1C1D24"/>
+<text x="57.54" y="667.25" font-size="19" fill="#1C1D24" text-anchor="middle" font-weight="600">0.36R</text>
+<line x1="383.83" y1="801.00" x2="481.25" y2="857.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="513.73" y1="726.00" x2="611.16" y2="782.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="481.25" y1="857.25" x2="611.16" y2="782.25" stroke="#1C1D24" stroke-width="1.5"/>
+<rect x="478.25" y="854.25" width="6" height="6" fill="#1C1D24"/>
+<rect x="608.16" y="779.25" width="6" height="6" fill="#1C1D24"/>
+<text x="568.21" y="845.75" font-size="19" fill="#1C1D24" text-anchor="middle" font-weight="600">R</text>
+<line x1="513.73" y1="726.00" x2="611.16" y2="782.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="513.73" y1="576.00" x2="611.16" y2="632.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="611.16" y1="782.25" x2="611.16" y2="632.25" stroke="#1C1D24" stroke-width="1.5"/>
+<rect x="608.16" y="779.25" width="6" height="6" fill="#1C1D24"/>
+<rect x="608.16" y="629.25" width="6" height="6" fill="#1C1D24"/>
+<text x="637.16" y="715.25" font-size="19" fill="#1C1D24" text-anchor="middle" font-weight="600">R</text>
+<line x1="513.73" y1="576.00" x2="559.20" y2="602.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="643.63" y1="501.00" x2="689.10" y2="527.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="559.20" y1="602.25" x2="689.10" y2="527.25" stroke="#1C1D24" stroke-width="1.5"/>
+<rect x="556.20" y="599.25" width="6" height="6" fill="#1C1D24"/>
+<rect x="686.10" y="524.25" width="6" height="6" fill="#1C1D24"/>
+<text x="646.15" y="586.75" font-size="19" fill="#1C1D24" text-anchor="middle" font-weight="600">R</text>
+<line x1="150.00" y1="720.00" x2="104.53" y2="746.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="383.83" y1="855.00" x2="338.36" y2="881.25" stroke="#6B6E7A" stroke-width="1"/>
+<line x1="104.53" y1="746.25" x2="338.36" y2="881.25" stroke="#1C1D24" stroke-width="1.5"/>
+<rect x="101.53" y="743.25" width="6" height="6" fill="#1C1D24"/>
+<rect x="335.36" y="878.25" width="6" height="6" fill="#1C1D24"/>
+<text x="195.45" y="843.75" font-size="19" fill="#1C1D24" text-anchor="middle" font-weight="600">1.8R</text>
+<text x="1030.00" y="160.00" font-size="21" fill="#1C1D24" text-anchor="start" font-weight="600">The profile, extruded across 1.8R</text>
+<g stroke="#E4E6EC" stroke-width="1">
+<line x1="1090.00" y1="470.00" x2="1090.00" y2="294.00" />
+<line x1="1117.50" y1="470.00" x2="1117.50" y2="294.00" />
+<line x1="1145.00" y1="470.00" x2="1145.00" y2="294.00" />
+<line x1="1172.50" y1="470.00" x2="1172.50" y2="294.00" />
+<line x1="1200.00" y1="470.00" x2="1200.00" y2="294.00" />
+<line x1="1227.50" y1="470.00" x2="1227.50" y2="294.00" />
+<line x1="1255.00" y1="470.00" x2="1255.00" y2="294.00" />
+<line x1="1282.50" y1="470.00" x2="1282.50" y2="294.00" />
+<line x1="1310.00" y1="470.00" x2="1310.00" y2="294.00" />
+<line x1="1090.00" y1="470.00" x2="1315.50" y2="470.00" />
+<line x1="1090.00" y1="442.50" x2="1315.50" y2="442.50" />
+<line x1="1090.00" y1="415.00" x2="1315.50" y2="415.00" />
+<line x1="1090.00" y1="387.50" x2="1315.50" y2="387.50" />
+<line x1="1090.00" y1="360.00" x2="1315.50" y2="360.00" />
+<line x1="1090.00" y1="332.50" x2="1315.50" y2="332.50" />
+<line x1="1090.00" y1="305.00" x2="1315.50" y2="305.00" />
+</g>
+<polygon points="1090.00,470.00 1090.00,430.40 1200.00,430.40 1200.00,320.40 1310.00,320.40 1310.00,360.00 1239.60,360.00 1239.60,470.00" fill="#5B5D6B" stroke="#1C1D24" stroke-width="1.5"/>
+<rect x="1087.00" y="467.00" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1087.00" y="427.40" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1197.00" y="427.40" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1197.00" y="317.40" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1307.00" y="317.40" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1307.00" y="357.00" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1236.60" y="357.00" width="6" height="6" fill="#3F5DBF"/>
+<rect x="1236.60" y="467.00" width="6" height="6" fill="#3F5DBF"/>
+<text x="1082.00" y="492.00" font-size="14" fill="#6B6E7A" text-anchor="end" font-weight="400">(0, 0)</text>
+<text x="1080.00" y="430.40" font-size="14" fill="#6B6E7A" text-anchor="end" font-weight="400">(0, 0.36)</text>
+<text x="1190.00" y="422.40" font-size="14" fill="#6B6E7A" text-anchor="end" font-weight="400">(1, 0.36)</text>
+<text x="1192.00" y="310.40" font-size="14" fill="#6B6E7A" text-anchor="end" font-weight="400">(1, 1.36)</text>
+<text x="1318.00" y="310.40" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">(2, 1.36)</text>
+<text x="1320.00" y="380.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">(2, 1)</text>
+<text x="1249.60" y="386.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">(1.36, 1)</text>
+<text x="1247.60" y="492.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">(1.36, 0)</text>
+<text x="1030.00" y="540.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">Points (b, v), in R: b back from the front edge, v up; as the end shows it.</text>
+<text x="1030.00" y="600.00" font-size="21" fill="#1C1D24" text-anchor="start" font-weight="600">Projection</text>
+<text x="1030.00" y="632.00" font-size="15" fill="#1C1D24" text-anchor="start" font-weight="600">P(b, v, w) = O + ( (b + w)·R·cos 30°,  (w − b)·R·sin 30° − v·R )</text>
+<text x="1030.00" y="656.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">w across the ribbon (0 to 1.8), b back, v up; y points down.</text>
+<text x="1030.00" y="680.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">Faces are filled by the way they face: tops, fronts (toward</text>
+<text x="1030.00" y="704.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">the viewer, left), and the end (toward the right).</text>
+<text x="1030.00" y="760.00" font-size="21" fill="#1C1D24" text-anchor="start" font-weight="600">On the 108 × 108 adaptive icon</text>
+<text x="1030.00" y="790.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">R = 50 / (3.8 · cos 30°) ≈ 15.193: the step is 50 wide (3.8R·cos 30°)</text>
+<text x="1030.00" y="814.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">and 49.5 high (1.9R + 1.36R), centered at (54, 54).</text>
+<text x="1030.00" y="838.00" font-size="15" fill="#6B6E7A" text-anchor="start" font-weight="400">O = (29, 54 + 0.73R) ≈ (29, 65.09). Inside the 66 × 66 never cropped.</text>
+<rect x="1360" y="860" width="172.8" height="172.8" fill="#1C1D24"/>
+<rect x="1388.80" y="888.80" width="115.20" height="115.20" fill="none" stroke="#8A8D99" stroke-width="1.5" stroke-dasharray="4 3"/>
+<rect x="1393.60" y="893.60" width="105.60" height="105.60" fill="none" stroke="#3F5DBF" stroke-width="1.5" stroke-dasharray="4 3"/>
+<polygon points="1427.45,918.93 1465.35,940.81 1486.40,928.65 1448.51,906.78" fill="#F2F2F4"/>
+<polygon points="1427.45,943.24 1465.35,965.12 1465.35,940.81 1427.45,918.93" fill="#A9AAB4"/>
+<polygon points="1406.40,955.39 1444.29,977.27 1465.35,965.12 1427.45,943.24" fill="#F2F2F4"/>
+<polygon points="1406.40,964.15 1444.29,986.02 1444.29,977.27 1406.40,955.39" fill="#A9AAB4"/>
+<polygon points="1444.29,986.02 1444.29,977.27 1465.35,965.12 1465.35,940.81 1486.40,928.65 1486.40,937.41 1472.93,945.18 1472.93,969.49" fill="#5B5D6B"/>
+<text x="1348.00" y="876.00" font-size="14" fill="#6B6E7A" text-anchor="end" font-weight="400">108</text>
+<text x="1348.00" y="900.00" font-size="14" fill="#8A8D99" text-anchor="end" font-weight="400">72 shown</text>
+<text x="1348.00" y="924.00" font-size="14" fill="#3F5DBF" text-anchor="end" font-weight="400">66 safe</text>
+<text x="1348.00" y="948.00" font-size="14" fill="#6B6E7A" text-anchor="end" font-weight="400">50 step</text>
+<text x="48.00" y="1000.00" font-size="21" fill="#1C1D24" text-anchor="start" font-weight="600">Colors</text>
+<rect x="48" y="1020" width="44" height="44" fill="#F2F2F4" stroke="#1C1D24" stroke-width="1"/>
+<text x="104.00" y="1038.00" font-size="16" fill="#1C1D24" text-anchor="start" font-weight="600">Tops</text>
+<text x="104.00" y="1060.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">#F2F2F4  ·  mono 100 %</text>
+<rect x="278" y="1020" width="44" height="44" fill="#A9AAB4" stroke="#1C1D24" stroke-width="1"/>
+<text x="334.00" y="1038.00" font-size="16" fill="#1C1D24" text-anchor="start" font-weight="600">Fronts</text>
+<text x="334.00" y="1060.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">#A9AAB4  ·  mono 60 %</text>
+<rect x="508" y="1020" width="44" height="44" fill="#5B5D6B" stroke="#1C1D24" stroke-width="1"/>
+<text x="564.00" y="1038.00" font-size="16" fill="#1C1D24" text-anchor="start" font-weight="600">End</text>
+<text x="564.00" y="1060.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">#5B5D6B  ·  mono 35 %</text>
+<rect x="738" y="1020" width="44" height="44" fill="#1C1D24" stroke="#1C1D24" stroke-width="1"/>
+<text x="794.00" y="1038.00" font-size="16" fill="#1C1D24" text-anchor="start" font-weight="600">Ground</text>
+<text x="794.00" y="1060.00" font-size="14" fill="#6B6E7A" text-anchor="start" font-weight="400">#1C1D24 → #0D0E12</text>
+</svg>

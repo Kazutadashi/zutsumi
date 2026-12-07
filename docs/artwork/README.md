@@ -5,6 +5,30 @@ faces, seen in true isometric, in three grays on a near-black ground.
 Everything below is enough to redraw it exactly in any tool.
 `launcher-icon.svg` is the reference drawing.
 
+![The icon's construction: the solid with its axes, every length in R,
+the profile, the projection and the colors](construction.svg)
+
+`construction.svg` is the construction sheet: the solid on its
+isometric grid, the three axes and their angles, every length as a
+multiple of R, the profile, the formula that places every point, its
+place on the adaptive icon, and the colors.
+
+## The formula
+
+Every corner of the icon is one point of the profile (below) at one
+end of the ribbon, projected the same way. With `b` back from the front
+edge, `v` up and `w` across the ribbon, all in R, on a canvas whose y
+points down:
+
+```
+P(b, v, w) = O + ( (b + w)·R·cos 30°,  (w − b)·R·sin 30° − v·R )
+```
+
+On Android's 108 × 108 grid, R = 50 / (3.8 · cos 30°) ≈ 15.193 (the
+step is then 50 wide) and O = (29, 54 + 0.73R) ≈ (29, 65.09), which
+centers it at (54, 54). The points of `launcher-icon.svg` are exactly
+these, rounded to two decimals.
+
 ## The shape
 
 Measured in R, the length of one step.
