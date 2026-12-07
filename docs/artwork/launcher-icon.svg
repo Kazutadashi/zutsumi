@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
   <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
   <!-- Ippo's launcher icon, drawn for Ippo: a thick ribbon folded into
-       one step (一歩, "one step"), lit from above, in deep blues on the
+       one step (一歩, "one step"), its top edges cut in a chiseled bevel,
+       lit from above, in deep blues on the
        night navy of the Home header. On the 108 x 108 grid of an Android
        adaptive icon: launchers show the middle 72 x 72, cut to their own
        shape, and the ribbon (50 x 51) sits well inside the 66 x 66
@@ -15,15 +16,19 @@
     <linearGradient id="front" x1="40" y1="40" x2="60" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6C84EE"/><stop offset="1" stop-color="#4257C7"/></linearGradient>
     <linearGradient id="right" x1="60" y1="40" x2="80" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#33409C"/><stop offset="1" stop-color="#1E276E"/></linearGradient>
     <linearGradient id="edge" x1="30" y1="60" x2="70" y2="90" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2E3A92"/><stop offset="1" stop-color="#1B2361"/></linearGradient>
-    <clipPath id="face0"><path d="M58.97,28.58 L78.85,40.06 L63.94,48.67 L44.06,37.19 Z"/></clipPath>
-    <clipPath id="face1"><path d="M44.06,54.41 L63.94,65.89 L49.03,74.5 L29.15,63.02 Z"/></clipPath>
+    <linearGradient id="chf" x1="30" y1="40" x2="80" y2="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F4F7FF"/><stop offset="1" stop-color="#C9D6FF"/></linearGradient>
+    <linearGradient id="chr" x1="60" y1="30" x2="80" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#8A9DF0"/><stop offset="1" stop-color="#6278DC"/></linearGradient>
   </defs>
   <rect width="108" height="108" fill="url(#night)"/>
-  <path d="M78.85,40.06 L63.94,48.67 L63.94,65.89 L49.03,74.5 L49.03,79.42 L68.2,68.35 L68.2,51.13 L78.85,44.98 Z" fill="url(#right)" stroke="url(#right)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M58.97,28.58 L78.85,40.06 L63.94,48.67 L44.06,37.19 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M44.06,54.41 L63.94,65.89 L63.94,48.67 L44.06,37.19 Z" fill="url(#front)" stroke="url(#front)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M44.06,54.41 L63.94,65.89 L49.03,74.5 L29.15,63.02 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M29.15,67.94 L49.03,79.42 L49.03,74.5 L29.15,63.02 Z" fill="url(#edge)" stroke="url(#edge)" stroke-width="0.25" stroke-linejoin="round"/>
-  <path d="M44.06,37.19 L63.94,48.67 L78.85,40.06" clip-path="url(#face0)" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="1.6" stroke-linejoin="round"/>
-  <path d="M29.15,63.02 L49.03,74.5 L63.94,65.89" clip-path="url(#face1)" fill="none" stroke="#F0F4FF" stroke-opacity="0.85" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M78.85,41.96 L63.94,50.57 L63.94,67.79 L49.03,76.4 L49.03,79.42 L68.2,68.35 L68.2,51.13 L78.85,44.98 Z" fill="url(#right)" stroke="url(#right)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M58.97,28.58 L77.21,39.11 L63.94,46.77 L45.7,36.24 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M77.21,39.11 L63.94,46.77 L65.59,49.62 L78.85,41.96 Z" fill="url(#chr)" stroke="url(#chr)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M63.94,46.77 L62.3,49.62 L63.94,50.57 L65.59,49.62 Z" fill="url(#chf)" stroke="url(#chf)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M45.7,36.24 L63.94,46.77 L62.3,49.62 L44.06,39.09 Z" fill="url(#chf)" stroke="url(#chf)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M44.06,54.41 L62.3,64.94 L63.94,67.79 L63.94,50.57 L44.06,39.09 Z" fill="url(#front)" stroke="url(#front)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M44.06,54.41 L62.3,64.94 L49.03,72.6 L30.79,62.07 Z" fill="url(#top)" stroke="url(#top)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M62.3,64.94 L49.03,72.6 L50.67,75.45 L63.94,67.79 Z" fill="url(#chr)" stroke="url(#chr)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M49.03,72.6 L47.38,75.45 L49.03,76.4 L50.67,75.45 Z" fill="url(#chf)" stroke="url(#chf)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M30.79,62.07 L49.03,72.6 L47.38,75.45 L29.15,64.92 Z" fill="url(#chf)" stroke="url(#chf)" stroke-width="0.25" stroke-linejoin="round"/>
+  <path d="M29.15,67.94 L49.03,79.42 L49.03,76.4 L29.15,64.92 Z" fill="url(#edge)" stroke="url(#edge)" stroke-width="0.25" stroke-linejoin="round"/>
 </svg>
