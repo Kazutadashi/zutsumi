@@ -8,20 +8,23 @@ Everything below is enough to redraw it exactly in any tool.
 ![The icon's construction: the solid with its axes, every length in R,
 the profile, the projection and the colors](construction.svg)
 
-`construction.svg` is the construction sheet: the solid on its
-isometric grid, the three axes and their angles, every length as a
-multiple of R, the profile, the formula that places every point, its
-place on the adaptive icon, and the colors.
+`construction.svg` is the construction sheet: the solid in its own
+isometric axes with every length as a multiple of R, the profile, the
+projection, its place on the adaptive icon, and the colors. Its source
+is `construction.tex` (LaTeX with TikZ), where the solid is drawn in
+the ribbon's own axes, so every corner is written as (w, b, v) in R.
+To rebuild it: `pdflatex construction.tex`, then
+`pdftocairo -svg construction.pdf construction.svg`.
 
 ## The formula
 
-Every corner of the icon is one point of the profile (below) at one
-end of the ribbon, projected the same way. With `b` back from the front
-edge, `v` up and `w` across the ribbon, all in R, on a canvas whose y
-points down:
+With `w` across the ribbon (0 to 1.8), `b` back from the front edge and
+`v` up, all in R, every corner of the icon is one point of the profile
+(below) at one end of the ribbon, placed on a canvas whose y points
+down by
 
 ```
-P(b, v, w) = O + ( (b + w)·R·cos 30°,  (w − b)·R·sin 30° − v·R )
+P(w, b, v) = O + R · ( (w + b)·cos 30°,  (w − b)·sin 30° − v )
 ```
 
 On Android's 108 × 108 grid, R = 50 / (3.8 · cos 30°) ≈ 15.193 (the

@@ -1,0 +1,199 @@
+% SPDX-License-Identifier: GPL-3.0-or-later
+%
+% Zutsumi's icon, constructed: the source of construction.svg.
+%
+% The solid is drawn in its own isometric coordinates: TikZ's x, y and z
+% axes are the icon's w (across), b (back) and v (up), each R long, so
+% every corner below is literally (w, b, v) in units of R. See
+% docs/artwork/README.md.
+%
+% Build (needs a TeX installation with TikZ, and poppler's pdftocairo):
+%   pdflatex construction.tex
+%   pdftocairo -svg construction.pdf construction.svg
+\documentclass[border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc}
+\renewcommand{\familydefault}{\sfdefault}
+
+% The icon's colors (docs/artwork/README.md).
+\definecolor{tops}{HTML}{F2F2F4}
+\definecolor{fronts}{HTML}{A9AAB4}
+\definecolor{ends}{HTML}{5B5D6B}
+\definecolor{groundtop}{HTML}{1C1D24}
+\definecolor{groundbottom}{HTML}{0D0E12}
+% The sheet's own colors.
+\definecolor{ink}{HTML}{1C1D24}
+\definecolor{muted}{HTML}{6B6E7A}
+\definecolor{grid}{HTML}{E2E4EA}
+\definecolor{axis}{HTML}{3F5DBF}
+\definecolor{paper}{HTML}{FAFAFB}
+
+\tikzset{
+  edge/.style={draw=ink, line width=0.7pt, line join=miter},
+  hidden/.style={draw=muted, line width=0.4pt, dash pattern=on 2.5pt off 2pt},
+  gridline/.style={draw=grid, line width=0.35pt},
+  extension/.style={draw=muted, line width=0.35pt},
+  dimension/.style={draw=ink, line width=0.5pt,
+    {Bar[width=5pt]Latex[length=5pt,width=3.5pt]}-{Latex[length=5pt,width=3.5pt]Bar[width=5pt]}},
+  dimlabel/.style={fill=paper, inner sep=2pt, font=\small},
+  axisarrow/.style={draw=axis, line width=1pt, -{Latex[length=6pt,width=4.5pt]}},
+  corner/.style={fill=axis, minimum size=3.2pt, inner sep=0pt, rectangle},
+  panel/.style={font=\bfseries\large, anchor=north west, ink},
+  note/.style={font=\small, text=muted, anchor=north west, align=left},
+}
+
+% A dimension from #1 to #2, drawn #3 away from them, labeled #4.
+\newcommand{\dimto}[4]{%
+  \draw[extension] (#1) -- ($(#1)+#3$);
+  \draw[extension] (#2) -- ($(#2)+#3$);
+  \draw[dimension] ($(#1)+#3$) -- ($(#2)+#3$) node[midway, dimlabel] {#4};
+}
+
+\begin{document}
+\begin{tikzpicture}[line cap=butt]
+  % The sheet: 26 × 17.5 cm.
+  \fill[paper] (0,0) rectangle (26,17.5);
+  \node[anchor=north west, font=\bfseries\LARGE, ink] at (1,16.8)
+    {Zutsumi's icon: construction};
+  \node[anchor=north west, text=muted] at (1,15.9)
+    {A ribbon folded into one step, in true isometric.
+     Every length is a multiple of $R$; every angle is $30^\circ$, $90^\circ$ or $120^\circ$.};
+  \draw[grid, line width=0.6pt] (1,15.1) -- (25,15.1);
+  \draw[grid, line width=0.6pt] (15.4,14.6) -- (15.4,3.2);
+  \draw[grid, line width=0.6pt] (1,2.8) -- (25,2.8);
+
+  % ------------------------------------------------------------------
+  % 1. The solid.
+  \node[panel] at (1,14.8) {1\quad The solid};
+  \node[note] at (1,14.05) {Each corner is a point $(w, b, v)$, in $R$, of the
+    ribbon's own axes.};
+  \tikzset{iso/.style={shift={(3.6,5.7)},
+      x={(0.8660*2.45cm,-0.5*2.45cm)},  % w: across, 30° below the horizontal
+      y={(0.8660*2.45cm, 0.5*2.45cm)},  % b: back, 30° above the horizontal
+      z={(0cm,2.45cm)}}}                % v: up
+  % The ground's grid, every R/2, within the panel.
+  \begin{scope}
+    \clip (1,3.1) rectangle (15.1,13.4);
+    \begin{scope}[iso]
+      \foreach \t in {-2,-1.5,...,4} {
+        \draw[gridline] (\t,-2,0) -- (\t,4,0);
+        \draw[gridline] (-2,\t,0) -- (4,\t,0);
+      }
+    \end{scope}
+  \end{scope}
+  \begin{scope}[iso]
+    % Faces, from the back to the front.
+    \filldraw[edge, fill=tops]   (0,1,1.36) -- (1.8,1,1.36) -- (1.8,2,1.36) -- (0,2,1.36) -- cycle;
+    \filldraw[edge, fill=fronts] (0,1,0.36) -- (1.8,1,0.36) -- (1.8,1,1.36) -- (0,1,1.36) -- cycle;
+    \filldraw[edge, fill=tops]   (0,0,0.36) -- (1.8,0,0.36) -- (1.8,1,0.36) -- (0,1,0.36) -- cycle;
+    \filldraw[edge, fill=fronts] (0,0,0) -- (1.8,0,0) -- (1.8,0,0.36) -- (0,0,0.36) -- cycle;
+    \filldraw[edge, fill=ends]   (1.8,0,0) -- (1.8,0,0.36) -- (1.8,1,0.36) -- (1.8,1,1.36)
+      -- (1.8,2,1.36) -- (1.8,2,1) -- (1.8,1.36,1) -- (1.8,1.36,0) -- cycle;
+    % Hidden edges: the profile at w = 0, and the three edges across.
+    \draw[hidden] (0,0,0) -- (0,1.36,0) -- (0,1.36,1) -- (0,2,1) -- (0,2,1.36);
+    \draw[hidden] (0,1.36,0) -- (1.8,1.36,0);
+    \draw[hidden] (0,1.36,1) -- (1.8,1.36,1);
+    \draw[hidden] (0,2,1) -- (1.8,2,1);
+    % Dimensions.
+    \dimto{0,0,0}{1.8,0,0}{(0,-0.5,0)}{$1.8R$}
+    \dimto{0,0,0}{0,0,0.36}{(-0.42,0,0)}{$0.36R$}
+    \dimto{1.8,0,0.36}{1.8,1,0.36}{(0.5,0,0)}{$R$}
+    \dimto{1.8,1,0.36}{1.8,1,1.36}{(0.5,0,0)}{$R$}
+    \dimto{1.8,1,1.36}{1.8,2,1.36}{(0.5,0,0)}{$R$}
+    % The origin.
+    \fill[axis] (0,0,0) circle[radius=2.2pt];
+    \node[axis, anchor=north east, font=\bfseries] at (0,0,0) {$O$};
+  \end{scope}
+  % The axes, apart from the solid.
+  \begin{scope}[shift={(11.0,11.4)}]
+    \draw[axis, line width=0.4pt, dash pattern=on 2pt off 2pt] (-0.4,0) -- (2.3,0);
+    \draw[axisarrow] (0,0) -- (-30:1.9) node[right, axis] {$w$\ \ across};
+    \draw[axisarrow] (0,0) -- (30:1.9) node[right, axis] {$b$\ \ back};
+    \draw[axisarrow] (0,0) -- (90:1.9) node[above, axis] {$v$\ \ up};
+    \draw[axis, line width=0.5pt] (0:1.25) arc[start angle=0, end angle=30, radius=1.25];
+    \draw[axis, line width=0.5pt] (0:1.25) arc[start angle=0, end angle=-30, radius=1.25];
+    \node[axis, font=\small] at (15:1.6) {$30^\circ$};
+    \node[axis, font=\small] at (-15:1.6) {$30^\circ$};
+    \draw[axis, line width=0.5pt] (90:0.6) arc[start angle=90, end angle=-30, radius=0.6];
+    \node[axis, font=\small, anchor=east] at (200:0.35) {$120^\circ$};
+  \end{scope}
+
+  % ------------------------------------------------------------------
+  % 2. The profile.
+  \node[panel] at (16,14.8) {2\quad The profile};
+  \node[note] at (16,14.05) {The end face, true size: $(b, v)$ in $R$.
+    Both treads are $R$ deep.};
+  \begin{scope}[shift={(17.9,10.05)}, scale=2.0]
+    \foreach \t in {0,0.25,...,2} \draw[gridline] (\t,-0.05) -- (\t,1.45);
+    \foreach \t in {0,0.25,...,1.25} \draw[gridline] (-0.05,\t) -- (2.05,\t);
+    \filldraw[edge, fill=ends] (0,0) -- (0,0.36) -- (1,0.36) -- (1,1.36) -- (2,1.36)
+      -- (2,1) -- (1.36,1) -- (1.36,0) -- cycle;
+    \foreach \p/\pos/\txt in {
+        {0,0}/below left/{(0,0)}, {0,0.36}/left/{(0,\,0.36)},
+        {1,0.36}/above left/{(1,\,0.36)}, {1,1.36}/above left/{(1,\,1.36)},
+        {2,1.36}/above right/{(2,\,1.36)}, {2,1}/right/{(2,\,1)},
+        {1.36,1}/below right/{(1.36,\,1)}, {1.36,0}/below right/{(1.36,\,0)}} {
+      \node[corner] at (\p) {};
+      \node[\pos, font=\footnotesize, text=muted, inner sep=2.5pt] at (\p) {$\txt$};
+    }
+  \end{scope}
+
+  % ------------------------------------------------------------------
+  % 3. The projection.
+  \draw[grid, line width=0.6pt] (16,9.4) -- (25,9.4);
+  \node[panel] at (16,9.1) {3\quad Projection};
+  \node[anchor=north west, ink] at (16,8.3) {%
+    $\displaystyle \mathbf{P}(w, b, v) \;=\; \mathbf{O} \;+\; R
+      \begin{pmatrix} (w + b)\cos 30^\circ \\[2pt] (w - b)\sin 30^\circ - v \end{pmatrix}$};
+  \node[note] at (16,6.85) {On screen, with $y$ pointing down.
+    $0 \le w \le 1.8$, and $(b, v)$\\is a corner of the profile.
+    Every corner of the icon is one of these.};
+
+  % ------------------------------------------------------------------
+  % 4. On the adaptive icon.
+  \draw[grid, line width=0.6pt] (16,5.75) -- (25,5.75);
+  \node[panel] at (16,5.45) {4\quad On the $108 \times 108$ icon};
+  \node[anchor=north west, ink] at (16,4.7) {%
+    $R = \dfrac{50}{3.8\cos 30^\circ} \approx 15.193$};
+  \node[anchor=north west, ink] at (16,3.75) {%
+    $\mathbf{O} = (29,\ 54 + 0.73R)$};
+  \node[note] at (19.6,3.68) {centered at $(54, 54)$};
+  % The 108 grid, 1 unit = 0.02 cm, y down as on screen.
+  \begin{scope}[shift={(22.6,5.35)}, x=0.0222cm, y=-0.0222cm]
+    \shade[top color=groundtop, bottom color=groundbottom] (0,0) rectangle (108,108);
+    \draw[muted, line width=0.4pt, dash pattern=on 2pt off 1.5pt] (18,18) rectangle (90,90);
+    \draw[axis, line width=0.5pt, dash pattern=on 2pt off 1.5pt] (21,21) rectangle (87,87);
+    \fill[tops]   (42.16,36.83) -- (65.84,50.5) -- (79,42.91) -- (55.32,29.24) -- cycle;
+    \fill[fronts] (42.16,52.03) -- (65.84,65.7) -- (65.84,50.5) -- (42.16,36.83) -- cycle;
+    \fill[tops]   (29,59.62) -- (52.68,73.29) -- (65.84,65.7) -- (42.16,52.03) -- cycle;
+    \fill[fronts] (29,65.09) -- (52.68,78.76) -- (52.68,73.29) -- (29,59.62) -- cycle;
+    \fill[ends]   (52.68,78.76) -- (52.68,73.29) -- (65.84,65.7) -- (65.84,50.5) -- (79,42.91)
+      -- (79,48.38) -- (70.58,53.24) -- (70.58,68.43) -- cycle;
+    \node[font=\scriptsize, text=muted, anchor=south west, inner sep=1pt] at (0,0) {108};
+    \node[font=\scriptsize, text=axis, anchor=north west, inner sep=1pt] at (21,87) {66};
+  \end{scope}
+
+  % ------------------------------------------------------------------
+  % 5. Colors.
+  \node[panel] at (1,2.55) {5\quad Colors};
+  \foreach \i/\col/\name/\hex/\mono in {
+      0/tops/Tops/F2F2F4/100\,\%, 1/fronts/Fronts/A9AAB4/60\,\%,
+      2/ends/End/5B5D6B/35\,\%} {
+    \begin{scope}[shift={(4.6+\i*5.2,0.75)}]
+      \filldraw[draw=ink, line width=0.4pt, fill=\col] (0,0) rectangle (1,1);
+      \node[anchor=north west, font=\bfseries] at (1.3,1.05) {\name};
+      \node[anchor=north west, font=\small\ttfamily, text=muted] at (1.3,0.5) {\#\hex};
+      \node[anchor=north west, font=\small, text=muted] at (2.75,0.5) {mono \mono};
+    \end{scope}
+  }
+  \begin{scope}[shift={(20.2,0.75)}]
+    \shade[top color=groundtop, bottom color=groundbottom] (0,0) rectangle (1,1);
+    \draw[ink, line width=0.4pt] (0,0) rectangle (1,1);
+    \node[anchor=north west, font=\bfseries] at (1.3,1.05) {Ground};
+    \node[anchor=north west, font=\small\ttfamily, text=muted] at (1.3,0.5) {\#1C1D24 $\to$ \#0D0E12};
+  \end{scope}
+\end{tikzpicture}
+\end{document}
