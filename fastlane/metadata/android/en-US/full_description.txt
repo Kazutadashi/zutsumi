@@ -4,22 +4,23 @@
 
 <p><b>What it does</b></p>
 <ul>
-<li><b>Home</b> shows your day in one place, with a small table of the past week.</li>
+<li><b>Home</b> shows your day in one place: the day's goals, a small table of the past week, and a tile for each part of the app.</li>
 <li><b>Habits:</b> tick them off in a grid. A habit can be daily, a few times a week, or every few days, and the days in between won't count against you.</li>
 <li><b>Food:</b> save the foods you eat often, with the numbers from their labels, then log the amount you ate. See the day's calories, protein, carbs, fat, vitamins and minerals against your own goals. Paste a nutrition label, or a whole meal, read by an AI assistant of your choice.</li>
-<li><b>Exercise:</b> sets in reps or seconds, one tap each, next to your last session. Daily steps too.</li>
-<li><b>Sleep:</b> when you woke up and went to bed, and naps.</li>
+<li><b>Exercise:</b> plan sets of reps or seconds for chosen days of the week, then type in what you did, set by set. Daily steps too.</li>
+<li><b>Sleep:</b> when you woke up and went to bed, the hours slept over the last nights, and naps.</li>
+<li><b>Full days:</b> meet every goal of the day (calories, habits, exercise, steps, sleep) and Home turns gold.</li>
 <li><b>Charts:</b> weight, calories, protein, steps, sets, sleep and habits over any dates, with a running average and the trend.</li>
 </ul>
 
 <p><b>Your data stays yours</b></p>
 <ul>
 <li>It never goes online. The app does not have internet access. No accounts, no ads, no tracking.</li>
-<li>Your data lives in a folder you choose, as plain text files you can open, copy and keep. Ippo backs them up every month.</li>
-<li>Use it on several devices: point them at the same folder and sync it with a tool such as Syncthing. Each device writes its own file, so syncing never causes conflicts.</li>
+<li>Your data lives in a folder you choose, as two plain files you can open, copy and keep: a log of everything you record, and your food list as a spreadsheet file. Ippo backs them up on its own.</li>
+<li>Use it on several devices: point them at the same folder and sync it with a tool such as Syncthing. If the sync tool ever makes a conflict copy, Ippo merges it back in, so nothing is lost.</li>
 <li>Ready for analysis: a small Python package turns the folder into tidy tables, CSV or Parquet, with every column explained.</li>
 </ul>
 
-<p>Want to look around first? Tap "Show example data" and Ippo fills up with four weeks of made-up days. None of it is saved.</p>
+<p>Want to look around first? Tap "Show example data" and Ippo fills up with six months of made-up days. None of it is saved.</p>
 
 <p>Ippo is free and open source (GPL-3.0-or-later). There's nothing to buy and nothing locked away.</p>

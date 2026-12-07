@@ -13,15 +13,15 @@ No account, no ads, and it never goes online.
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/tour.gif" width="250" alt="A tour of Ippo: Home, then the Habits, Food, Exercise and Sleep tabs."><br>
+      <img src="docs/images/tour.gif" width="250" alt="A tour of Ippo: Home on a full day, in gold, then the Habits, Food, Exercise and Sleep tabs."><br>
       <b>A quick tour</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/logging.gif" width="250" alt="Logging in Ippo: ticking a habit, adding a food, adding an exercise set and a nap, then Home with the new totals."><br>
+      <img src="docs/images/logging.gif" width="250" alt="Logging in Ippo: ticking a habit, adding a food and typing in an exercise set, which completes the day's goals and turns Home gold."><br>
       <b>Logging a day</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/details.gif" width="250" alt="Ippo in detail: the charts, a weight chart over a week and a month, every nutrient of the day, and the accent color in Settings."><br>
+      <img src="docs/images/details.gif" width="250" alt="Ippo in detail: the day's goals, the charts, a weight chart over a month, every nutrient of the day, and the accent color in Settings."><br>
       <b>Charts and details</b>
     </td>
   </tr>
@@ -45,9 +45,9 @@ day, add up.
 
 ## What it does
 
-**Home** shows your day in one place. A small table lays out the past
-week, and below it each part of the app has its own tile. Tap any day
-to see how it went.
+**Home** shows your day in one place: the day's goals at the top, a
+small table of the past week, and a tile for each part of the app. Tap
+the date to look back at any day.
 
 **Habits.** Tick off your habits each day in a grid of the last few
 weeks. Not every habit has to be daily: set one to a few times a week,
@@ -61,30 +61,35 @@ the amount, in grams or in pieces like "2 slices". Eating out? A quick
 entry only needs a name and the calories.
 
 Adding a new food is quicker if you paste in its nutrition label. Take
-a photo, let an AI assistant read it, and paste the answer
-([here's how](docs/food-labels.md)). You can even log a whole meal at
+a photo, let an AI assistant read it, and paste the answer, a line of
+CSV ([here's how](docs/food-labels.md)). You can even log a whole meal at
 once: send the assistant photos of the labels and how much you ate of
 each, paste its reply, and Ippo adds any new foods to your list and
 logs everything. The Food tab then shows the day's
 calories, protein, carbs and fat against your limit, along with any
 vitamins and minerals your labels list. You can set your own daily
-goals, and log your weight there too.
+goals, and log your weight there too. Your foods are kept as one
+spreadsheet file, `foods.csv`, that you can open and edit anywhere.
 
 **Exercise.** Set up the exercises you do, counted in reps or in
 seconds, each with an optional goal: how many sets of how many reps,
-and the days of the week you plan it (such as "Saturdays, 3 × 20"). On
-those days it comes first, with a box for each planned set. Type in
-what you actually did, set by set. Your daily steps go here as well.
+and the days of the week you plan it (such as "Saturdays, 3 × 20"). Each
+day shows just that day's plan, with a box for each planned set: type
+in what you actually did, set by set. Links in an exercise's notes, such
+as a video of how it's done, open in your browser. Your daily steps go
+here as well.
 
-**Sleep.** Note when you woke up and when you went to bed. "Going to bed
-now" fills in the time for you. Naps go here too, and last night shows
-up as a bar across the clock.
+**Sleep.** Note when you woke up and when you went to bed, or tap
+"Woke up now" and "Going to bed now". Last night shows up as a bar
+across the clock, next to the hours you slept on each of the last eight
+nights. Naps go here too.
 
-**Full days.** A thin bar at the top of Home fills as you meet the
-day's goals: stay under your calorie limit, do every habit due, do your
-exercise, walk your steps, and go to bed and get up on time. Press it
-to set the goals. Exercise can be every planned set, or just at least
-one set for "no zero days". Meet them all and Home turns gold.
+**Full days.** The card at the top of Home lights up each of the
+day's goals as you meet it: stay under your calorie limit, do every
+habit due, do your exercise, walk your steps, and go to bed and get up
+on time. Tap it to see where you stand and to change the goals.
+Exercise can be every planned set, or just at least one set for "no
+zero days". Meet them all and Home turns gold.
 
 **Charts** show how things change over time: your weight, calories,
 protein, steps, best set for each exercise, sleep, and habits. Each
@@ -98,7 +103,7 @@ for OLED screens. Use your phone's accent color or choose your own,
 and switch between metric and imperial, or 24- and 12-hour time.
 
 Want to look around first? Tap **Show example data** on the welcome
-screen or in Settings, and Ippo fills up with four weeks of made-up
+screen or in Settings, and Ippo fills up with six months of made-up
 days. None of it is saved, and your own data comes back as soon as
 you're done.
 
@@ -110,17 +115,23 @@ Ippo is completely free. There's nothing to buy and nothing locked away.
   internet access, so your phone won't let it connect. There are no
   accounts, no ads and no tracking.
 - **It's kept in plain files.** Your data lives in a folder you choose,
-  as text files you can open, copy and keep for as long as you like.
-  Ippo backs them up once a month, and whenever you tap **Back up now**.
+  in two files you can open, copy and keep for as long as you like: a
+  log of everything you record (`events.jsonl`, one line each) and your
+  food list (`foods.csv`). Ippo backs them up on its own, and whenever
+  you tap **Back up now**.
 - **It works across devices.** Point your phone and computer at the same
   folder and keep it in sync with something like
-  [Syncthing](https://syncthing.net). Each device writes to its own
-  file, so syncing never causes conflicts, and Settings tells you when
-  each device was last seen.
+  [Syncthing](https://syncthing.net). If two devices change the files
+  at the same time and the sync tool makes a conflict copy, Ippo merges
+  it back in by itself, so nothing is lost. Settings shows when each
+  device was last seen, and lets you remove an old one.
 - **It's ready for analysis.** If you like digging into numbers, a small
   Python package turns your folder into tidy tables. It can also export
   them as CSV or Parquet, with every column explained, for a
   spreadsheet, pandas or R. See [`python/README.md`](python/README.md).
+- **Foods to share.** [`foods/`](foods/) holds a list of foods with
+  their label values, free to use for anything (CC0), in the same
+  columns as the app's own food list.
 
 ## Getting Ippo
 

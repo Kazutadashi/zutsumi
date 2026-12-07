@@ -33,10 +33,12 @@ const List<_DemoExercise> _exercises = [
 ];
 
 /// The days of the week (ISO numbers, 1 is Monday) each workout is
-/// planned for: push Monday and Thursday, pull Tuesday and Friday, legs
-/// Wednesday and Saturday; Sunday is a rest day.
+/// planned for: push Monday, Thursday and Sunday, pull Tuesday and
+/// Friday, legs Wednesday and Saturday. Every day has a workout, so the
+/// demo (and the README's pictures of it) never opens on an empty
+/// Exercise tab.
 const Map<String, List<int>> _workoutDays = {
-  'push': [1, 4],
+  'push': [1, 4, 7],
   'pull': [2, 5],
   'legs': [3, 6],
 };

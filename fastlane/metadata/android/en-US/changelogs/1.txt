@@ -1,1 +1,1 @@
-First release: habits, food, exercise, sleep and charts, kept in plain files in a folder you choose.
+First release: habits, food, exercise, sleep, full days and charts, kept in two plain files in a folder you choose.
