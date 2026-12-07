@@ -10,6 +10,7 @@ import '../dates.dart';
 import 'day_bar.dart';
 import '../theme.dart';
 import 'section_card.dart';
+import 'iso_block_border.dart';
 
 /// How tall the row with the date and the day bar is.
 const double _dayRowHeight = 60;
@@ -112,14 +113,12 @@ class DayRow extends StatelessWidget {
     final isToday = day == today();
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      // A block of the isometric world, like the cards under it.
       child: Container(
-        decoration: BoxDecoration(
-          color: colors.surfaceContainer,
-          borderRadius: BorderRadius.circular(controlRadius),
-          border: Border.all(
-            color: isToday ? colors.outlineVariant : colors.primary,
-            width: isToday ? 1 : 1.5,
-          ),
+        decoration: isoBlock(
+          context,
+          edge: isToday ? colors.outlineVariant : colors.primary,
+          edgeWidth: isToday ? 1 : 1.5,
         ),
         child: Row(
           children: [

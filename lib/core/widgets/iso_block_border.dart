@@ -9,6 +9,8 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../iso_palette.dart';
+
 /// A sharp-cornered border that also draws the slab's two visible
 /// faces outside the card: its right side and its bottom, [depth] deep,
 /// running down to the right at 30 degrees, as the faces of the
@@ -126,4 +128,29 @@ class IsoBlockBorder extends OutlinedBorder {
 
   @override
   int get hashCode => Object.hash(side, depth, sideColor, bottomColor);
+}
+
+/// A block of the isometric world as a box decoration: [color] (the
+/// theme's card color if not given) for its face, [edge] for its
+/// outline, and its bottom and right edges [depth] deep in the world's
+/// block colors. For containers that are not [Card]s, such as the day
+/// bar and the exercise blocks.
+ShapeDecoration isoBlock(
+  BuildContext context, {
+  Color? color,
+  Color? edge,
+  double edgeWidth = 1,
+  double depth = 4,
+}) {
+  final iso = IsoPalette.of(context);
+  final colors = Theme.of(context).colorScheme;
+  return ShapeDecoration(
+    color: color ?? colors.surfaceContainer,
+    shape: IsoBlockBorder(
+      side: BorderSide(color: edge ?? colors.outlineVariant, width: edgeWidth),
+      depth: depth,
+      sideColor: iso.blockSide,
+      bottomColor: iso.blockBottom,
+    ),
+  );
 }

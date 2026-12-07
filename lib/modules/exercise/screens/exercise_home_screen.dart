@@ -10,7 +10,6 @@ import '../../../core/app_state.dart';
 import '../../../core/links.dart';
 import '../../../core/dates.dart';
 import '../../../core/widgets/follows_today.dart';
-import '../../../core/theme.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../exercise.dart';
@@ -21,6 +20,7 @@ import 'set_fields.dart';
 import 'steps_card.dart';
 import '../../../core/widgets/buttons.dart';
 import '../../../core/widgets/iso_void.dart';
+import '../../../core/widgets/iso_block_border.dart';
 
 /// The tracker. Exercises are built in their own form (see
 /// [ExerciseFormScreen]) and listed on [ExerciseListScreen]; here they
@@ -214,11 +214,8 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
         Spacing.tight,
         Spacing.medium,
       ),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(controlRadius),
-        border: Border.all(color: colors.outlineVariant),
-      ),
+      // A small block in the card, on the void's color.
+      decoration: isoBlock(context, color: colors.surface, depth: 3),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

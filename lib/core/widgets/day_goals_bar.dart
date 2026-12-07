@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import '../day_goal.dart';
 import '../theme.dart';
 import 'section_card.dart';
+import 'iso_block_border.dart';
 
 /// The gold of a full day: the bar, and the accent Home takes on.
 const Color fullDayGold = Color(0xFFE0A82E);
@@ -121,12 +122,14 @@ class _DayGoalsBarState extends State<DayGoalsBar>
       excludeSemantics: true,
       // A small card, clearly a control: a ring per goal filling as it
       // gets done, how many are met, and a chevron to open the goals.
+      // A block of the isometric world, standing on the land.
       child: Material(
         color: isFull ? const Color(0xFFFFF4D8) : colors.surfaceContainer,
-        elevation: 2,
-        shadowColor: Colors.black26,
-        borderRadius: BorderRadius.zero,
-        clipBehavior: Clip.antiAlias,
+        shape: (isoBlock(context).shape as IsoBlockBorder).copyWith(
+          side: BorderSide(
+            color: isFull ? fullDayGold : colors.outlineVariant,
+          ),
+        ),
         child: InkWell(
           onTap: widget.onPressed,
           child: AnimatedBuilder(

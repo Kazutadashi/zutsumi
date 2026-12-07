@@ -209,6 +209,11 @@ ThemeData buildTheme(
       : generated.outlineVariant;
   // Sharp corners on everything (see [controlRadius]).
   const controlShape = RoundedRectangleBorder();
+  final buttonBlock = IsoBlockBorder(
+    depth: 3,
+    sideColor: Color.alphaBlend(main.withValues(alpha: 0.45), card),
+    bottomColor: Color.alphaBlend(main.withValues(alpha: 0.3), card),
+  );
   final theme = ThemeData(
     colorScheme: colorScheme,
     extensions: [iso],
@@ -315,11 +320,13 @@ ThemeData buildTheme(
       shape: controlShape,
       collapsedShape: controlShape,
     ),
+    // Buttons are small blocks too: a shallow bottom and right edge in a
+    // deeper wash of the accent.
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(shape: controlShape),
+      style: FilledButton.styleFrom(shape: buttonBlock),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(shape: controlShape),
+      style: OutlinedButton.styleFrom(shape: buttonBlock),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: controlShape),
