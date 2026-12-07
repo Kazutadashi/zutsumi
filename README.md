@@ -158,7 +158,12 @@ data stays where it is.
 
 > **Please read before installing.** An `.apk` from outside an app
 > store skips the store's checks, so only download Zutsumi from this
-> project's Releases page, never from a copy somewhere else. Zutsumi is
+> project's Releases page, never from a copy somewhere else. Every
+> release is signed with the same key; its SHA-256 certificate
+> fingerprint is
+> `bf6e3b3f2af225a7b1b17d6207519ac4f7a0315b845472640c3c89e5d2dbdf38`.
+> An app such as AppVerifier, or `apksigner verify --print-certs`,
+> shows a downloaded file's fingerprint, to check it is the real one. Zutsumi is
 > early software and comes with no warranty of any kind (see the
 > [license](LICENSE)). It could have bugs that lose or mix up data, so
 > keep a backup of your data folder. You install and use it at your own
