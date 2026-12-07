@@ -337,11 +337,12 @@ ThemeData buildTheme(
       style: FilledButton.styleFrom(shape: buttonBlock),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      // Its outline as quiet as a field's, so it stands beside a
-      // filled button without outshouting it.
+      // Edged in the accent, as the tinted buttons are, so it reads as
+      // a button and not as a card.
       style: OutlinedButton.styleFrom(
         shape: buttonBlock,
-        side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.6)),
+        side: BorderSide(color: main.withValues(alpha: 0.6)),
+        foregroundColor: colorScheme.onSurface,
       ),
     ),
     textButtonTheme: TextButtonThemeData(

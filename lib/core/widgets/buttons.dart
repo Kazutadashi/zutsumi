@@ -6,14 +6,24 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-/// The look of every action button: the accent's text on a light tint
-/// of it. Never a solid accent block, which outshouts the page's
-/// content; never the theme's gray tonal, which looks disabled.
+import '../iso_palette.dart';
+import '../theme.dart';
+
+/// The look of every action button: a cell of the Home header, its face
+/// the primary color (silver by default) with dark or white text,
+/// whichever reads, and its sides the secondary (from the theme's
+/// button shape). So a button never looks like a card, whose face is
+/// plain. Never the theme's gray tonal, which looks disabled.
 ButtonStyle tintedButtonStyle(BuildContext context) {
-  final colors = Theme.of(context).colorScheme;
+  final cell = IsoPalette.of(context).primary;
+  // Dark or white text, whichever reads better on the cell.
+  const dark = Color(0xFF14161C);
+  final ink = contrastRatio(dark, cell) >= contrastRatio(Colors.white, cell)
+      ? dark
+      : Colors.white;
   return FilledButton.styleFrom(
-    backgroundColor: colors.primary.withValues(alpha: 0.13),
-    foregroundColor: colors.primary,
+    backgroundColor: cell,
+    foregroundColor: ink,
     textStyle: Theme.of(context).textTheme.labelLarge
         ?.copyWith(fontWeight: FontWeight.w600),
   );

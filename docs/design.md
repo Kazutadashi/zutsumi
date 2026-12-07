@@ -443,7 +443,7 @@ top right (the module's list or a rare create: **Your foods**,
 | Action | Where | Looks like | Examples |
 | --- | --- | --- | --- |
 | The tab's main, everyday action | In the page, above the list it adds to; with a second way to add, the two side by side, equal width | The screen's one filled button, icon and short label; the second outlined | **+ Add food** with **Quick food** |
-| A rare create, or a module's list | Top right of the tab's bar | `ActionButton`: icon and semibold label on an accent tint | **+ New habit**, **Exercises**, **Your foods** |
+| A rare create, or a module's list | Top right of the tab's bar | `ActionButton`: icon and semibold label on a solid primary (silver) cell | **+ New habit**, **Exercises**, **Your foods** |
 | An action for one card or list | Right side of the card's header | `ActionButton` (`HeaderAddButton`, `HeaderEditButton` are ones) | **+ Add** (naps), **+ New** (exercise), **Goals** |
 | Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food**, **+ New exercise** |
 | Change one row of a list | The whole row | `ListTile` with `onTap` | a food entry, a nap |
@@ -683,8 +683,9 @@ it all, the header included:
   right edge 4 deep in the block colors (`IsoBlockBorder`, set for every
   `Card` in the theme; `isoBlock` for other containers such as the day
   bar and the exercise blocks), the sides in the secondary color.
-  Buttons are shallower blocks (3 deep): a face of the primary, sides
-  of the secondary, like a cell of the header.
+  Buttons are shallower blocks (3 deep): a solid face of the primary
+  (silver), sides of the secondary, like a cell of the header, so they
+  never look like cards.
 - The Home header's sky and terraces at each time of day come from the
   same palette.
 
