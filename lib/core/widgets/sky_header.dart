@@ -233,15 +233,27 @@ class _TerracePainter extends CustomPainter {
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
   /// left edge, 1 at the right) and [down] the page: broad plateaus, a
-  /// step higher toward the right, their edges wandering a little with
-  /// the day's seed. Below the sky the land sinks: the lowest slab thins
+  /// step higher toward the right, their edges wandering with the day's
+  /// seed, with holes and the odd higher block here and there. Below the sky the land sinks: the lowest slab thins
   /// away into the bare grid, and the plateaus draw back to the right.
   double _heightAt(int i, int j, double across, double down) {
     final wobble = Random(seed * 31 + (i ~/ 3) * 7919 + (j ~/ 3) * 104729)
         .nextDouble();
+    // A finer pattern over the plateaus, in patches of two by two cells
+    // and single cells: holes down to the bare grid, and the odd block
+    // a step higher, so the land is not too even.
+    final patch = Random(seed * 17 + (i ~/ 2) * 6151 + (j ~/ 2) * 92821)
+        .nextDouble();
+    final single = Random(seed * 13 + i * 3571 + j * 49157).nextDouble();
+    if (patch < 0.1 || single < 0.04) {
+      return 0;
+    }
     final below = max(0.0, down - (skyHeight - 40));
     final recede = min(2.6, below / 160);
-    final level = (across * 4 + (wobble - 0.5) * 1.4 - recede).floor();
+    var level = (across * 4 + (wobble - 0.5) * 1.8 - recede).floor();
+    if (single > 0.94 && level >= 0) {
+      level += 1;
+    }
     if (level >= 1) {
       return _baseHeight + _stepHeight * level;
     }
