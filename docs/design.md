@@ -105,10 +105,12 @@ greeting, and times since become clock times.
 
 At the top, a landscape (`SkyHeader`) under a sky that follows the time
 of day (dawn, day, dusk and night, each with its own sky and land
-colors), melting into the page: the page's faint grid runs on up into
-the sky, the terraces stand on its lines (one 16-point cell), and the
-land fades out above the goals bar, the page's grid showing through.
-On Home the grid scrolls with the page, so the two stay lined up.
+colors). It is not a header that ends: it is drawn behind the whole
+page, scrolling with it. The page's faint grid runs on up into the sky,
+the terraces stand on its lines (one 16-point cell), and below the sky
+the land sinks: its lowest slab thins into the bare grid, the plateaus
+draw back toward the right edge, and their colors fade toward the
+page's, so the table and tiles over them stay easy to read.
 The land is a field of isometric
 terraces in the flat, faceted style of the launcher icon: square blocks
 stepping up in broad plateaus toward the right, running past both edges
