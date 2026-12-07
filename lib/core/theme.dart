@@ -298,8 +298,14 @@ ThemeData buildTheme(
       elevation: 0,
       indicatorShape: controlShape,
     ),
+    // The side rail (in landscape) is the bottom bar turned on its side:
+    // the same surface and the same indicator.
     navigationRailTheme: NavigationRailThemeData(
-      indicatorColor: selected,
+      backgroundColor: bar,
+      indicatorColor: Color.alphaBlend(
+        main.withValues(alpha: isDark ? 0.28 : 0.2),
+        bar,
+      ),
       indicatorShape: controlShape,
     ),
     // Everything Material would round, made sharp: the touch highlight

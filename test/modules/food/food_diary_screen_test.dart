@@ -6,7 +6,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:zutsumi/core/widgets/day_bar.dart';
+import 'package:zutsumi/core/widgets/tab_app_bar.dart';
 import 'package:zutsumi/core/app_state.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
@@ -67,7 +67,7 @@ void main() {
     );
 
     expect(
-      find.descendant(of: find.byType(DayBar), matching: find.text('Today')),
+      find.descendant(of: find.byType(DayRow), matching: find.text('Today')),
       findsOneWidget,
     );
     // The day's weight can be typed in right here.

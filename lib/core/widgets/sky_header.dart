@@ -61,16 +61,23 @@ class SkyHeader extends StatelessWidget {
   /// sky or the land.
   static SkyHeader forPage(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
-    final isShort = MediaQuery.sizeOf(context).height < _shortScreen;
     return SkyHeader(
       phase: SkyPhase.of(DateTime.now()),
-      skyHeight: topInset + (isShort ? 76 : 150),
+      skyHeight: topInset + heightBelowStatusBar(MediaQuery.sizeOf(context)),
       // Open sky for the status bar and the greeting or title.
       clearTop: topInset + 64,
       // New land each day, the same all day long.
       seed: seedFor(today()),
     );
   }
+
+  /// How tall the landscape's sky is under the status bar on a screen of
+  /// [size]: room for Home's greeting and date and, below them, the
+  /// goals bar. Lower on a short screen (a phone on its side), so the
+  /// page comes into view, but never so low that the goals bar covers
+  /// the date.
+  static double heightBelowStatusBar(Size size) =>
+      size.height < _shortScreen ? _shortHeight : _height;
 
   /// A seed for [day]: different for every date.
   static int seedFor(DateTime day) =>
@@ -102,6 +109,13 @@ class SkyHeader extends StatelessWidget {
 
 /// A screen shorter than this (a phone on its side) gets a lower sky.
 const double _shortScreen = 500;
+
+/// The sky's height under the status bar on an ordinary screen.
+const double _height = 150;
+
+/// The sky's height on a short screen: the greeting and the date (64),
+/// the goals bar (44), and a little room between.
+const double _shortHeight = 116;
 
 /// The height of one plateau above the one in front of it, in cells.
 const double _stepHeight = 0.42;

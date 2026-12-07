@@ -4,16 +4,19 @@
 /// with the date and the day bar that Home shares with them.
 library;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
-import 'day_bar.dart';
 import '../theme.dart';
 import 'section_card.dart';
 import 'iso_block_border.dart';
 
 /// How tall the row with the date and the day bar is.
 const double _dayRowHeight = 60;
+
+/// The day row's width when it sits on the title's row (a wide window).
+const double _dayRowWidth = 380;
 
 /// The least width of a tab's top bar button, wide enough for the
 /// longest label in use ("Your foods").
@@ -55,27 +58,43 @@ PreferredSizeWidget tabAppBar(
   final titleStyle =
       Theme.of(context).appBarTheme.titleTextStyle ??
       Theme.of(context).textTheme.titleLarge;
-  AppBar bar({required List<Widget> actions, PreferredSizeWidget? bottom}) =>
-      AppBar(
-        title: title,
-        actions: actions,
-        bottom: bottom,
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        titleTextStyle: titleStyle?.copyWith(
-          color: Colors.white,
-          shadows: const [Shadow(color: Colors.black38, blurRadius: 6)],
-        ),
-      );
+  AppBar bar({
+    required List<Widget> actions,
+    PreferredSizeWidget? bottom,
+    double? toolbarHeight,
+  }) => AppBar(
+    toolbarHeight: toolbarHeight,
+    title: title,
+    actions: actions,
+    bottom: bottom,
+    backgroundColor: Colors.transparent,
+    foregroundColor: Colors.white,
+    // Light status bar icons, on the sky.
+    systemOverlayStyle: SystemUiOverlayStyle.light,
+    // The buttons on the right sit on blocks (the day row, the action
+    // button), not on the sky: their icons keep the page's color, not
+    // the title's white.
+    actionsIconTheme: IconThemeData(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    ),
+    titleTextStyle: titleStyle?.copyWith(
+      color: Colors.white,
+      shadows: const [Shadow(color: Colors.black38, blurRadius: 6)],
+    ),
+  );
   if (day == null) {
     return bar(actions: actions);
   }
   if (MediaQuery.sizeOf(context).width >= _wideBar) {
+    // The same day row as under the title on a phone, in a block of its
+    // own, so the date and its arrows read clearly on the sky.
     return bar(
+      toolbarHeight: _dayRowHeight,
       actions: [
-        _DateText(day: day, onSky: true),
-        const SizedBox(width: Spacing.medium),
-        DayBar(day: day, onChanged: onDayChanged!),
+        SizedBox(
+          width: _dayRowWidth,
+          child: DayRow(day: day, onChanged: onDayChanged!),
+        ),
         ...actions,
       ],
     );
@@ -212,12 +231,9 @@ class DayRow extends StatelessWidget {
 /// phone the short form, "Sat 21 Nov", so it keeps its size beside the
 /// day bar.
 class _DateText extends StatelessWidget {
-  const _DateText({required this.day, this.onSky = false});
+  const _DateText({required this.day});
 
   final DateTime day;
-
-  /// Whether it is on the sky (the top bar on a wide window): white.
-  final bool onSky;
 
   @override
   Widget build(BuildContext context) {
@@ -227,9 +243,7 @@ class _DateText extends StatelessWidget {
           ? formatShortDate(day)
           : describeToday(day),
       maxLines: 1,
-      style: onSky
-          ? theme.textTheme.titleSmall?.copyWith(color: Colors.white)
-          : theme.textTheme.titleSmall,
+      style: theme.textTheme.titleSmall,
     );
   }
 }

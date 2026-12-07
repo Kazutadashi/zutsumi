@@ -319,20 +319,9 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
 /// card on it, so their edges line up.
 const double _pageMargin = 12;
 
-/// How tall the landscape is under the status bar: room for the greeting
-/// and the date on its sky, and the mountains and the goals card below.
-const double _landscapeHeight = 150;
-
-/// A screen shorter than this (a phone on its side) gets
-/// [_shortLandscapeHeight].
-const double _shortScreen = 500;
-
-/// The landscape on a short screen: the greeting's sky and a low ridge.
-const double _shortLandscapeHeight = 76;
-
-/// The landscape's height on a screen of [size].
-double _landscapeHeightFor(Size size) =>
-    size.height < _shortScreen ? _shortLandscapeHeight : _landscapeHeight;
+/// The landscape's height under the status bar on a screen of [size]
+/// (the same for every tab, see [SkyHeader.heightBelowStatusBar]).
+double _landscapeHeightFor(Size size) => SkyHeader.heightBelowStatusBar(size);
 
 /// The most the landscape grows on a tall phone; past this, a page that
 /// is still short leaves the rest empty rather than show a sky too big.

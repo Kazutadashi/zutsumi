@@ -253,3 +253,16 @@ String formatStamp(DateTime moment) {
   return '${formatDate(moment)}-${two(moment.hour)}${two(moment.minute)}'
       '${two(moment.second)}';
 }
+
+/// Names a day: `Today`, `Yesterday`, or for example
+/// `Mon 16 Nov`. Today is the day you are in (see [currentDay]).
+String describeDay(DateTime day) {
+  final todayDate = today();
+  if (day == todayDate) {
+    return 'Today';
+  }
+  if (day == addDays(todayDate, -1)) {
+    return 'Yesterday';
+  }
+  return formatShortDate(day);
+}

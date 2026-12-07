@@ -110,24 +110,30 @@ class _HomeScreenState extends State<HomeScreen> {
           for (final module in allModules)
             (module.buildOutlinedIcon(), module.buildIcon(), module.title),
         ];
-        // On a wide window (a desktop or a tablet on its side), the tabs
-        // go down the left side, and screens keep a readable width
-        // instead of stretching across the whole window.
-        if (MediaQuery.sizeOf(context).width >= _wideWindow) {
+        // On a wide window (a desktop or a tablet on its side), and on
+        // any phone on its side, the tabs go down the left side: a bar
+        // along the bottom would take too much of a short screen. Screens
+        // keep a readable width instead of stretching across the window.
+        final size = MediaQuery.sizeOf(context);
+        final isPhoneOnItsSide =
+            size.width > size.height && size.height < _shortForBar;
+        if (size.width >= _wideWindow || isPhoneOnItsSide) {
           return Scaffold(
             bottomNavigationBar: demoStrip,
             body: Row(
               children: [
                 // On a panel of its own, so the page (and Home's
                 // landscape) starts at a clear edge beside it.
+                // Its colors are the bottom bar's (see the theme).
                 NavigationRail(
-                  backgroundColor: Theme.of(context)
-                      .colorScheme
-                      .surfaceContainer,
                   selectedIndex: _selectedTab,
                   onDestinationSelected: (index) =>
                       setState(() => _selectedTab = index),
-                  labelType: NavigationRailLabelType.all,
+                  // On a short screen (a small phone on its side), only
+                  // the open tab's label, so all five tabs fit.
+                  labelType: size.height < _shortForRail
+                      ? NavigationRailLabelType.selected
+                      : NavigationRailLabelType.all,
                   destinations: [
                     for (final (icon, selectedIcon, label) in destinations)
                       NavigationRailDestination(
@@ -141,7 +147,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: _maxWidth),
-                      child: tabs,
+                      // The tabs see the size they really have, beside
+                      // the rail, not the whole window's: their top bars
+                      // choose their layout by it.
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => MediaQuery(
+                          data: MediaQuery.of(context)
+                              .copyWith(size: constraints.biggest),
+                          child: tabs,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -207,6 +222,16 @@ const double _wideWindow = 840;
 /// a desktop. A phone or small tablet on its side uses its whole width,
 /// so Home's landscape is never cut off short of the edge.
 const double _maxWidth = 1080;
+
+/// A window wider than tall and shorter than this is a phone on its
+/// side: it gets the side rail, as a bottom bar would take too much of
+/// its height. (A small desktop window, wider than tall but taller than
+/// this, keeps the bottom bar.)
+const double _shortForBar = 500;
+
+/// Shorter than this, the side rail shows only the open tab's label:
+/// five labelled tabs need about 360 points.
+const double _shortForRail = 420;
 
 /// Shown while no data folder is chosen, leading to Settings.
 class _ChooseDataFolderFirst extends StatelessWidget {

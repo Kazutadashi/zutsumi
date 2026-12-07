@@ -72,13 +72,15 @@ Contents:
 
 ### A module screen, top to bottom
 
-1. **Top bar** (`tabAppBar`): a plain bar in the theme's colors, with
-   the module's name ("Sleep") on the left and its one button, if any,
-   on the right; if the screen shows one day, a row under it has the
-   date and the day picker (`DayBar`: ‹ 📅 Today › »); on a window 600
-   or wider they share the title's row instead, leaving more of a short
-   screen to the page. Only Home has the
-   landscape: the tabs stay plain, so their content leads. The day is
+1. **Top bar** (`tabAppBar`): see-through on the landscape's sky, with
+   the module's name ("Sleep") in white on the left and its one button,
+   if any, on the right; if the screen shows one day, the day row
+   (`DayRow`: 📅 date Today ‹ › », a block of its own) goes under it; on
+   a tab 600 or wider (measured beside the side rail) it shares the
+   title's row instead, leaving more of a short screen to the page. A
+   phone on its side (wider than tall, under 500 high) gets the side
+   rail instead of the bottom bar, with only the open tab's label when
+   it is under 420 high. The day is
    the same on every tab (kept in `AppState`). On any day but today, the
    bar has an accent border and says how far back in the accent,
    because logging to the wrong day is easy to miss; » goes straight back to today. › and » are grayed out
@@ -890,28 +892,34 @@ Sources:
 ## 14. Template for a new module screen
 
 ```dart
-Scaffold(
-  appBar: AppBar(
-    title: const Text('Module name'),
-    // With FollowsToday mixed into the screen's State.
-    actions: [DayBar(day: shownDay, onChanged: showDay)],
-  ),
-  body: ListenableBuilder(
-    listenable: appState,
-    builder: (context, _) => ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-      children: [
-        SectionCard(
-          children: [
-            CardHeader(
-              icon: Icons.some_icon,
-              title: 'Section',
-              action: HeaderAddButton(onPressed: addToSection),
-            ),
-            const NoteText('Nothing logged on this day.'),
-          ],
-        ),
-      ],
+// In the landscape's world (see `iso_void.dart`), on a see-through
+// Scaffold, with FollowsToday mixed into the screen's State.
+IsoBackdrop(
+  child: Scaffold(
+    backgroundColor: Colors.transparent,
+    appBar: tabAppBar(
+      context,
+      title: const Text('Module name'),
+      day: shownDay,
+      onDayChanged: showDay,
+    ),
+    body: ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) => ListView(
+        padding: pagePadding,
+        children: [
+          SectionCard(
+            children: [
+              CardHeader(
+                icon: Icons.some_icon,
+                title: 'Section',
+                action: HeaderAddButton(onPressed: addToSection),
+              ),
+              const NoteText('Nothing logged on this day.'),
+            ],
+          ),
+        ],
+      ),
     ),
   ),
 );
