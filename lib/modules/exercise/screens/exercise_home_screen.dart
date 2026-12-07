@@ -248,10 +248,14 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                             children: [
                               Icon(Icons.link, size: 16, color: muted),
                               const SizedBox(width: Spacing.tight),
-                              Text(
-                                linkCount == 1 ? '1 link' : '$linkCount links',
-                                style: textTheme.bodySmall?.copyWith(
-                                  color: muted,
+                              Flexible(
+                                child: Text(
+                                  linkCount == 1
+                                      ? '1 link'
+                                      : '$linkCount links',
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: muted,
+                                  ),
                                 ),
                               ),
                             ],
