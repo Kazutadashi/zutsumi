@@ -46,10 +46,9 @@ need it.
 
 ## Artwork
 
-The launcher icon (a ribbon folded into one step, with finely rounded edges,
-in deep blues on the Home header's night navy) was made for Ippo as a
-small 3D model, rendered in isometric with one light; the comment in
-its SVG gives every measure. Its source is
+The launcher icon (a ribbon folded into one step, flat faces with thin
+bevels, in six blues on the Home header's night navy) was made for
+Ippo. `docs/artwork/README.md` specifies every measure and color. Its source is
 `docs/artwork/launcher-icon.svg`; the same shapes are the vector layers
 in `android/app/src/main/res/drawable/ic_launcher_*.xml`. The PNGs for
 older Android (`mipmap-*/ic_launcher.png`), and the store icon
