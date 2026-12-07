@@ -1,17 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Ippo's launcher icon in one color, for the themed icons of Android 13
-     and later: the system tints it. The ribbon's faces in four strengths,
-     the treads strongest, so the fold still shows. The same shapes as
-     docs/artwork/launcher-icon.svg: change both together. -->
+     and later: the system tints it. Each face as strong as it is
+     bright in color, so the step and its bevels still show. The same faces as docs/artwork/launcher-icon.svg, which
+     says how they were made: change both together. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#66FFFFFF" android:pathData="M78.85,40.06 L63.94,48.67 L63.94,65.89 L49.03,74.5 L49.03,79.42 L68.2,68.35 L68.2,51.13 L78.85,44.98 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M58.97,28.58 L78.85,40.06 L63.94,48.67 L44.06,37.19 Z" />
-    <path android:fillColor="#B8FFFFFF" android:pathData="M44.06,54.41 L63.94,65.89 L63.94,48.67 L44.06,37.19 Z" />
-    <path android:fillColor="#FFFFFFFF" android:pathData="M44.06,54.41 L63.94,65.89 L49.03,74.5 L29.15,63.02 Z" />
-    <path android:fillColor="#80FFFFFF" android:pathData="M29.15,67.94 L49.03,79.42 L49.03,74.5 L29.15,63.02 Z" />
+    <path android:fillColor="#E9FFFFFF" android:pathData="M42.48,37.47 L43.08,36.42 L42.73,36.62 L42.48,37.06 Z" />
+    <path android:fillColor="#E9FFFFFF" android:pathData="M29,60.81 L29.61,59.76 L29.25,59.96 L29,60.4 Z" />
+    <path android:fillColor="#AFFFFFFF" android:pathData="M42.48,52.33 L65.52,65.63 L65.52,50.77 L42.48,37.47 Z" />
+    <path android:fillColor="#EDFFFFFF" android:pathData="M29.61,59.76 L52.65,73.06 L65.52,65.63 L42.48,52.33 Z" />
+    <path android:fillColor="#EDFFFFFF" android:pathData="M43.08,36.42 L66.13,49.72 L78.39,42.64 L55.35,29.34 Z" />
+    <path android:fillColor="#82FFFFFF" android:pathData="M29.61,65.36 L52.65,78.66 L52.05,78.31 L29,65.01 Z" />
+    <path android:fillColor="#AFFFFFFF" android:pathData="M29,65.01 L52.05,78.31 L52.05,74.11 L29,60.81 Z" />
+    <path android:fillColor="#82FFFFFF" android:pathData="M69.77,68.78 L52.65,78.66 L53.51,78.17 L70.12,68.58 Z" />
+    <path android:fillColor="#85FFFFFF" android:pathData="M78.39,42.64 L79,42.99 L79,43.98 L78.75,43.83 Z" />
+    <path android:fillColor="#82FFFFFF" android:pathData="M78.39,48.24 L70.37,52.87 L70.37,52.87 L78.75,48.04 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M42.48,37.47 L65.52,50.77 L66.13,49.72 L43.08,36.42 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M29,60.81 L52.05,74.11 L52.65,73.06 L29.61,59.76 Z" />
+    <path android:fillColor="#82FFFFFF" android:pathData="M53.51,78.17 L53.26,78.02 L53.26,74.4 L53.51,73.97 L66.74,66.33 L66.74,51.06 L66.99,50.62 L78.75,43.83 L79,43.98 L79,47.6 L78.75,48.04 L70.37,52.87 L70.37,68.14 L70.12,68.58 Z" />
+    <path android:fillColor="#8FFFFFFF" android:pathData="M65.52,65.63 L65.52,50.77 L66.74,51.06 L66.74,66.33 Z" />
+    <path android:fillColor="#ADFFFFFF" android:pathData="M52.65,73.06 L65.52,65.63 L66.74,66.33 L53.51,73.97 Z" />
+    <path android:fillColor="#ADFFFFFF" android:pathData="M66.13,49.72 L78.39,42.64 L78.75,43.83 L66.99,50.62 Z" />
+    <path android:fillColor="#82FFFFFF" android:pathData="M52.65,78.66 L52.05,78.31 L53.26,78.02 L53.51,78.17 Z" />
+    <path android:fillColor="#8FFFFFFF" android:pathData="M52.05,78.31 L52.05,74.11 L53.26,74.4 L53.26,78.02 Z" />
+    <path android:fillColor="#B4FFFFFF" android:pathData="M65.52,50.77 L66.13,49.72 L66.99,50.62 L66.74,51.06 Z" />
+    <path android:fillColor="#B4FFFFFF" android:pathData="M52.05,74.11 L52.65,73.06 L53.51,73.97 L53.26,74.4 Z" />
 </vector>
