@@ -13,7 +13,7 @@ No account, no ads, and it never goes online.
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: Home with its isometric landscape, the week and today's tiles, then the Habits, Food, Exercise and Sleep tabs in the same landscape."><br>
+      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: picking another day in Home's week, stepping between days on Habits, the list of your foods, an exercise, the night before on Sleep, and the charts."><br>
       <b>A quick tour</b>
     </td>
     <td align="center" width="33%">
