@@ -104,21 +104,15 @@ pressed. Looking back at an earlier day, "Looking back" replaces the
 greeting, and times since become clock times.
 
 At the top, a landscape (`SkyHeader`) under a sky that follows the time
-of day (dawn with a low sun and mist, a blue day with a few birds, dusk
-with the moon rising, night with stars and now and then a shooting
-star), fading into the page. The landscape is seen from a forested
-valley, made up fresh each day from the date: a tall, continuous range
-of bare rock with snow only on its tops (broad massifs with a few
-summits, each shaded on the face turned from the sun or moon), rising
-straight out of the valley with haze at its foot; a farther range
-behind it, paler with the distance; a long line of spruce forest on the
-valley floor; and a few tall spruces close by. (The launcher icon
-is its own drawing in the same night colors: steps climbing toward
-the rising moon.) So Home looks a
-little different every day, and the same all day long. The
-greeting, the date and the icons sit on its sky, which is kept clear
-above the mountains. The drawing itself is decoration: screen readers
-skip it.
+of day (dawn, day, dusk and night, each with its own sky and land
+colors), fading into the page. The land is a field of isometric
+terraces in the flat, faceted style of the launcher icon: square blocks
+stepping up in broad plateaus toward the right, running past both edges
+for an open, unlimited feel, the far rows dissolving into the sky. The
+plateaus' edges are made up fresh each day from the date, so Home looks
+a little different every day, and the same all day long. The greeting,
+the date and the icons sit on its sky, which is kept clear above the
+field. The drawing itself is decoration: screen readers skip it.
 
 The landscape carries **everything about the day**, so the page under
 it is only data: the greeting ("Good afternoon", or "Looking back" on
