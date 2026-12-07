@@ -10,7 +10,9 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../dates.dart';
 import '../iso_palette.dart';
+import 'sky_header.dart';
 
 /// The size of one grid cell: the edge of one of the header's terrace
 /// cells, measured along the screen's height.
@@ -40,12 +42,20 @@ void paintIsoGrid(Canvas canvas, Size size, Color line, {double shift = 0}) {
   }
 }
 
-/// Puts [child] on the void: the page color, crossed by the faint grid.
+/// Puts [child] on the void: the page color, crossed by the faint grid,
+/// with the land of Home's landscape on it as it lies far below the sky
+/// (faint plateaus toward the right), so every tab is the same world.
 /// With [scroll], the grid moves with the scrolled content, so it stays
-/// lined up with the Home header's.
+/// lined up with the Home landscape's; Home draws its own land
+/// ([withLand] false).
 class IsoVoid extends StatelessWidget {
   /// Creates the void behind [child].
-  const IsoVoid({super.key, required this.child, this.scroll});
+  const IsoVoid({
+    super.key,
+    required this.child,
+    this.scroll,
+    this.withLand = true,
+  });
 
   /// The content on top.
   final Widget child;
@@ -53,12 +63,30 @@ class IsoVoid extends StatelessWidget {
   /// The scrolling of the content, to move the grid along with it.
   final ScrollController? scroll;
 
+  /// Whether to draw the land on the void.
+  final bool withLand;
+
   @override
   Widget build(BuildContext context) {
     final iso = IsoPalette.of(context);
     return CustomPaint(
       painter: _GridPainter(iso.voidColor, iso.grid, scroll),
-      child: child,
+      child: withLand
+          ? CustomPaint(
+              // Thousands of shapes, which seldom change: worth keeping
+              // as a picture.
+              isComplex: true,
+              painter: IsoLandPainter(
+                palette: iso.sky(SkyPhase.of(DateTime.now())),
+                page: iso.voidColor,
+                grid: iso.grid,
+                skyHeight: null,
+                clearTop: 0,
+                seed: SkyHeader.seedFor(today()),
+              ),
+              child: child,
+            )
+          : child,
     );
   }
 }

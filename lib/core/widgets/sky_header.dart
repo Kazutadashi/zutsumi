@@ -69,7 +69,7 @@ class SkyHeader extends StatelessWidget {
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
-          painter: _TerracePainter(
+          painter: IsoLandPainter(
             palette: iso.sky(phase),
             page: iso.voidColor,
             grid: iso.grid,
@@ -86,11 +86,20 @@ class SkyHeader extends StatelessWidget {
 /// The height of one plateau above the one in front of it, in cells.
 const double _stepHeight = 0.42;
 
+/// How far below the sky the land lies with no sky over it: as far as
+/// it sinks, as at the foot of Home.
+const double _farBelow = 420;
+
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-class _TerracePainter extends CustomPainter {
-  _TerracePainter({
+/// Draws the land of [SkyHeader] (with [skyHeight]), or on its own as
+/// it lies far below the sky (with [skyHeight] null): sunk into the page,
+/// faint plateaus toward the right on the bare grid. The other tabs have
+/// that behind them (see `IsoVoid`), so every screen is the same world.
+class IsoLandPainter extends CustomPainter {
+  /// Creates the painter.
+  IsoLandPainter({
     required this.palette,
     required this.page,
     required this.grid,
@@ -99,6 +108,7 @@ class _TerracePainter extends CustomPainter {
     required this.seed,
   });
 
+  /// The colors of the land at this time of day.
   final SkyColors palette;
 
   /// The page's color: the sky turns into it, and the land sinks into it.
@@ -107,16 +117,28 @@ class _TerracePainter extends CustomPainter {
   /// The page's grid lines, drawn on the sky too.
   final Color grid;
 
-  final double skyHeight;
+  /// How far down the sky reaches, or null for no sky: only the land
+  /// far below it.
+  final double? skyHeight;
+
+  /// How much of the top is open sky, above the land.
   final double clearTop;
+
+  /// The seed for the made-up land.
   final int seed;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
     canvas.clipRect(Offset.zero & size);
+    final skyHeight = this.skyHeight;
+    if (skyHeight != null) {
+      _paintSky(canvas, size, skyHeight);
+    }
+    _paintLand(canvas, size, skyHeight);
+  }
 
+  void _paintSky(Canvas canvas, Size size, double skyHeight) {
+    final w = size.width;
     // The sky, turning into the page's color at its foot; below it the
     // page itself (the void behind) shows through.
     final skyRect = Rect.fromLTRB(0, 0, w, skyHeight);
@@ -141,17 +163,24 @@ class _TerracePainter extends CustomPainter {
     canvas.clipRect(skyRect);
     paintIsoGrid(canvas, Size(w, skyHeight), grid);
     canvas.restore();
+  }
+
+  /// The land, under a sky [skyHeight] tall, or with none (null): then
+  /// all of it as it lies far below the sky.
+  void _paintLand(Canvas canvas, Size size, double? skyHeight) {
+    final w = size.width;
+    final h = size.height;
 
     // The isometric grid: a cell's x runs down to the right, its y down
     // to the left, its height straight up (each at 30 degrees, as in
     // the icon). The grid's own cell, so the land's feet are its lines.
     const cell = isoCell;
     final across = isoCellAcross;
-    final land = skyHeight - clearTop;
+    final land = (skyHeight ?? 0) - clearTop;
     // The field begins just under the greeting, dissolving into the sky
-    // at its far edge.
-    final far = clearTop + land * 0.3;
-    final near = skyHeight - land * 0.2;
+    // at its far edge; with no sky, at the top.
+    final far = skyHeight == null ? 0.0 : clearTop + land * 0.3;
+    final near = skyHeight == null ? 1.0 : skyHeight - land * 0.2;
     // The field's center on a corner of the grid: across, the corner
     // nearest the middle; down, the nearest one in that column (corners
     // in column n lie 8 n down from the lines' start, every cell).
@@ -184,7 +213,11 @@ class _TerracePainter extends CustomPainter {
         if (foot.dy < far - cell) {
           continue;
         }
-        final height = _heightAt(x.toInt(), y.toInt(), foot.dx / w, foot.dy);
+        // How far below the sky's foot: with no sky, far below.
+        final below = skyHeight == null
+            ? _farBelow
+            : max(0.0, foot.dy - (skyHeight - 40));
+        final height = _heightAt(x.toInt(), y.toInt(), foot.dx / w, below);
         if (height <= 0.02) {
           continue;
         }
@@ -192,9 +225,8 @@ class _TerracePainter extends CustomPainter {
         // blocks below the sky sink into the page's color, so the
         // content over them stays easy to read.
         final depth = ((foot.dy - far) / (near - far)).clamp(0.0, 1.0);
-        final toSky = max(0.0, 0.8 - 0.9 * depth);
-        final toPage =
-            ((foot.dy - (skyHeight - 30)) / 90).clamp(0.0, 1.0) * 0.82;
+        final toSky = skyHeight == null ? 0.0 : max(0.0, 0.8 - 0.9 * depth);
+        final toPage = ((below - 10) / 90).clamp(0.0, 1.0) * 0.82;
         Paint paint(Color color) => Paint()
           ..color = Color.lerp(Color.lerp(color, haze, toSky)!, page, toPage)!
           ..isAntiAlias = true;
@@ -232,11 +264,12 @@ class _TerracePainter extends CustomPainter {
   }
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
-  /// left edge, 1 at the right) and [down] the page: broad plateaus, a
-  /// step higher toward the right, their edges wandering with the day's
-  /// seed, with holes and the odd higher block here and there. Below the sky the land sinks: the lowest slab thins
-  /// away into the bare grid, and the plateaus draw back to the right.
-  double _heightAt(int i, int j, double across, double down) {
+  /// left edge, 1 at the right), [below] the sky's foot: broad
+  /// plateaus, a step higher toward the right, their edges wandering
+  /// with the day's seed, with holes and the odd higher block here and
+  /// there. Below the sky the land sinks: the lowest slab thins away into
+  /// the bare grid, and the plateaus draw back to the right.
+  double _heightAt(int i, int j, double across, double below) {
     final wobble = Random(seed * 31 + (i ~/ 3) * 7919 + (j ~/ 3) * 104729)
         .nextDouble();
     // A finer pattern over the plateaus, in patches of two by two cells
@@ -248,7 +281,6 @@ class _TerracePainter extends CustomPainter {
     if (patch < 0.1 || single < 0.04) {
       return 0;
     }
-    final below = max(0.0, down - (skyHeight - 40));
     final recede = min(2.6, below / 160);
     var level = (across * 4 + (wobble - 0.5) * 1.8 - recede).floor();
     if (single > 0.94 && level >= 0) {
@@ -262,7 +294,7 @@ class _TerracePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TerracePainter old) =>
+  bool shouldRepaint(IsoLandPainter old) =>
       old.palette != palette ||
       old.page != page ||
       old.grid != grid ||
