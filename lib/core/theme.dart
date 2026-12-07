@@ -24,6 +24,7 @@ class AccentChoice {
 /// wheel from red to pink, then brown and gray. Any other color can be
 /// picked from the wheel (see `color_wheel.dart`).
 const List<AccentChoice> accentChoices = [
+  AccentChoice('Silver', silverColor),
   AccentChoice('Red', Color(0xFFE53935)),
   AccentChoice('Deep orange', Color(0xFFF4511E)),
   AccentChoice('Orange', Color(0xFFFB8C00)),
@@ -46,9 +47,13 @@ const List<AccentChoice> accentChoices = [
 bool isPresetColor(Color color) =>
     accentChoices.any((choice) => choice.color.toARGB32() == color.toARGB32());
 
-/// The accent color until the user picks one, when the phone has no
-/// system color (Linux, or Android before version 12).
-const Color defaultAccentColor = Color(0xFF00897B);
+/// Silver: the lit tops of the Home header's cells, and the default
+/// accent.
+const Color silverColor = Color(0xFFC3CBDA);
+
+/// The accent color until the user picks one: silver, the tops of the
+/// header's cells.
+const Color defaultAccentColor = silverColor;
 
 /// The saved accent setting meaning "use the phone's system color".
 const String systemAccentSetting = 'system';
@@ -58,22 +63,21 @@ const String systemAccentSetting = 'system';
 /// [savedSetting] is the setting from `settings.json`: `system`, a
 /// `#RRGGBB` color, or null if never set. [systemAccent] is the phone's
 /// own accent, or null if it has none. Until the user picks a color,
-/// the phone's color is used, so Ippo matches the rest of the phone.
+/// silver is used, the color of the Home header's cells; the phone's
+/// color only when chosen.
 Color chooseAccentColor(String? savedSetting, Color? systemAccent) {
-  final wantsSystem =
-      savedSetting == null || savedSetting == systemAccentSetting;
-  if (wantsSystem) {
+  if (savedSetting == null) {
+    return defaultAccentColor;
+  }
+  if (savedSetting == systemAccentSetting) {
     return systemAccent ?? defaultAccentColor;
   }
   return parseAccentColor(savedSetting);
 }
 
 /// Returns true if the system color is in use (see [chooseAccentColor]).
-bool usesSystemAccent(String? savedSetting, Color? systemAccent) {
-  final wantsSystem =
-      savedSetting == null || savedSetting == systemAccentSetting;
-  return wantsSystem && systemAccent != null;
-}
+bool usesSystemAccent(String? savedSetting, Color? systemAccent) =>
+    savedSetting == systemAccentSetting && systemAccent != null;
 
 /// Matches a color written as `#RRGGBB`.
 final RegExp _hexColorPattern = RegExp(r'^#[0-9A-Fa-f]{6}$');
@@ -152,6 +156,7 @@ const double cardRadius = 0;
 ThemeData buildTheme(
   Color accent,
   Brightness brightness, {
+  Color secondary = defaultSecondaryColor,
   bool trueBlack = false,
 }) {
   final generated = ColorScheme.fromSeed(
@@ -168,7 +173,12 @@ ThemeData buildTheme(
   final isDark = brightness == Brightness.dark;
   // The isometric world, from the accent: the page is its void, cards
   // are blocks in it (see `iso_palette.dart`).
-  final iso = IsoPalette.from(accent, isDark: isDark, trueBlack: trueBlack);
+  final iso = IsoPalette.from(
+    accent,
+    secondary: secondary,
+    isDark: isDark,
+    trueBlack: trueBlack,
+  );
   Color shade(double lightness) =>
       HSLColor.fromAHSL(1, iso.hue, 0.3 * iso.strength, lightness).toColor();
   final page = iso.voidColor;
@@ -209,10 +219,12 @@ ThemeData buildTheme(
       : generated.outlineVariant;
   // Sharp corners on everything (see [controlRadius]).
   const controlShape = RoundedRectangleBorder();
+  // Buttons are small cells of the header: their face in the primary
+  // color, their sides in the secondary, as the cards' are.
   final buttonBlock = IsoBlockBorder(
     depth: 3,
-    sideColor: Color.alphaBlend(main.withValues(alpha: 0.45), card),
-    bottomColor: Color.alphaBlend(main.withValues(alpha: 0.3), card),
+    sideColor: iso.blockSide,
+    bottomColor: iso.blockBottom,
   );
   final theme = ThemeData(
     colorScheme: colorScheme,
@@ -320,13 +332,17 @@ ThemeData buildTheme(
       shape: controlShape,
       collapsedShape: controlShape,
     ),
-    // Buttons are small blocks too: a shallow bottom and right edge in a
-    // deeper wash of the accent.
+    // Buttons are small blocks too, with a shallower edge.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(shape: buttonBlock),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(shape: buttonBlock),
+      // Its outline as quiet as a field's, so it stands beside a
+      // filled button without outshouting it.
+      style: OutlinedButton.styleFrom(
+        shape: buttonBlock,
+        side: BorderSide(color: colorScheme.outline.withValues(alpha: 0.6)),
+      ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(shape: controlShape),

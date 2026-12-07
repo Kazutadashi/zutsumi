@@ -546,6 +546,11 @@ class AppState extends ChangeNotifier {
     (settings) => settings.copyWith(accentColor: hexColor),
   );
 
+  /// Saves the secondary color, written as `#RRGGBB`.
+  Future<void> setSecondaryColor(String hexColor) => _changeDisplaySetting(
+    (settings) => settings.copyWith(secondaryColor: hexColor),
+  );
+
   /// Saves how times are shown: `24h` or `12h`.
   Future<void> setClockStyle(String clockStyle) => _changeDisplaySetting(
     (settings) => settings.copyWith(clockStyle: clockStyle),

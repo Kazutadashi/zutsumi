@@ -427,7 +427,7 @@ Rules:
   card's width (`expandedInsets: EdgeInsets.zero`), never a dropdown, so
   every option is visible.
 - A control that is not a text field (a choice, a row of colors) gets
-  a small gray `FieldLabel` above it ("Theme", "Accent color").
+  a small gray `FieldLabel` above it ("Background", "Primary color").
 - Settings that change rarely (a device's name) are shown as
   information with an **Edit** button in the header, which opens a
   small window with the field. They do not sit on screen as open text
@@ -666,17 +666,25 @@ module's icon, so a glance says which tab a tile belongs to.
 
 
 **One isometric world.** The whole app lives in the world of its icon
-and Home header, and every color of it comes from the accent's hue
-(`lib/core/iso_palette.dart`), so another accent changes it all, the
-header included:
+and Home header, colored as the header's cells are, from two colors
+chosen in Settings (`lib/core/iso_palette.dart`); other colors change
+it all, the header included:
+
+- the **primary** color (the accent, silver by default) is the lit
+  top of things: the cells' tops, and everything the accent marks
+  (icons, buttons, what is chosen);
+- the **secondary** color (blue by default) is their sides: the cells'
+  and cards' sides, and the hue of the void, its grid and the sky.
+
 
 - The page is the **void**, with a faint isometric grid on every tab
   (`IsoVoid`), the ground of the header's terraces.
 - Cards are **blocks** standing in it: their face, and a thin bottom and
   right edge 4 deep in the block colors (`IsoBlockBorder`, set for every
   `Card` in the theme; `isoBlock` for other containers such as the day
-  bar and the exercise blocks). Buttons are shallower blocks (3 deep) in
-  a wash of the accent.
+  bar and the exercise blocks), the sides in the secondary color.
+  Buttons are shallower blocks (3 deep): a face of the primary, sides
+  of the secondary, like a cell of the header.
 - The Home header's sky and terraces at each time of day come from the
   same palette.
 
@@ -689,11 +697,10 @@ keep their own shapes.
 
 ## 9. Color
 
-1. **The phone's colors by default.** On Android 12 and later, Ippo
-   uses the phone's system accent color, so it matches the rest of the
-   phone, but at full strength ("fidelity"), not Android's pastel
-   version, which looked washed out. Users can pick another in
-   Settings > Appearance.
+1. **Silver by default**, the tops of the header's cells, with blue
+   sides. The phone's system accent color (Android 12 and later) is
+   one of the choices in Settings > Appearance, used at full strength
+   ("fidelity"), not Android's pastel version.
 2. **One accent shade, used as a signal, never as decoration.** The
    accent is for what can be acted on or is chosen: the filled primary
    button, text actions, the open tab and the chosen option (a faint
@@ -702,7 +709,7 @@ keep their own shapes.
    chips or saved values: secondary buttons and saved values are a
    neutral gray (`secondaryContainer` is gray). `buildTheme` enforces
    this; never set colors by hand.
-3. **Light, dark, or system mode.** Every screen must look right in both
+3. **Day, night, or system background** (light and dark mode). Every screen must look right in both
    light and dark mode.
 4. **Red only for problems and deleting.** Use the theme's `error`
    color, never a hand-picked red.

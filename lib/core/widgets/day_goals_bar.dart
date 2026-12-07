@@ -9,6 +9,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../day_goal.dart';
+import '../iso_palette.dart';
 import '../theme.dart';
 import 'section_card.dart';
 import 'iso_block_border.dart';
@@ -126,9 +127,7 @@ class _DayGoalsBarState extends State<DayGoalsBar>
       child: Material(
         color: isFull ? const Color(0xFFFFF4D8) : colors.surfaceContainer,
         shape: (isoBlock(context).shape as IsoBlockBorder).copyWith(
-          side: BorderSide(
-            color: isFull ? fullDayGold : colors.outlineVariant,
-          ),
+          side: BorderSide(color: isFull ? fullDayGold : colors.outlineVariant),
         ),
         child: InkWell(
           onTap: widget.onPressed,
@@ -323,6 +322,7 @@ ThemeData fullDayTheme(ThemeData base) {
   final gold = buildTheme(
     fullDayGold,
     base.brightness,
+    secondary: base.extension<IsoPalette>()?.secondary ?? defaultSecondaryColor,
     trueBlack: base.colorScheme.surface == Colors.black,
   );
   final themed = gold.copyWith(
@@ -330,9 +330,9 @@ ThemeData fullDayTheme(ThemeData base) {
     // the fade to gold only changes colors.
     textTheme: base.textTheme,
     primaryTextTheme: base.primaryTextTheme,
+    // The same block, its edge gold.
     cardTheme: gold.cardTheme.copyWith(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(cardRadius),
+      shape: (gold.cardTheme.shape! as OutlinedBorder).copyWith(
         side: BorderSide(color: fullDayGold.withValues(alpha: 0.55)),
       ),
     ),

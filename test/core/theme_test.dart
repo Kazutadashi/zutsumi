@@ -42,9 +42,9 @@ void main() {
     const systemBlue = Color(0xFF3366CC);
     const orangeHex = '#FB8C00';
 
-    test('until a color is picked, the phone\'s color is used', () {
-      expect(chooseAccentColor(null, systemBlue), systemBlue);
-      expect(usesSystemAccent(null, systemBlue), isTrue);
+    test('until a color is picked, silver is used, not the phone\'s', () {
+      expect(chooseAccentColor(null, systemBlue), silverColor);
+      expect(usesSystemAccent(null, systemBlue), isFalse);
     });
 
     test('"system" uses the phone\'s color', () {

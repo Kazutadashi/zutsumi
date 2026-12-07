@@ -1,18 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The part of the settings screen for light or dark mode and the accent
-/// color.
+/// The part of the settings screen for the background (day, night or
+/// black) and the two colors of the isometric world (see
+/// `iso_palette.dart`).
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../iso_palette.dart';
 import '../theme.dart';
 import '../widgets/color_circles.dart';
 import '../widgets/color_wheel.dart';
 import '../widgets/section_card.dart';
 
-/// Lets the user pick light, dark or system mode, and an accent color.
+/// Lets the user pick the background, the primary color and the
+/// secondary color.
 class AppearanceSection extends StatelessWidget {
   /// Creates the section.
   const AppearanceSection({super.key, required this.appState});
@@ -67,10 +70,42 @@ class AppearanceSection extends StatelessWidget {
       ),
     ];
 
+    // The secondary color: the sides of blocks, the void and the sky.
+    // Shown as it is, since it is used as it is.
+    final secondary =
+        parseHexColor(settings?.secondaryColor) ?? defaultSecondaryColor;
+    final secondaryChoices = [
+      const AccentChoice('Blue', defaultSecondaryColor),
+      for (final choice in accentChoices)
+        if (choice.color != silverColor && choice.name != 'Blue') choice,
+    ];
+    final secondarySwatches = <Widget>[
+      for (final choice in secondaryChoices)
+        ColorCircle(
+          choice: choice,
+          purpose: 'secondary color',
+          isSelected: choice.color.toARGB32() == secondary.toARGB32(),
+          onTap: () =>
+              appState.setSecondaryColor(accentColorToHex(choice.color)),
+        ),
+      CustomColorCircle(
+        color:
+            secondaryChoices.any(
+              (choice) => choice.color.toARGB32() == secondary.toARGB32(),
+            )
+            ? null
+            : secondary,
+        purpose: 'secondary color',
+        onPicked: (color) =>
+            appState.setSecondaryColor(accentColorToHex(color)),
+        asShown: (color) => color,
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const FieldLabel('Theme'),
+        const FieldLabel('Background'),
         SegmentedButton<ThemeMode>(
           // Fill the card's width, like every other control.
           expandedInsets: EdgeInsets.zero,
@@ -83,12 +118,12 @@ class AppearanceSection extends StatelessWidget {
             ButtonSegment(
               value: ThemeMode.light,
               icon: Icon(Icons.light_mode),
-              label: Text('Light'),
+              label: Text('Day'),
             ),
             ButtonSegment(
               value: ThemeMode.dark,
               icon: Icon(Icons.dark_mode),
-              label: Text('Dark'),
+              label: Text('Night'),
             ),
           ],
           selected: {themeMode},
@@ -96,16 +131,22 @@ class AppearanceSection extends StatelessWidget {
           onSelectionChanged: (choice) =>
               appState.setThemeMode(choice.single.name),
         ),
-        // For OLED screens: true black instead of dark gray.
+        // For OLED screens: true black instead of the night's navy.
         // A square check box, not a round switch: the app has no round
         // shapes.
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('True black in dark mode'),
+          title: const Text('Black at night'),
           subtitle: const Text('For OLED screens: saves power'),
           value: settings?.usesTrueBlack ?? false,
           onChanged: (value) => appState.setTrueBlack(value ?? false),
         ),
+        const SizedBox(height: 20),
+        const FieldLabel('Primary color'),
+        ColorCircleGrid(circles: swatches),
+        const SizedBox(height: 20),
+        const FieldLabel('Secondary color'),
+        ColorCircleGrid(circles: secondarySwatches),
         const SizedBox(height: 20),
         const FieldLabel('Units for body measurements'),
         SegmentedButton<bool>(
@@ -138,9 +179,6 @@ class AppearanceSection extends StatelessWidget {
           onSelectionChanged: (choice) =>
               appState.setClockStyle(choice.single ? '12h' : '24h'),
         ),
-        const SizedBox(height: 20),
-        const FieldLabel('Accent color'),
-        ColorCircleGrid(circles: swatches),
       ],
     );
   }

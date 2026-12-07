@@ -21,6 +21,7 @@ class AppSettings {
     required this.themeMode,
     required this.accentColor,
     required this.clockStyle,
+    this.secondaryColor,
     this.usesTrueBlack = false,
     this.units,
     this.habitOrder,
@@ -62,6 +63,7 @@ class AppSettings {
       linuxDataFolderPath: _textOrNull(json['linux_data_folder_path']),
       themeMode: _textOrNull(json['theme_mode']),
       accentColor: _textOrNull(json['accent_color']),
+      secondaryColor: _textOrNull(json['secondary_color']),
       clockStyle: _textOrNull(json['clock_style']),
       usesTrueBlack: json['true_black'] == true,
       units: _textOrNull(json['units']),
@@ -92,6 +94,10 @@ class AppSettings {
 
   /// The accent color as `#RRGGBB`, or null for the default.
   final String? accentColor;
+
+  /// The secondary color as `#RRGGBB` (the sides of blocks, the void
+  /// and the sky), or null for the default (blue).
+  final String? secondaryColor;
 
   /// How times are shown: `24h` ("19:30") or `12h` ("7:30 pm"), or null
   /// for the default (24 hours).
@@ -132,6 +138,7 @@ class AppSettings {
     String? linuxDataFolderPath,
     String? themeMode,
     String? accentColor,
+    String? secondaryColor,
     String? clockStyle,
     bool? usesTrueBlack,
     String? units,
@@ -144,6 +151,7 @@ class AppSettings {
       linuxDataFolderPath: linuxDataFolderPath ?? this.linuxDataFolderPath,
       themeMode: themeMode ?? this.themeMode,
       accentColor: accentColor ?? this.accentColor,
+      secondaryColor: secondaryColor ?? this.secondaryColor,
       clockStyle: clockStyle ?? this.clockStyle,
       usesTrueBlack: usesTrueBlack ?? this.usesTrueBlack,
       units: units ?? this.units,
@@ -159,6 +167,7 @@ class AppSettings {
     'linux_data_folder_path': linuxDataFolderPath,
     'theme_mode': themeMode,
     'accent_color': accentColor,
+    'secondary_color': secondaryColor,
     'clock_style': clockStyle,
     'true_black': usesTrueBlack,
     'units': units,

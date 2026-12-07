@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The colors of Ippo's isometric world, all made from the accent color:
-/// the void the app floats in (the page), the blocks in it (the cards,
-/// with their two visible edges), the faint grid on the ground, and the
-/// Home header's sky and terraces at each time of day.
+/// The colors of Ippo's isometric world, made from two colors chosen in
+/// Settings, as the cells of the Home header are:
 ///
-/// Every color takes the accent's hue, so choosing another accent in
-/// Settings changes the whole world at once, the header included.
+/// - the **primary** color (the accent, silver by default) is the lit
+///   top of things: the header cells' tops, and everything the accent
+///   colors in the app (icons, buttons, what is chosen);
+/// - the **secondary** color (blue by default) is their sides: the
+///   cells' sides and the cards' edges, and the hue of the void the app
+///   floats in, of its grid, and of the header's sky.
+///
+/// Choosing other colors changes the whole world at once, the header
+/// included.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +46,9 @@ enum SkyPhase {
   }
 }
 
+/// The default secondary color: the blocks' sides, the void and the sky.
+const Color defaultSecondaryColor = Color(0xFF3F5DBF);
+
 /// The header at one time of day: its sky from top to horizon, and its
 /// blocks' top, front and side faces.
 typedef SkyColors = ({List<Color> sky, Color top, Color front, Color side});
@@ -51,8 +59,8 @@ typedef SkyColors = ({List<Color> sky, Color top, Color front, Color side});
 class IsoPalette extends ThemeExtension<IsoPalette> {
   /// Creates a palette.
   const IsoPalette({
-    required this.hue,
-    required this.strength,
+    required this.primary,
+    required this.secondary,
     required this.voidColor,
     required this.blockFace,
     required this.blockBottom,
@@ -60,47 +68,51 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
     required this.grid,
   });
 
-  /// The palette for [accent], light or dark (or true black).
+  /// The palette for the [primary] color (the accent), the [secondary]
+  /// color, light or dark (or true black).
   factory IsoPalette.from(
-    Color accent, {
+    Color primary, {
+    Color secondary = defaultSecondaryColor,
     required bool isDark,
     bool trueBlack = false,
   }) {
-    final hsl = HSLColor.fromColor(accent);
+    final hsl = HSLColor.fromColor(secondary);
     final hue = hsl.hue;
-    // Grays of the accent: never more than gently tinted.
+    // Tones of the secondary color: its grays for the void and faces,
+    // stronger for the blocks' sides.
     final s = hsl.saturation.clamp(0.0, 1.0);
     Color tone(double saturation, double lightness) =>
         HSLColor.fromAHSL(1, hue, saturation * s, lightness).toColor();
     if (isDark && trueBlack) {
       return IsoPalette(
-        hue: hue,
-        strength: s,
+        primary: primary,
+        secondary: secondary,
         voidColor: Colors.black,
         blockFace: tone(0.12, 0.085),
-        blockBottom: tone(0.14, 0.055),
-        blockSide: tone(0.16, 0.04),
+        // The sides in the secondary color, as the header cells' sides.
+        blockBottom: tone(1, 0.34),
+        blockSide: tone(1, 0.25),
         grid: tone(0.3, 0.5).withValues(alpha: 0.06),
       );
     }
     if (isDark) {
       return IsoPalette(
-        hue: hue,
-        strength: s,
+        primary: primary,
+        secondary: secondary,
         voidColor: tone(0.45, 0.065),
         blockFace: tone(0.32, 0.135),
-        blockBottom: tone(0.34, 0.105),
-        blockSide: tone(0.36, 0.085),
+        blockBottom: tone(1, 0.4),
+        blockSide: tone(1, 0.3),
         grid: tone(0.4, 0.6).withValues(alpha: 0.07),
       );
     }
     return IsoPalette(
-      hue: hue,
-      strength: s,
+      primary: primary,
+      secondary: secondary,
       voidColor: tone(0.35, 0.935),
       blockFace: tone(0.3, 0.992),
-      blockBottom: tone(0.32, 0.8),
-      blockSide: tone(0.34, 0.69),
+      blockBottom: tone(0.55, 0.62),
+      blockSide: tone(0.6, 0.47),
       grid: tone(0.4, 0.35).withValues(alpha: 0.07),
     );
   }
@@ -116,11 +128,19 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
         );
   }
 
-  /// The accent's hue, 0 to 360.
-  final double hue;
+  /// The primary color: the lit tops of the header's cells.
+  final Color primary;
 
-  /// How colorful the accent is, 0 to 1: the grays here follow it.
-  final double strength;
+  /// The secondary color: the sides of the header's cells and of the
+  /// cards, and the hue of the void.
+  final Color secondary;
+
+  /// The secondary color's hue, 0 to 360.
+  double get hue => HSLColor.fromColor(secondary).hue;
+
+  /// How colorful the secondary color is, 0 to 1: the grays here
+  /// follow it.
+  double get strength => HSLColor.fromColor(secondary).saturation;
 
   /// The void: the page behind everything.
   final Color voidColor;
@@ -147,8 +167,15 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
           (saturation * strength).clamp(0.0, 1.0),
           lightness,
         ).toColor();
+    // The tops are the primary color, lit by the time of day: [amount]
+    // of it over black, a little of the sky's [glow] mixed in.
+    Color lit(double amount, {Color? glow}) {
+      final base = glow == null ? primary : Color.lerp(primary, glow, 0.18)!;
+      return Color.lerp(Colors.black, base, amount)!;
+    }
+
     // The warm glow of dawn and dusk at the horizon: orange, whatever
-    // the accent.
+    // the colors.
     const warm = 25.0;
     return switch (phase) {
       SkyPhase.dawn => (
@@ -157,15 +184,15 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
           tone(0.32, 0.68),
           tone(0.8, 0.82, atHue: warm),
         ],
-        top: tone(0.18, 0.62),
-        front: tone(0.18, 0.46),
-        side: tone(0.2, 0.32),
+        top: lit(0.8, glow: const Color(0xFFFFB07A)),
+        front: tone(0.55, 0.42),
+        side: tone(0.6, 0.28),
       ),
       SkyPhase.day => (
         sky: [tone(0.55, 0.44), tone(0.6, 0.62), tone(0.55, 0.82)],
-        top: tone(0.32, 0.66),
-        front: tone(0.3, 0.48),
-        side: tone(0.3, 0.32),
+        top: lit(0.86),
+        front: tone(0.6, 0.46),
+        side: tone(0.65, 0.3),
       ),
       SkyPhase.dusk => (
         sky: [
@@ -173,31 +200,31 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
           tone(0.35, 0.28),
           tone(0.35, 0.52, atHue: warm),
         ],
-        top: tone(0.18, 0.84),
-        front: tone(0.18, 0.6),
-        side: tone(0.2, 0.36),
+        top: lit(0.92, glow: const Color(0xFFFFC8A8)),
+        front: tone(0.55, 0.5),
+        side: tone(0.6, 0.32),
       ),
       SkyPhase.night => (
         sky: [tone(0.45, 0.06), tone(0.42, 0.13), tone(0.36, 0.22)],
-        top: tone(0.28, 0.84),
-        front: tone(0.24, 0.58),
-        side: tone(0.26, 0.36),
+        top: lit(0.9),
+        front: tone(0.6, 0.48),
+        side: tone(0.65, 0.3),
       ),
     };
   }
 
   @override
   IsoPalette copyWith({
-    double? hue,
-    double? strength,
+    Color? primary,
+    Color? secondary,
     Color? voidColor,
     Color? blockFace,
     Color? blockBottom,
     Color? blockSide,
     Color? grid,
   }) => IsoPalette(
-    hue: hue ?? this.hue,
-    strength: strength ?? this.strength,
+    primary: primary ?? this.primary,
+    secondary: secondary ?? this.secondary,
     voidColor: voidColor ?? this.voidColor,
     blockFace: blockFace ?? this.blockFace,
     blockBottom: blockBottom ?? this.blockBottom,
@@ -211,8 +238,8 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
       return this;
     }
     return IsoPalette(
-      hue: hue + (other.hue - hue) * t,
-      strength: strength + (other.strength - strength) * t,
+      primary: Color.lerp(primary, other.primary, t)!,
+      secondary: Color.lerp(secondary, other.secondary, t)!,
       voidColor: Color.lerp(voidColor, other.voidColor, t)!,
       blockFace: Color.lerp(blockFace, other.blockFace, t)!,
       blockBottom: Color.lerp(blockBottom, other.blockBottom, t)!,
