@@ -72,10 +72,12 @@ class SettingsScreen extends StatelessWidget {
               title: 'Devices',
               children: [
                 Padding(
+                  // The same margin all round as the other cards, so
+                  // the header's button lines up with theirs.
                   padding: const EdgeInsets.fromLTRB(
                     Spacing.medium,
-                    4,
-                    4,
+                    Spacing.small,
+                    Spacing.medium,
                     Spacing.medium,
                   ),
                   child: Column(
@@ -97,10 +99,12 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 Padding(
+                  // The same margin all round as the other cards, so
+                  // the header's button lines up with theirs.
                   padding: const EdgeInsets.fromLTRB(
                     Spacing.medium,
-                    4,
-                    4,
+                    Spacing.small,
+                    Spacing.medium,
                     Spacing.medium,
                   ),
                   child: Column(
