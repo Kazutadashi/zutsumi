@@ -666,17 +666,9 @@ module's icon, so a glance says which tab a tile belongs to.
 
 
 **One isometric world.** The whole app lives in the world of its icon
-and Home header, made from two colors the user chooses in Settings and
-a background style (`lib/core/iso_palette.dart`), so changing them
-changes it all, the header included:
-
-- the **primary** color (silver by default) is the blocks' face: every
-  card, every screen opened from a tab, the tops of the header's cells.
-  Text always sits on it, dark;
-- the **secondary** color (the accent) is the blocks' sides, the
-  buttons, what is chosen, and the hue of the sky;
-- the **background** (day, night or black) is only the void the tabs
-  float in: dark mode changes it, never the blocks.
+and Home header, and every color of it comes from the accent's hue
+(`lib/core/iso_palette.dart`), so another accent changes it all, the
+header included:
 
 - The page is the **void**, with a faint isometric grid on every tab
   (`IsoVoid`), the ground of the header's terraces.
@@ -684,8 +676,7 @@ changes it all, the header included:
   right edge 4 deep in the block colors (`IsoBlockBorder`, set for every
   `Card` in the theme; `isoBlock` for other containers such as the day
   bar and the exercise blocks). Buttons are shallower blocks (3 deep) in
-  the accent: light faces with the world's blue sides, and the one main
-  action of a form (Save) a solid accent block.
+  a wash of the accent.
 - The Home header's sky and terraces at each time of day come from the
   same palette.
 

@@ -6,26 +6,14 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../iso_palette.dart';
-import 'iso_block_border.dart';
-
-/// The look of every action button: a small block of the isometric
-/// world, a light face with the world's blue sides (as the cells of the
-/// Home header), its label in the accent. Never a solid accent block,
-/// which outshouts the page (the one main action of a form, Save, is
-/// that); never a gray fill, which looks disabled.
+/// The look of every action button: the accent's text on a light tint
+/// of it. Never a solid accent block, which outshouts the page's
+/// content; never the theme's gray tonal, which looks disabled.
 ButtonStyle tintedButtonStyle(BuildContext context) {
   final colors = Theme.of(context).colorScheme;
-  final iso = IsoPalette.of(context);
   return FilledButton.styleFrom(
-    backgroundColor: colors.surfaceContainerLowest,
+    backgroundColor: colors.primary.withValues(alpha: 0.13),
     foregroundColor: colors.primary,
-    shape: IsoBlockBorder(
-      side: BorderSide(color: iso.blockBottom.withValues(alpha: 0.6)),
-      depth: 3,
-      sideColor: iso.blockSide,
-      bottomColor: iso.blockBottom,
-    ),
     textStyle: Theme.of(context).textTheme.labelLarge
         ?.copyWith(fontWeight: FontWeight.w600),
   );

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The part of the settings screen for the look of the isometric world:
-/// its background, and its two colors.
+/// The part of the settings screen for light or dark mode and the accent
+/// color.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,7 +11,6 @@ import '../theme.dart';
 import '../widgets/color_circles.dart';
 import '../widgets/color_wheel.dart';
 import '../widgets/section_card.dart';
-import '../iso_palette.dart';
 
 /// Lets the user pick light, dark or system mode, and an accent color.
 class AppearanceSection extends StatelessWidget {
@@ -68,31 +67,10 @@ class AppearanceSection extends StatelessWidget {
       ),
     ];
 
-    // The blocks' face: a few calm, light colors, or any other.
-    final block = parseHexColor(settings?.blockColor) ?? defaultBlockColor;
-    final blockSwatches = <Widget>[
-      for (final choice in blockChoices)
-        ColorCircle(
-          choice: AccentChoice(choice.name, choice.color),
-          purpose: 'block color',
-          isSelected: choice.color.toARGB32() == block.toARGB32(),
-          onTap: () => appState.setBlockColor(accentColorToHex(choice.color)),
-        ),
-      CustomColorCircle(
-        color: blockChoices.any((c) => c.color.toARGB32() == block.toARGB32())
-            ? null
-            : block,
-        purpose: 'block color',
-        onPicked: (color) => appState.setBlockColor(accentColorToHex(color)),
-        asShown: (color) => color,
-      ),
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The void the tabs float in (the blocks stay light).
-        const FieldLabel('Background'),
+        const FieldLabel('Theme'),
         SegmentedButton<ThemeMode>(
           // Fill the card's width, like every other control.
           expandedInsets: EdgeInsets.zero,
@@ -105,12 +83,12 @@ class AppearanceSection extends StatelessWidget {
             ButtonSegment(
               value: ThemeMode.light,
               icon: Icon(Icons.light_mode),
-              label: Text('Day'),
+              label: Text('Light'),
             ),
             ButtonSegment(
               value: ThemeMode.dark,
               icon: Icon(Icons.dark_mode),
-              label: Text('Night'),
+              label: Text('Dark'),
             ),
           ],
           selected: {themeMode},
@@ -123,7 +101,7 @@ class AppearanceSection extends StatelessWidget {
         // shapes.
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Black instead of night'),
+          title: const Text('True black in dark mode'),
           subtitle: const Text('For OLED screens: saves power'),
           value: settings?.usesTrueBlack ?? false,
           onChanged: (value) => appState.setTrueBlack(value ?? false),
@@ -161,10 +139,7 @@ class AppearanceSection extends StatelessWidget {
               appState.setClockStyle(choice.single ? '12h' : '24h'),
         ),
         const SizedBox(height: 20),
-        const FieldLabel('Primary color: the blocks'),
-        ColorCircleGrid(circles: blockSwatches),
-        const SizedBox(height: 20),
-        const FieldLabel('Secondary color: edges, buttons, the sky'),
+        const FieldLabel('Accent color'),
         ColorCircleGrid(circles: swatches),
       ],
     );

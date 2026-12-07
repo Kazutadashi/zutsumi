@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The colors of Ippo's isometric world, made from two chosen colors and
-/// a background style:
+/// The colors of Ippo's isometric world, all made from the accent color:
+/// the void the app floats in (the page), the blocks in it (the cards,
+/// with their two visible edges), the faint grid on the ground, and the
+/// Home header's sky and terraces at each time of day.
 ///
-/// - the **primary** color (silver by default) is the blocks' face: the
-///   cards, every screen opened from a tab, and the tops of the Home
-///   header's cells;
-/// - the **secondary** color (the accent, blue by default) is the
-///   blocks' sides: card edges, buttons, the sides of the header's
-///   cells, and the sky's hue;
-/// - the **background style** is the void the tabs float in: day, night
-///   or black, with a faint isometric grid.
-///
-/// Choosing other colors in Settings changes the whole world at once,
-/// the header included.
+/// Every color takes the accent's hue, so choosing another accent in
+/// Settings changes the whole world at once, the header included.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -48,34 +41,6 @@ enum SkyPhase {
   }
 }
 
-/// The void the tabs float in.
-enum VoidStyle {
-  /// A pale, cool gray.
-  day,
-
-  /// A deep night, in the secondary color's hue.
-  night,
-
-  /// Pure black (saves power on OLED screens).
-  black,
-}
-
-/// The default primary color: the blocks' face.
-const Color defaultBlockColor = Color(0xFFDCE1E9);
-
-/// The block colors offered in Settings: light, calm faces that dark
-/// text reads well on.
-const List<({String name, Color color})> blockChoices = [
-  (name: 'Silver', color: defaultBlockColor),
-  (name: 'White', color: Color(0xFFF4F5F7)),
-  (name: 'Stone', color: Color(0xFFD6D3CC)),
-  (name: 'Sand', color: Color(0xFFE6DCC8)),
-  (name: 'Sage', color: Color(0xFFD3DFD2)),
-  (name: 'Mist', color: Color(0xFFD5E2EC)),
-  (name: 'Lilac', color: Color(0xFFDDD8EA)),
-  (name: 'Blush', color: Color(0xFFEAD8D6)),
-];
-
 /// The header at one time of day: its sky from top to horizon, and its
 /// blocks' top, front and side faces.
 typedef SkyColors = ({List<Color> sky, Color top, Color front, Color side});
@@ -88,45 +53,55 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
   const IsoPalette({
     required this.hue,
     required this.strength,
-    required this.primary,
     required this.voidColor,
-    required this.isVoidDark,
     required this.blockFace,
     required this.blockBottom,
     required this.blockSide,
     required this.grid,
   });
 
-  /// The palette for the [secondary] color (the accent), the [primary]
-  /// block color and the background [style].
+  /// The palette for [accent], light or dark (or true black).
   factory IsoPalette.from(
-    Color secondary, {
-    Color primary = defaultBlockColor,
-    VoidStyle style = VoidStyle.day,
+    Color accent, {
+    required bool isDark,
+    bool trueBlack = false,
   }) {
-    final hsl = HSLColor.fromColor(secondary);
+    final hsl = HSLColor.fromColor(accent);
     final hue = hsl.hue;
+    // Grays of the accent: never more than gently tinted.
     final s = hsl.saturation.clamp(0.0, 1.0);
     Color tone(double saturation, double lightness) =>
         HSLColor.fromAHSL(1, hue, saturation * s, lightness).toColor();
-    final isDark = style != VoidStyle.day;
+    if (isDark && trueBlack) {
+      return IsoPalette(
+        hue: hue,
+        strength: s,
+        voidColor: Colors.black,
+        blockFace: tone(0.12, 0.085),
+        blockBottom: tone(0.14, 0.055),
+        blockSide: tone(0.16, 0.04),
+        grid: tone(0.3, 0.5).withValues(alpha: 0.06),
+      );
+    }
+    if (isDark) {
+      return IsoPalette(
+        hue: hue,
+        strength: s,
+        voidColor: tone(0.45, 0.065),
+        blockFace: tone(0.32, 0.135),
+        blockBottom: tone(0.34, 0.105),
+        blockSide: tone(0.36, 0.085),
+        grid: tone(0.4, 0.6).withValues(alpha: 0.07),
+      );
+    }
     return IsoPalette(
       hue: hue,
       strength: s,
-      primary: primary,
-      voidColor: switch (style) {
-        VoidStyle.day => tone(0.28, 0.8),
-        VoidStyle.night => tone(0.45, 0.075),
-        VoidStyle.black => Colors.black,
-      },
-      isVoidDark: isDark,
-      blockFace: primary,
-      // The sides in the secondary color, as the header's cells.
-      blockBottom: tone(0.62, 0.52),
-      blockSide: tone(0.66, 0.36),
-      grid: isDark
-          ? tone(0.4, 0.7).withValues(alpha: 0.08)
-          : tone(0.5, 0.25).withValues(alpha: 0.08),
+      voidColor: tone(0.35, 0.935),
+      blockFace: tone(0.3, 0.992),
+      blockBottom: tone(0.32, 0.8),
+      blockSide: tone(0.34, 0.69),
+      grid: tone(0.4, 0.35).withValues(alpha: 0.07),
     );
   }
 
@@ -135,7 +110,10 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
   static IsoPalette of(BuildContext context) {
     final theme = Theme.of(context);
     return theme.extension<IsoPalette>() ??
-        IsoPalette.from(theme.colorScheme.primary);
+        IsoPalette.from(
+          theme.colorScheme.primary,
+          isDark: theme.brightness == Brightness.dark,
+        );
   }
 
   /// The accent's hue, 0 to 360.
@@ -144,18 +122,8 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
   /// How colorful the accent is, 0 to 1: the grays here follow it.
   final double strength;
 
-  /// The primary color: the blocks' face, and the header cells' tops.
-  final Color primary;
-
-  /// The void: the background the tabs float in.
+  /// The void: the page behind everything.
   final Color voidColor;
-
-  /// Whether the void is dark, so what is drawn on it is light.
-  final bool isVoidDark;
-
-  /// The color of text and icons drawn straight on the void.
-  Color get onVoid =>
-      isVoidDark ? const Color(0xFFE6EAF2) : const Color(0xFF1B2230);
 
   /// A block's face: the card itself.
   final Color blockFace;
@@ -182,13 +150,6 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
     // The warm glow of dawn and dusk at the horizon: orange, whatever
     // the accent.
     const warm = 25.0;
-    // The cells' tops are the primary color, in the light of the time
-    // of day; their front and side the secondary color, in shadow.
-    Color lit(double amount, {Color? glow}) {
-      final base = glow == null ? primary : Color.lerp(primary, glow, 0.18)!;
-      return Color.lerp(Colors.black, base, amount)!;
-    }
-
     return switch (phase) {
       SkyPhase.dawn => (
         sky: [
@@ -196,15 +157,15 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
           tone(0.32, 0.68),
           tone(0.8, 0.82, atHue: warm),
         ],
-        top: lit(0.78, glow: const Color(0xFFFFB07A)),
-        front: tone(0.4, 0.46),
-        side: tone(0.42, 0.32),
+        top: tone(0.18, 0.62),
+        front: tone(0.18, 0.46),
+        side: tone(0.2, 0.32),
       ),
       SkyPhase.day => (
         sky: [tone(0.55, 0.44), tone(0.6, 0.62), tone(0.55, 0.82)],
-        top: lit(0.8),
-        front: tone(0.5, 0.46),
-        side: tone(0.5, 0.32),
+        top: tone(0.32, 0.66),
+        front: tone(0.3, 0.48),
+        side: tone(0.3, 0.32),
       ),
       SkyPhase.dusk => (
         sky: [
@@ -212,15 +173,15 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
           tone(0.35, 0.28),
           tone(0.35, 0.52, atHue: warm),
         ],
-        top: lit(0.92, glow: const Color(0xFFFFC8A8)),
-        front: tone(0.42, 0.52),
-        side: tone(0.44, 0.34),
+        top: tone(0.18, 0.84),
+        front: tone(0.18, 0.6),
+        side: tone(0.2, 0.36),
       ),
       SkyPhase.night => (
         sky: [tone(0.45, 0.06), tone(0.42, 0.13), tone(0.36, 0.22)],
-        top: lit(0.9),
-        front: tone(0.42, 0.5),
-        side: tone(0.44, 0.32),
+        top: tone(0.28, 0.84),
+        front: tone(0.24, 0.58),
+        side: tone(0.26, 0.36),
       ),
     };
   }
@@ -229,9 +190,7 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
   IsoPalette copyWith({
     double? hue,
     double? strength,
-    Color? primary,
     Color? voidColor,
-    bool? isVoidDark,
     Color? blockFace,
     Color? blockBottom,
     Color? blockSide,
@@ -239,9 +198,7 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
   }) => IsoPalette(
     hue: hue ?? this.hue,
     strength: strength ?? this.strength,
-    primary: primary ?? this.primary,
     voidColor: voidColor ?? this.voidColor,
-    isVoidDark: isVoidDark ?? this.isVoidDark,
     blockFace: blockFace ?? this.blockFace,
     blockBottom: blockBottom ?? this.blockBottom,
     blockSide: blockSide ?? this.blockSide,
@@ -256,9 +213,7 @@ class IsoPalette extends ThemeExtension<IsoPalette> {
     return IsoPalette(
       hue: hue + (other.hue - hue) * t,
       strength: strength + (other.strength - strength) * t,
-      primary: Color.lerp(primary, other.primary, t)!,
       voidColor: Color.lerp(voidColor, other.voidColor, t)!,
-      isVoidDark: t < 0.5 ? isVoidDark : other.isVoidDark,
       blockFace: Color.lerp(blockFace, other.blockFace, t)!,
       blockBottom: Color.lerp(blockBottom, other.blockBottom, t)!,
       blockSide: Color.lerp(blockSide, other.blockSide, t)!,

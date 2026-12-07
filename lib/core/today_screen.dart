@@ -255,20 +255,11 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                               // The week first, the wider view; then today, module by
                               // module.
                               if (weekRows.isNotEmpty) ...[
-                                // On a block, as all text in the void.
-                                Card(
-                                  margin: EdgeInsets.zero,
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: Spacing.small,
-                                    ),
-                                    child: WeekGrid(
-                                      end: gridEnd,
-                                      day: day,
-                                      rows: weekRows,
-                                      onDaySelected: showDay,
-                                    ),
-                                  ),
+                                WeekGrid(
+                                  end: gridEnd,
+                                  day: day,
+                                  rows: weekRows,
+                                  onDaySelected: showDay,
                                 ),
                                 const SizedBox(height: tileGap),
                               ],

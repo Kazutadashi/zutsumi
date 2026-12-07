@@ -68,8 +68,7 @@ class SkyHeader extends StatelessWidget {
             painter: _TerracePainter(
               // The world's colors, from the accent (see iso_palette.dart).
               palette: IsoPalette.of(context).sky(phase),
-              // It fades into the void Home floats in.
-              background: IsoPalette.of(context).voidColor,
+              background: Theme.of(context).scaffoldBackgroundColor,
               clearTop: clearTop,
               seed: seed,
             ),

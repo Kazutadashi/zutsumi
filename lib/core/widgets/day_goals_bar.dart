@@ -11,7 +11,6 @@ import 'package:material_ui/material_ui.dart';
 import '../day_goal.dart';
 import '../theme.dart';
 import 'section_card.dart';
-import '../iso_palette.dart';
 import 'iso_block_border.dart';
 
 /// The gold of a full day: the bar, and the accent Home takes on.
@@ -127,7 +126,9 @@ class _DayGoalsBarState extends State<DayGoalsBar>
       child: Material(
         color: isFull ? const Color(0xFFFFF4D8) : colors.surfaceContainer,
         shape: (isoBlock(context).shape as IsoBlockBorder).copyWith(
-          side: BorderSide(color: isFull ? fullDayGold : colors.outlineVariant),
+          side: BorderSide(
+            color: isFull ? fullDayGold : colors.outlineVariant,
+          ),
         ),
         child: InkWell(
           onTap: widget.onPressed,
@@ -314,20 +315,15 @@ class _SparklePainter extends CustomPainter {
 /// accent on the page (tile icons, the week grid's highlight, buttons)
 /// turns gold, and the cards get a thin gold edge.
 ThemeData fullDayTheme(ThemeData base) {
-  // The world around stays as it is (its void and its blocks' face);
-  // only the accent, and so the blocks' sides, turn gold.
-  final iso =
-      base.extension<IsoPalette>() ?? IsoPalette.from(base.colorScheme.primary);
-  final key = (iso.voidColor.toARGB32(), iso.primary.toARGB32());
+  final key = (base.brightness, base.colorScheme.surface.toARGB32());
   final cached = _fullDayThemes[key];
   if (cached != null) {
     return cached;
   }
   final gold = buildTheme(
     fullDayGold,
-    iso.isVoidDark ? Brightness.dark : Brightness.light,
-    trueBlack: iso.voidColor == Colors.black,
-    blockColor: iso.primary,
+    base.brightness,
+    trueBlack: base.colorScheme.surface == Colors.black,
   );
   final themed = gold.copyWith(
     // The page's own text styles (already fitted to the language), so
@@ -335,7 +331,8 @@ ThemeData fullDayTheme(ThemeData base) {
     textTheme: base.textTheme,
     primaryTextTheme: base.primaryTextTheme,
     cardTheme: gold.cardTheme.copyWith(
-      shape: (gold.cardTheme.shape! as IsoBlockBorder).copyWith(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(cardRadius),
         side: BorderSide(color: fullDayGold.withValues(alpha: 0.55)),
       ),
     ),
@@ -346,4 +343,4 @@ ThemeData fullDayTheme(ThemeData base) {
 
 /// The full-day themes built so far, by brightness and page color:
 /// building one takes a moment, and Home redraws often.
-final Map<(int, int), ThemeData> _fullDayThemes = {};
+final Map<(Brightness, int), ThemeData> _fullDayThemes = {};

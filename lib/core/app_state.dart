@@ -592,11 +592,6 @@ class AppState extends ChangeNotifier {
     return moved;
   }
 
-  /// Saves the primary color, the blocks' face, as `#RRGGBB`.
-  Future<void> setBlockColor(String hexColor) => _changeDisplaySetting(
-    (settings) => settings.copyWith(blockColor: hexColor),
-  );
-
   /// Shows measurements in `metric` or `imperial` units.
   Future<void> setUnits(String units) =>
       _changeDisplaySetting((settings) => settings.copyWith(units: units));
