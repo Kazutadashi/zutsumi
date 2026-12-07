@@ -46,12 +46,14 @@ need it.
 
 ## Artwork
 
-The launcher icon (steps climbing toward the rising moon, in three
-ridges, in the Home header's night colors) was drawn for Ippo. Its source is
+The launcher icon (a round badge of the night sky: the moon and a few
+stars over two soft ridges, framed by a moon-colored ring, in the Home
+header's colors) was drawn for Ippo. Its source is
 `docs/artwork/launcher-icon.svg`; the same shapes are the vector layers
 in `android/app/src/main/res/drawable/ic_launcher_*.xml`. The PNGs for
-older Android (`mipmap-*/ic_launcher.png`) are the middle 72 × 72 of
-that drawing, rendered with `rsvg-convert` and cropped with ImageMagick
+older Android (`mipmap-*/ic_launcher.png`), and the store icon
+(`fastlane/.../icon.png`, with rounded corners), are the middle 72 × 72
+of that drawing, rendered with `rsvg-convert` and cropped with ImageMagick
 (neither is needed to build the app). The header itself (`lib/core/widgets/sky_header.dart`) and the dumbbell and
 moon icons are drawn in code. None of it uses artwork or fonts from other
 projects.
