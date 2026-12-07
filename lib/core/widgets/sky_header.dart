@@ -20,6 +20,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../dates.dart';
 import '../iso_palette.dart';
 import 'iso_void.dart';
 
@@ -55,6 +56,22 @@ class SkyHeader extends StatelessWidget {
   /// landscape. Home uses the date, so it changes once a day.
   final int seed;
 
+  /// The [SkyHeader] behind a whole page on [context]'s screen. Home
+  /// and every tab use this one, so switching tabs never moves the
+  /// sky or the land.
+  static SkyHeader forPage(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final isShort = MediaQuery.sizeOf(context).height < _shortScreen;
+    return SkyHeader(
+      phase: SkyPhase.of(DateTime.now()),
+      skyHeight: topInset + (isShort ? 76 : 150),
+      // Open sky for the status bar and the greeting or title.
+      clearTop: topInset + 64,
+      // New land each day, the same all day long.
+      seed: seedFor(today()),
+    );
+  }
+
   /// A seed for [day]: different for every date.
   static int seedFor(DateTime day) =>
       day.year * 10000 + day.month * 100 + day.day;
@@ -82,6 +99,9 @@ class SkyHeader extends StatelessWidget {
     );
   }
 }
+
+/// A screen shorter than this (a phone on its side) gets a lower sky.
+const double _shortScreen = 500;
 
 /// The height of one plateau above the one in front of it, in cells.
 const double _stepHeight = 0.42;

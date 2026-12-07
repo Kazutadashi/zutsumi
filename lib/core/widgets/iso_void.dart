@@ -10,7 +10,6 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../dates.dart';
 import '../iso_palette.dart';
 import 'sky_header.dart';
 
@@ -78,24 +77,14 @@ class IsoBackdrop extends StatelessWidget {
   /// The tab, drawn over the backdrop.
   final Widget child;
 
-  /// How far below the status bar the sky reaches: past the title and
-  /// the date row, into the first card.
-  static const double _skyBelowStatusBar = 170;
-
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.paddingOf(context).top;
     return IsoVoid(
       child: Stack(
         fit: StackFit.expand,
         children: [
-          SkyHeader(
-            phase: SkyPhase.of(DateTime.now()),
-            skyHeight: topInset + _skyBelowStatusBar,
-            // The land rises only under the title.
-            clearTop: topInset + 30,
-            seed: SkyHeader.seedFor(today()),
-          ),
+          // The same as Home's, so switching tabs moves nothing.
+          SkyHeader.forPage(context),
           child,
         ],
       ),

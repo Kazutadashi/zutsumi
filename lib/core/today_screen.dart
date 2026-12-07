@@ -180,14 +180,9 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                     child: Stack(
                       children: [
                         Positioned.fill(
-                          child: SkyHeader(
-                            phase: SkyPhase.of(now),
-                            skyHeight:
-                                topInset + landscapeHeight + _landscapeGrowth,
-                            clearTop: topInset + 64,
-                            // New land each day, the same all day long.
-                            seed: SkyHeader.seedFor(today()),
-                          ),
+                          // The same as the tabs', so switching moves
+                          // nothing.
+                          child: SkyHeader.forPage(context),
                         ),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
