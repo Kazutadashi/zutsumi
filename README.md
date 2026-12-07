@@ -198,7 +198,18 @@ flutter run               # run on a connected Android phone
 flutter test              # run the tests
 ```
 
-## License
+## License, name and contributing
 
 Ippo is free software under the GNU General Public License, version 3
-or later. See [`LICENSE`](LICENSE).
+or later ([`LICENSE`](LICENSE)), with a few additional terms that the
+license allows ([`NOTICE`](NOTICE)):
+
+- **The name and icon are not part of the license.** Forks are welcome,
+  under the GPL, with a name and icon of their own, marked as changed
+  from Ippo and keeping its copyright notice.
+- **App stores are allowed**, for anyone, as long as the full source of
+  what is shipped stays available to everyone under the same terms.
+
+Contributions are accepted under the same terms, with a
+`Signed-off-by` line in each commit; see
+[`CONTRIBUTING.md`](CONTRIBUTING.md).

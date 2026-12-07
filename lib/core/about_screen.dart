@@ -100,9 +100,13 @@ class AboutScreen extends StatelessWidget {
               const CardHeader(icon: Icons.gavel, title: 'License'),
               const SizedBox(height: 4),
               const NoteText(
+                'Copyright © 2026 the Ippo authors.\n'
                 'Ippo is free software under the GNU General Public '
-                'License, version 3 or later (GPL-3.0-or-later): you may '
-                'use, study, change and share it.',
+                'License, version 3 or later (GPL-3.0-or-later), with '
+                'additional terms (see NOTICE in the source): you may '
+                'use, study, change and share it. The name Ippo and its '
+                'icon are not part of the license; changed versions use '
+                'their own.',
               ),
               const SizedBox(height: 8),
               Align(

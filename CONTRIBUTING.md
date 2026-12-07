@@ -158,8 +158,18 @@ data. Clear code is what makes that possible.
 ## License
 
 Ippo is free software under the GNU General Public License, version 3
-or later (`GPL-3.0-or-later`). See `LICENSE`. By contributing, you agree
-that your contribution is released under the same license.
+or later (`GPL-3.0-or-later`), with the additional terms and the app
+store permission in `NOTICE`. See `LICENSE` and `NOTICE`.
+
+By contributing, you agree that your contribution is released under
+the same license, with the same additional terms and permission. Sign
+off every commit (`git commit -s`), which adds a line like
+
+    Signed-off-by: Your Name <you@example.com>
+
+and certifies the Developer Certificate of Origin 1.1
+(https://developercertificate.org/): that you wrote the change, or
+otherwise have the right to contribute it under these terms.
 
 Start every source file with this one line, so each file states its
 license on its own:
