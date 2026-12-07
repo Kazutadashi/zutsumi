@@ -80,7 +80,7 @@ as a video of how it's done, open in your browser. Your daily steps go
 here as well.
 
 **Sleep.** Note when you woke up and when you went to bed, or tap
-"Woke up now" and "Going to bed now". Last night shows up as a bar
+"Woke up now" and "Bedtime now". Last night shows up as a bar
 across the clock, next to the hours you slept on each of the last eight
 nights. Naps go here too.
 

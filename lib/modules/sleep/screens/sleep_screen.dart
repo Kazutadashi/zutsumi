@@ -39,7 +39,7 @@ const ClockTime _firstBedGuess = ClockTime(23, 0);
 ///
 /// The day starts at midnight, as on every tab, but a night runs on
 /// until 05:00 ([nightEndHour]): going to bed at 01:00 still ends the
-/// day before, and "Going to bed now" says so.
+/// day before, and "Bedtime now" says so.
 class SleepScreen extends StatefulWidget {
   /// Creates the screen.
   const SleepScreen({super.key, required this.appState});
@@ -193,7 +193,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
     ];
   }
 
-  /// The Today card's one action: "Woke up now" or "Going to bed now"
+  /// The Today card's one action: "Woke up now" or "Bedtime now"
   /// when it is time for it, else a quiet Clear if anything is saved.
   Widget? _headerAction(
     SleepLog log,
@@ -206,7 +206,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
       final isWake = now.kind == MomentKind.wokeUp;
       return ActionButton(
         icon: isWake ? Icons.wb_sunny_outlined : Icons.bedtime_outlined,
-        label: isWake ? 'Woke up now' : 'Going to bed now',
+        label: isWake ? 'Woke up now' : 'Bedtime now',
         onPressed: () => _saveNow(now.kind, now.day),
       );
     }
@@ -224,11 +224,11 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
   /// The one-tap button for right now, if there is one, and the day it
   /// is for. Only on today: other days are logged after the fact.
   ///
-  /// - In the small hours (before [nightEndHour]), "Going to bed now"
+  /// - In the small hours (before [nightEndHour]), "Bedtime now"
   ///   for the day before, until its bedtime is saved: you have not
   ///   slept yet, so it ends that day.
   /// - Then "Woke up now", until the wake-up is saved.
-  /// - From [_eveningHour] on, "Going to bed now", until the bedtime is.
+  /// - From [_eveningHour] on, "Bedtime now", until the bedtime is.
   ({MomentKind kind, DateTime day})? _nowAction(
     SleepLog log,
     DateTime day,
@@ -299,7 +299,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
 /// Woke up starts at what is saved, or the usual wake-up time. Went to
 /// bed starts at what is saved, or "Not set", so saving in the morning
 /// never records a bedtime that has not happened.
-/// From this hour on, the day entry offers "Going to bed now".
+/// From this hour on, the day entry offers "Bedtime now".
 const int _eveningHour = 18;
 
 class _DayEntry extends StatefulWidget {

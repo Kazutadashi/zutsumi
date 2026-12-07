@@ -238,7 +238,9 @@ class _GoalRing extends StatelessWidget {
           IconTheme(
             data: IconThemeData(
               size: 16,
-              color: isMet ? Colors.white : colors.onSurfaceVariant,
+              // On a filled square, dark or light, whichever reads on
+              // the fill (white was lost on silver and gold).
+              color: isMet ? _iconOn(accent) : colors.onSurfaceVariant,
             ),
             child: goal.icon,
           ),
@@ -247,6 +249,12 @@ class _GoalRing extends StatelessWidget {
     );
   }
 }
+
+/// Black or white, whichever reads on [fill].
+Color _iconOn(Color fill) =>
+    ThemeData.estimateBrightnessForColor(fill) == Brightness.light
+    ? Colors.black87
+    : Colors.white;
 
 /// The celebration: sparkles flying out of the card and fading, once.
 class _SparklePainter extends CustomPainter {

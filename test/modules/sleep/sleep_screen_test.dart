@@ -89,7 +89,7 @@ void main() {
     // now", which comes first.
     expect(
       find.byTooltip('Clear this day').evaluate().length +
-          find.text('Going to bed now').evaluate().length,
+          find.text('Bedtime now').evaluate().length,
       1,
     );
   });
@@ -103,7 +103,7 @@ void main() {
     // you have not slept yet.
     if (DateTime.now().hour < nightEndHour) {
       await tester.runAsync(() async {
-        await tester.tap(find.text('Going to bed now'));
+        await tester.tap(find.text('Bedtime now'));
         await Future<void>.delayed(const Duration(milliseconds: 300));
       });
       await tester.pump();
@@ -129,18 +129,18 @@ void main() {
     // in the morning it would make no sense.
     final hour = DateTime.now().hour;
     if (hour < 18) {
-      expect(find.text('Going to bed now'), findsNothing);
+      expect(find.text('Bedtime now'), findsNothing);
       return;
     }
-    expect(find.text('Going to bed now'), findsOneWidget);
+    expect(find.text('Bedtime now'), findsOneWidget);
     await tester.runAsync(() async {
-      await tester.tap(find.text('Going to bed now'));
+      await tester.tap(find.text('Bedtime now'));
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();
     log = SleepLog.fromEvents(appState.eventLog!.events);
     expect(log.bedtimeOf(date), isNotNull);
-    expect(find.text('Going to bed now'), findsNothing);
+    expect(find.text('Bedtime now'), findsNothing);
   });
 
   testWidgets('saved times are shown, and can be cleared', (tester) async {
@@ -149,7 +149,7 @@ void main() {
     await tester.runAsync(() async {
       final actions = SleepActions(appState);
       // The night before too, so in the small hours the header offers
-      // Clear, not "Going to bed now" for the day before.
+      // Clear, not "Bedtime now" for the day before.
       await actions.recordMoment(
         kind: MomentKind.wentToBed,
         day: addDays(day, -1),
