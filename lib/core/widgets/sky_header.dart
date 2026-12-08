@@ -12,9 +12,10 @@
 ///
 /// The land is made up fresh for each day (the date is the seed), so
 /// Home looks a little different every day, and the same all through
-/// one day. It breathes: a slow swell rolls through the land under the
-/// sky from left to right, all the time, raising and lowering the
-/// blocks a little (see [landscapeMoves]). Its colors come from the
+/// one day. It is alive: every few seconds a ripple spreads out from a
+/// random spot in the land under the sky, as on water, lifting the
+/// blocks it passes a little and setting them down where they were (see
+/// [landscapeMoves]). Its colors come from the
 /// primary and secondary colors (see `iso_palette.dart`), so it changes
 /// with them.
 library;
@@ -92,85 +93,117 @@ class SkyHeader extends StatefulWidget {
   State<SkyHeader> createState() => _SkyHeaderState();
 }
 
-/// Whether the landscape breathes: the "Moving landscape" setting, set
-/// by `main.dart`. Off, the land stays still and costs nothing after it
-/// is drawn, for slower phones.
+/// Whether ripples spread through the landscape: the "Moving landscape"
+/// setting, set by `main.dart`. Off, the land stays still and costs
+/// nothing after it is drawn, for slower phones.
 bool landscapeMoves = true;
 
-/// Keeps the landscape still whatever the setting: for tests, whose
-/// waiting for the screen to settle would never end while it breathes.
+/// Keeps the landscape still whatever the setting: for tests, which
+/// should not wait for ripples.
 @visibleForTesting
 bool landscapeAlwaysStill = false;
 
-/// How often the breathing land is drawn again: 20 times a second. It
-/// moves so slowly (a few pixels a second) that more would look the
-/// same and cost more.
-const Duration _breathFrame = Duration(milliseconds: 50);
+/// How long a ripple spreads before it has died away.
+const Duration _rippleDuration = Duration(milliseconds: 4500);
 
-/// How often a still landscape checks whether it may breathe again.
-const Duration _stillCheck = Duration(seconds: 1);
+/// How often a ripple sets off: one every 8 seconds, the land calm
+/// between the end of one and the start of the next.
+const Duration _rippleEvery = Duration(seconds: 8);
 
-/// How long the breathing takes to fade in, so it never starts with a
-/// jump.
-const double _fadeInSeconds = 2;
+/// How soon after the page appears the first ripple sets off.
+const Duration _firstRipple = Duration(milliseconds: 1500);
 
-class _SkyHeaderState extends State<SkyHeader> {
-  /// Where the breath is: the seconds it has run, and how strong it is
-  /// (0 to 1, fading in). Null while the land is still.
-  final ValueNotifier<Breath?> _breath = ValueNotifier(null);
+class _SkyHeaderState extends State<SkyHeader>
+    with SingleTickerProviderStateMixin {
+  /// The ripple now spreading, or null while the land is calm. Between
+  /// ripples nothing is drawn, so no frames are made.
+  final ValueNotifier<Ripple?> _ripple = ValueNotifier(null);
 
-  /// How long the land has breathed, in seconds: one frame's time is
-  /// added each frame. (Counted, not read from a clock, so a busy phone
-  /// slows the breath a little rather than making it jump.)
-  double _seconds = 0;
+  /// Spreads the ripple, smoothly, at the screen's own frame rate.
+  late final AnimationController _spread =
+      AnimationController(vsync: this, duration: _rippleDuration)
+        ..addListener(_spreadOn)
+        ..addStatusListener((status) {
+          if (status == AnimationStatus.completed) {
+            _ripple.value = null;
+            _waitForNext(_rippleEvery - _rippleDuration);
+          }
+        });
 
-  /// How long since the breath last started, for its fading in.
-  double _sinceStart = 0;
+  /// Where the ripple sets off: across the screen (0 to 1), and down
+  /// the land under the sky (0 at its back, 1 at the sky's foot).
+  ({double across, double down}) _from = (across: 0.5, down: 0.5);
 
-  /// Draws the next frame of the breath, or checks again later.
+  /// Picks where each ripple sets off.
+  final Random _random = Random();
+
+  /// Sets the next ripple off.
   Timer? _next;
 
   @override
   void initState() {
     super.initState();
-    _next = Timer(_breathFrame, _tick);
+    _waitForNext(_firstRipple);
   }
 
-  /// Moves the breath on, but only when it can be seen: the setting is
-  /// on, the phone's "remove animations" is off, the app is in front,
-  /// and this page is the one shown (not a tab kept hidden, nor a page
-  /// under another). Otherwise the land is still, and only looks again
-  /// once a second.
-  void _tick() {
-    if (!mounted) {
-      return;
-    }
+  void _waitForNext(Duration wait) {
+    _next?.cancel();
+    _next = Timer(wait, _setOff);
+  }
+
+  /// Whether ripples can be seen: the setting is on, the phone's
+  /// "remove animations" is off, the app is in front, and this page is
+  /// the one shown (not a tab kept hidden, nor a page under another).
+  bool get _canMove {
     final app = WidgetsBinding.instance.lifecycleState;
-    final moves =
-        landscapeMoves &&
+    return landscapeMoves &&
         !landscapeAlwaysStill &&
         (app == null || app == AppLifecycleState.resumed) &&
         TickerMode.valuesOf(context).enabled &&
         Visibility.of(context) &&
         !MediaQuery.disableAnimationsOf(context);
-    if (moves) {
-      final frame = _breathFrame.inMicroseconds / 1e6;
-      _seconds += frame;
-      _sinceStart = _breath.value == null ? 0 : _sinceStart + frame;
-      _breath.value = (
-        seconds: _seconds,
-        strength: min(1.0, _sinceStart / _fadeInSeconds),
-      );
-    } else {
-      _breath.value = null;
+  }
+
+  /// Sets a ripple off from a random spot, if it can be seen; if not,
+  /// the land stays calm until the next one.
+  void _setOff() {
+    if (!mounted) {
+      return;
     }
-    _next = Timer(moves ? _breathFrame : _stillCheck, _tick);
+    if (_canMove) {
+      _from = (
+        across: 0.1 + 0.8 * _random.nextDouble(),
+        down: _random.nextDouble(),
+      );
+      _spread.forward(from: 0);
+    } else {
+      _waitForNext(_rippleEvery);
+    }
+  }
+
+  void _spreadOn() => _ripple.value = (
+    across: _from.across,
+    down: _from.down,
+    seconds: _spread.value * _rippleDuration.inMicroseconds / 1e6,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Hidden mid-ripple (another tab, another page): the land calms at
+    // once, and no more frames are made for it.
+    if (_spread.isAnimating && !_canMove) {
+      _spread.stop();
+      _ripple.value = null;
+      _waitForNext(_rippleEvery);
+    }
   }
 
   @override
   void dispose() {
     _next?.cancel();
-    _breath.dispose();
+    _spread.dispose();
+    _ripple.dispose();
     super.dispose();
   }
 
@@ -191,13 +224,13 @@ class _SkyHeaderState extends State<SkyHeader> {
         children: [
           // Its own layer: the terraces are thousands of shapes, and are
           // only drawn again when they change, not whenever the page
-          // scrolls or redraws, nor as it breathes.
+          // scrolls or redraws, nor as a ripple spreads.
           RepaintBoundary(child: CustomPaint(painter: land)),
-          // The breath on a layer of its own over the land: each frame
-          // draws only the band of land under the sky.
+          // The ripple on a layer of its own over the land: each frame
+          // draws only the land around its rings.
           RepaintBoundary(
             child: CustomPaint(
-              painter: IsoBreathPainter(land: land, breath: _breath),
+              painter: IsoRipplePainter(land: land, ripple: _ripple),
             ),
           ),
         ],
@@ -226,31 +259,23 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How high the ripple's first crest lifts the blocks, in cells.
-const double _breathHeight = 0.4;
+/// How high a ripple's first ring lifts the blocks, in cells.
+const double _rippleHeight = 0.45;
 
-/// How often a ripple sets off, in seconds.
-const double _breathSeconds = 6;
+/// How fast a ripple spreads, in cells a second.
+const double _rippleSpeed = 7;
 
-/// How far apart two ripples are, in screen widths: more than one, so
-/// the land is calm for a while between them.
-const double _breathLength = 1.5;
+/// A ripple's rings, as (how far behind the first, in cells; how high,
+/// as a part of [_rippleHeight]): each smaller than the one before, as
+/// on water.
+const List<(double, double)> _rippleRings = [(0, 1), (2.6, 0.55), (5.2, 0.25)];
 
-/// The ripple's crests, as (where, how high): where is the part of
-/// [_breathLength] behind the first crest, how high the part of
-/// [_breathHeight]. Each is smaller than the one before, as on water.
-const List<(double, double)> _rippleCrests = [
-  (0, 1),
-  (0.09, 0.55),
-  (0.18, 0.25),
-];
+/// Half a ring's width, in cells.
+const double _ringWidth = 1.3;
 
-/// Half a crest's width, as a part of [_breathLength].
-const double _crestWidth = 0.05;
-
-/// How far below the sky's foot the breath reaches, fading out, so it
+/// How far below the sky's foot a ripple reaches, fading out, so it
 /// never moves under the page's content.
-const double _breathDepth = 120;
+const double _rippleDepth = 120;
 
 /// Draws the land of [SkyHeader] (with [skyHeight]), or on its own as
 /// it lies far below the sky (with [skyHeight] null): sunk into the page,
@@ -341,8 +366,8 @@ class IsoLandPainter extends CustomPainter {
 
   /// Draws the blocks of [field] in the given rows (s = x + y, from the
   /// back) and columns (d = x - y, from the left), each raised by
-  /// [lift] (in cells) at its foot's place across (0 to 1) and how far
-  /// it lies below the sky's foot.
+  /// [lift] (in cells) at its middle (x, y on the field) and how far it
+  /// lies below the sky's foot.
   void _paintBlocks(
     Canvas canvas,
     _Field field, {
@@ -350,7 +375,7 @@ class IsoLandPainter extends CustomPainter {
     required int lastRow,
     required int firstColumn,
     required int lastColumn,
-    double Function(double across, double below)? lift,
+    double Function(double x, double y, double below)? lift,
   }) {
     final skyHeight = field.skyHeight;
     final w = field.size.width;
@@ -381,7 +406,7 @@ class IsoLandPainter extends CustomPainter {
           continue;
         }
         if (lift != null) {
-          height += lift(across, below);
+          height += lift(x + 0.5, y + 0.5, below);
         }
         // Farther blocks take on the sky's color, as distance does;
         // blocks below the sky sink into the page's color, so the
@@ -427,63 +452,83 @@ class IsoLandPainter extends CustomPainter {
     }
   }
 
-  /// Draws the land under the sky as it is at [breath]: a ripple rolling
-  /// from left to right, a few crests that lift the blocks they pass and
-  /// set them down again where they were, with calm land between two
-  /// ripples. Only the strip around the ripple is drawn, over the still
-  /// land drawn by [paint]; nothing while the land is calm. Lifting a
-  /// block only makes it taller, so the strip, drawn in full and in
-  /// order, covers the still land beneath it exactly.
-  void paintBreath(Canvas canvas, Size size, Breath breath) {
+  /// Draws [ripple]: rings spreading out from where it set off, lifting
+  /// the blocks they pass and setting them down where they were, ever
+  /// fainter as they grow. Only the land around the rings is drawn, over
+  /// the still land drawn by [paint]. Lifting a block only makes it
+  /// taller, so that land, drawn in full and in order, covers the still
+  /// land beneath it exactly.
+  void paintRipple(Canvas canvas, Size size, Ripple ripple) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
       return;
     }
-    final phase = breath.seconds / _breathSeconds;
-    // The ripple's length across the land, from before its first crest
-    // to after its last, as a part of [_breathLength].
-    final back = _rippleCrests.last.$1 + _crestWidth;
-    // Where the first crest is, in screen widths across: each ripple
-    // sets off wholly left of the screen and has wholly left it on the
-    // right before the next one sets off ([_breathLength] is more than
-    // the screen and the ripple together), so none ever pops in or out.
-    final ahead = (phase - phase.floor() - _crestWidth) * _breathLength;
-    final right = (ahead + _crestWidth * _breathLength) * size.width;
-    final left = (ahead - back * _breathLength) * size.width;
-    if (left >= size.width || right <= 0) {
+    final t = ripple.seconds / (_rippleDuration.inMicroseconds / 1e6);
+    // Rising gently at first, so it never starts with a jump, then
+    // dying away as it spreads.
+    final rise = min(1.0, t * 8);
+    final strength =
+        rise * rise * (3 - 2 * rise) * pow(1 - min(1.0, t), 1.5).toDouble();
+    if (strength <= 0) {
       return;
     }
     final field = _Field(size, skyHeight, clearTop);
-    final bottom = skyHeight - 40 + _breathDepth;
-    // A hard edge: a soft one would blend the strip with the land under
-    // it into a faint line. Around the ripple the land is calm, so the
-    // edge does not show.
-    canvas.clipRect(Rect.fromLTRB(left, 0, right, bottom), doAntiAlias: false);
+    final origin = field.origin;
+    final skyFoot = skyHeight - 40;
+    final bottom = skyFoot + _rippleDepth;
+    // Where it set off, on the page and then on the field.
+    final from = Offset(
+      ripple.across * size.width,
+      field.far + isoCell + (skyFoot - field.far - isoCell) * ripple.down,
+    );
+    final across = (from.dx - origin.dx) / isoCellAcross;
+    final down = (from.dy - origin.dy) / (isoCell / 2);
+    final centerX = (across + down) / 2;
+    final centerY = (down - across) / 2;
+    final radius = _rippleSpeed * ripple.seconds;
+    // The rings lie within this many cells of where it set off: on the
+    // page an ellipse, as wide as sqrt(2) of that across and half as
+    // tall, with blocks standing up to a few cells above it.
+    final reach = radius + _ringWidth;
+    final area = Rect.fromLTRB(
+      from.dx - reach * sqrt2 * isoCellAcross - isoCellAcross,
+      from.dy - reach * sqrt2 * isoCell / 2 - 4 * isoCell,
+      from.dx + reach * sqrt2 * isoCellAcross + isoCellAcross,
+      from.dy + reach * sqrt2 * isoCell / 2 + isoCell,
+    ).intersect(Rect.fromLTRB(0, 0, size.width, bottom));
+    if (area.isEmpty) {
+      return;
+    }
+    // A hard edge: a soft one would blend this land with the still land
+    // under it into a faint line. Around the rings the land is still, so
+    // the edge does not show.
+    canvas.clipRect(area, doAntiAlias: false);
     _paintBlocks(
       canvas,
       field,
-      firstRow: field.firstRow,
-      // Blocks standing lower down reach up into the strip too.
-      lastRow: ((bottom - field.origin.dy) / (isoCell / 2)).ceil() + 8,
-      firstColumn: ((left - field.origin.dx) / isoCellAcross).floor() - 1,
-      lastColumn: ((right - field.origin.dx) / isoCellAcross).ceil() + 1,
-      lift: (across, below) {
-        if (below >= _breathDepth) {
+      firstRow: max(
+        field.firstRow,
+        ((area.top - origin.dy) / (isoCell / 2)).floor() - 2,
+      ),
+      // Blocks standing lower down reach up into the area too.
+      lastRow: ((area.bottom - origin.dy) / (isoCell / 2)).ceil() + 8,
+      firstColumn: ((area.left - origin.dx) / isoCellAcross).floor() - 1,
+      lastColumn: ((area.right - origin.dx) / isoCellAcross).ceil() + 1,
+      lift: (x, y, below) {
+        if (below >= _rippleDepth) {
           return 0;
         }
-        // How far behind the first crest, as a part of the length.
-        final behind = ahead / _breathLength - across / _breathLength;
+        final distance = sqrt(
+          (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY),
+        );
         var swell = 0.0;
-        for (final (at, height) in _rippleCrests) {
-          final distance = (behind - at) / _crestWidth;
-          if (distance.abs() < 1) {
-            swell += height * pow(cos(distance * pi / 2), 2);
+        for (final (behind, height) in _rippleRings) {
+          final off = (radius - behind - distance) / _ringWidth;
+          if (off.abs() < 1) {
+            swell += height * pow(cos(off * pi / 2), 2);
           }
         }
-        return _breathHeight *
-            breath.strength *
-            swell *
-            (1 - below / _breathDepth);
+        return _rippleHeight * strength * swell * (1 - below / _rippleDepth);
       },
     );
   }
@@ -586,32 +631,32 @@ class _Field {
   );
 }
 
-/// Where the landscape's breath is: the [seconds] it has run, and its
-/// [strength] (0 to 1).
-typedef Breath = ({double seconds, double strength});
+/// A ripple: where it set off, across the screen (0 to 1) and down the
+/// land under the sky (0 to 1), and how many [seconds] it has spread.
+typedef Ripple = ({double across, double down, double seconds});
 
-/// Draws [land]'s breath (see [IsoLandPainter.paintBreath]) each time
-/// [breath] moves on; nothing while it is null.
-class IsoBreathPainter extends CustomPainter {
+/// Draws [land]'s ripple (see [IsoLandPainter.paintRipple]) each time
+/// [ripple] spreads on; nothing while it is null.
+class IsoRipplePainter extends CustomPainter {
   /// Creates the painter.
-  IsoBreathPainter({required this.land, required this.breath})
-    : super(repaint: breath);
+  IsoRipplePainter({required this.land, required this.ripple})
+    : super(repaint: ripple);
 
-  /// The land that breathes.
+  /// The land the ripple spreads through.
   final IsoLandPainter land;
 
-  /// Where the breath is, or null for still.
-  final ValueListenable<Breath?> breath;
+  /// The ripple now spreading, or null while the land is calm.
+  final ValueListenable<Ripple?> ripple;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final now = breath.value;
+    final now = ripple.value;
     if (now != null) {
-      land.paintBreath(canvas, size, now);
+      land.paintRipple(canvas, size, now);
     }
   }
 
   @override
-  bool shouldRepaint(IsoBreathPainter old) =>
-      old.breath != breath || land.shouldRepaint(old.land);
+  bool shouldRepaint(IsoRipplePainter old) =>
+      old.ripple != ripple || land.shouldRepaint(old.land);
 }

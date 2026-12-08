@@ -29,7 +29,7 @@ void main() {
     expect(painter(silver).shouldRepaint(painter(silver, seed: 1)), isTrue);
   });
 
-  group('breathing', () {
+  group('ripples', () {
     Future<void> pumpLandscape(
       WidgetTester tester, {
       bool removeAnimations = false,
@@ -60,14 +60,27 @@ void main() {
       landscapeAlwaysStill = true;
     });
 
-    testWidgets('it breathes all the time, 20 frames a second', (tester) async {
+    testWidgets('a ripple spreads, the land calms, and one comes again', (
+      tester,
+    ) async {
       await pumpLandscape(tester);
-      for (var frame = 0; frame < 5; frame++) {
-        // Time passes without drawing: the breath asks for a frame.
-        await tester.binding.delayed(const Duration(milliseconds: 50));
-        expect(tester.binding.hasScheduledFrame, isTrue);
-        await tester.pump();
+      // Calm at first: no frames.
+      await tester.binding.delayed(const Duration(milliseconds: 1400));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      // The first ripple sets off, and is drawn frame by frame.
+      await tester.binding.delayed(const Duration(milliseconds: 200));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      for (var frame = 0; frame < 100; frame++) {
+        await tester.pump(const Duration(milliseconds: 50));
       }
+      // It has died away: calm again, no frames.
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      // The next sets off 8 seconds after the first: still calm 3
+      // seconds after this one ended, spreading a second later.
+      await tester.binding.delayed(const Duration(seconds: 3));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.binding.delayed(const Duration(seconds: 1));
+      expect(tester.binding.hasScheduledFrame, isTrue);
       await tester.pumpWidget(const SizedBox());
     });
 
