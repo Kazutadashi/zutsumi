@@ -329,29 +329,33 @@ class IsoLandPainter extends CustomPainter {
     // The sky, turning into the page's color at its foot; below it the
     // page itself (the void behind) shows through.
     final skyRect = Rect.fromLTRB(0, 0, w, skyHeight);
-    canvas.drawRect(
-      skyRect,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            palette.sky[0],
-            palette.sky[1],
-            Color.lerp(palette.sky[2], page, 0.5)!,
-            page,
-          ],
-          // The top half keeps the first two colors, where the white
-          // text sits (see sky_contrast_test.dart); then the horizon.
-          stops: const [0, 0.55, 0.85, 1],
-        ).createShader(skyRect),
-    );
+    canvas.drawRect(skyRect, _skyPaint(size));
     // The page's grid, carried on up into the sky: the plane the land
     // stands on. (Below the sky, the page's own grid shows.)
     canvas.save();
     canvas.clipRect(skyRect);
     paintIsoGrid(canvas, Size(w, skyHeight), grid);
     canvas.restore();
+  }
+
+  /// The paint of the sky on a page of [size]: its colors from top to
+  /// foot, turning into the page's. Made once for each landscape.
+  Paint _skyPaint(Size size) {
+    final land = _landFor(size);
+    return land.skyPaint ??= Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          palette.sky[0],
+          palette.sky[1],
+          Color.lerp(palette.sky[2], page, 0.5)!,
+          page,
+        ],
+        // The top half keeps the first two colors, where the white text
+        // sits (see sky_contrast_test.dart); then the horizon.
+        stops: const [0, 0.55, 0.85, 1],
+      ).createShader(Rect.fromLTRB(0, 0, size.width, skyHeight!));
   }
 
   /// The land, under a sky [skyHeight] tall, or with none (null): then
@@ -508,15 +512,17 @@ class IsoLandPainter extends CustomPainter {
       );
   }
 
-  /// Draws [ripple]: a ring spreading out from where it set off, lifting
-  /// the blocks it passes and setting them down where they were, ever
-  /// fainter as it grows.
+  /// Draws [ripple], as when a stone drops into a lake: where it falls
+  /// the land is pressed down, then a ring spreads out from there, its
+  /// front raised and its back sunk, ever fainter as it grows. Each
+  /// block it passes rises, sinks (down to the grid at most), and
+  /// settles where it was.
   ///
-  /// Only the squares of the page ([_tile] wide) that the lifted blocks
-  /// touch are drawn again, each with every block in it, over the still
-  /// land drawn by [paint]. Lifting a block only makes it taller, so a
-  /// square drawn in full and in order covers the still land beneath it
-  /// exactly; outside them the land is still, as drawn.
+  /// Only the squares of the page ([_tile] wide) that the moved blocks
+  /// touch are drawn again, over the still land drawn by [paint]: first
+  /// what lies behind the land there (the sky, or the page, and the
+  /// grid), for a sunk block shows what it hid; then every block there,
+  /// from the back. Outside them the land is still, as drawn.
   void paintRipple(Canvas canvas, Size size, Ripple ripple) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
@@ -582,22 +588,22 @@ class IsoLandPainter extends CustomPainter {
             distanceSquared >= outer * outer) {
           continue;
         }
+        // Where in the ring: -1 at its front, 1 at its back. Raised in
+        // front, sunk behind, so where it sets off is pressed down first.
         final off = (radius - sqrt(distanceSquared)) / _ringWidth;
-        final swell = cos(off * pi / 2);
         final lift =
-            _rippleHeight *
+            -_rippleHeight *
             strength *
-            swell *
-            swell *
+            sin(off * pi) *
             (1 - block.below / _rippleDepth);
-        if (lift < _leastLift) {
+        if (lift.abs() < _leastLift) {
           continue;
         }
         lifts[block.index] = lift;
         lifted.add(block);
-        // The squares its raised shape covers.
+        // The squares its shape covers, raised or as it was.
         final c = block.corner;
-        final top = c.dy - isoCell * (1 + block.height + lift);
+        final top = c.dy - isoCell * (1 + block.height + max(0.0, lift));
         final left = max(0, ((c.dx - isoCellAcross) / _tile).floor());
         final right = min(
           columns - 1,
@@ -616,13 +622,8 @@ class IsoLandPainter extends CustomPainter {
       return;
     }
 
-    // Each column of squares, in runs of touched ones one above another:
-    // drawn again with every block in it, lifted or not, from the back.
-    final path = Path();
-    final paint = Paint();
-    // Blocks standing this many rows (of half a cell) below a run still
-    // reach up into it: the tallest block, lifted, and its foot.
-    final reachUp = ((land.tallest + _rippleHeight + 1) * 2).ceil() + 1;
+    // Each column of squares, in runs of touched ones one above another.
+    final runs = <Rect>[];
     for (var tx = 0; tx < columns; tx++) {
       var ty = 0;
       while (ty < tileRows) {
@@ -634,47 +635,77 @@ class IsoLandPainter extends CustomPainter {
         while (ty < tileRows && touched[ty * columns + tx] == 1) {
           ty++;
         }
-        final run = Rect.fromLTRB(
-          tx * _tile,
-          start * _tile,
-          min(size.width, (tx + 1) * _tile),
-          min(bottom, ty * _tile),
+        runs.add(
+          Rect.fromLTRB(
+            tx * _tile,
+            start * _tile,
+            min(size.width, (tx + 1) * _tile),
+            min(bottom, ty * _tile),
+          ),
         );
-        final runFirstRow = ((run.top - origin.dy) / (isoCell / 2)).floor();
-        final runLastRow =
-            ((run.bottom - origin.dy) / (isoCell / 2)).ceil() + reachUp;
-        final runFirstColumn =
-            ((run.left - origin.dx) / isoCellAcross).floor() - 1;
-        final runLastColumn =
-            ((run.right - origin.dx) / isoCellAcross).ceil() + 1;
-        canvas
-          ..save()
-          // A hard edge: a soft one would blend this run with the still
-          // land under it into a faint line.
-          ..clipRect(run, doAntiAlias: false);
-        for (
-          var r = max(0, runFirstRow - field.firstRow);
-          r <= min(land.rows.length - 1, runLastRow - field.firstRow);
-          r++
-        ) {
-          for (final block in land.rows[r]) {
-            if (block.column < runFirstColumn) {
-              continue;
-            }
-            if (block.column > runLastColumn) {
-              break;
-            }
-            _drawBlock(
-              canvas,
-              path,
-              paint,
-              block,
-              block.height + lifts[block.index],
-            );
-          }
-        }
-        canvas.restore();
       }
+    }
+
+    // What lies behind the land in them, drawn once for all: the sky,
+    // the page below it, and the grid over both. (The page below the sky
+    // is the void's, whose grid lines up with this one.)
+    final runArea = Path();
+    for (final run in runs) {
+      runArea.addRect(run);
+    }
+    canvas
+      ..save()
+      // Hard edges: soft ones would blend with the still land under them
+      // into faint lines.
+      ..clipPath(runArea, doAntiAlias: false)
+      ..drawRect(Rect.fromLTRB(0, 0, size.width, skyHeight), _skyPaint(size))
+      ..drawRect(
+        Rect.fromLTRB(0, skyHeight, size.width, bottom),
+        Paint()..color = page,
+      );
+    paintIsoGrid(canvas, Size(size.width, bottom), grid);
+    canvas.restore();
+
+    // Then every block in each run, moved or not, from the back.
+    final path = Path();
+    final paint = Paint();
+    // Blocks standing this many rows (of half a cell) below a run still
+    // reach up into it: the tallest block, raised, and its foot.
+    final reachUp = ((land.tallest + _rippleHeight + 1) * 2).ceil() + 1;
+    for (final run in runs) {
+      final runFirstRow = ((run.top - origin.dy) / (isoCell / 2)).floor();
+      final runLastRow =
+          ((run.bottom - origin.dy) / (isoCell / 2)).ceil() + reachUp;
+      final runFirstColumn =
+          ((run.left - origin.dx) / isoCellAcross).floor() - 1;
+      final runLastColumn =
+          ((run.right - origin.dx) / isoCellAcross).ceil() + 1;
+      canvas
+        ..save()
+        ..clipRect(run, doAntiAlias: false);
+      for (
+        var r = max(0, runFirstRow - field.firstRow);
+        r <= min(land.rows.length - 1, runLastRow - field.firstRow);
+        r++
+      ) {
+        for (final block in land.rows[r]) {
+          if (block.column < runFirstColumn) {
+            continue;
+          }
+          if (block.column > runLastColumn) {
+            break;
+          }
+          _drawBlock(
+            canvas,
+            path,
+            paint,
+            block,
+            // Sunk at most to the grid: then only its top shows, flat.
+            max(0.0, block.height + lifts[block.index]),
+          );
+        }
+      }
+      canvas.restore();
     }
     // Ready for the next frame.
     for (final block in lifted) {
@@ -848,6 +879,9 @@ class _Land {
 
   /// The blocks lifted on the frame being drawn.
   final List<_Block> lifted = [];
+
+  /// The sky's paint (see [IsoLandPainter._skyPaint]), once made.
+  Paint? skyPaint;
 
   Uint8List _tiles = Uint8List(0);
 
