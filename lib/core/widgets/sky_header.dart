@@ -22,6 +22,7 @@ library;
 
 import 'dart:async';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:material_ui/material_ui.dart';
@@ -104,7 +105,7 @@ bool landscapeMoves = true;
 bool landscapeAlwaysStill = false;
 
 /// How long a ripple spreads before it has died away.
-const Duration _rippleDuration = Duration(milliseconds: 4500);
+const Duration _rippleDuration = Duration(milliseconds: 6000);
 
 /// How often a ripple sets off: one every 8 seconds, the land calm
 /// between the end of one and the start of the next.
@@ -259,23 +260,26 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How high a ripple's first ring lifts the blocks, in cells.
+/// How high a ripple lifts the blocks under its ring, in cells.
 const double _rippleHeight = 0.45;
 
 /// How fast a ripple spreads, in cells a second.
-const double _rippleSpeed = 7;
+const double _rippleSpeed = 4.5;
 
-/// A ripple's rings, as (how far behind the first, in cells; how high,
-/// as a part of [_rippleHeight]): each smaller than the one before, as
-/// on water.
-const List<(double, double)> _rippleRings = [(0, 1), (2.6, 0.55), (5.2, 0.25)];
-
-/// Half a ring's width, in cells.
-const double _ringWidth = 1.3;
+/// Half the ring's width, in cells.
+const double _ringWidth = 1.4;
 
 /// How far below the sky's foot a ripple reaches, fading out, so it
 /// never moves under the page's content.
 const double _rippleDepth = 120;
+
+/// A lift smaller than this (in cells, a fraction of a pixel) is left
+/// out, so the ring's faint edges cost nothing.
+const double _leastLift = 0.01;
+
+/// The side of the squares the page is split into for a ripple's
+/// frame: only the squares its ring touches are drawn again.
+const double _tile = 48;
 
 /// Draws the land of [SkyHeader] (with [skyHeight]), or on its own as
 /// it lies far below the sky (with [skyHeight] null): sunk into the page,
@@ -353,46 +357,61 @@ class IsoLandPainter extends CustomPainter {
   /// The land, under a sky [skyHeight] tall, or with none (null): then
   /// all of it as it lies far below the sky.
   void _paintLand(Canvas canvas, Size size, double? skyHeight) {
-    final field = _Field(size, skyHeight, clearTop);
-    _paintBlocks(
-      canvas,
-      field,
-      firstRow: field.firstRow,
-      lastRow: field.lastRow,
-      firstColumn: field.firstColumn,
-      lastColumn: field.lastColumn,
-    );
+    final land = _landFor(size);
+    final path = Path();
+    final paint = Paint();
+    for (final row in land.rows) {
+      for (final block in row) {
+        _drawBlock(canvas, path, paint, block, block.height);
+      }
+    }
   }
 
-  /// Draws the blocks of [field] in the given rows (s = x + y, from the
-  /// back) and columns (d = x - y, from the left), each raised by
-  /// [lift] (in cells) at its middle (x, y on the field) and how far it
-  /// lies below the sky's foot.
-  void _paintBlocks(
-    Canvas canvas,
-    _Field field, {
-    required int firstRow,
-    required int lastRow,
-    required int firstColumn,
-    required int lastColumn,
-    double Function(double x, double y, double below)? lift,
-  }) {
+  /// The land's blocks on a page of [size], worked out once and kept:
+  /// a ripple draws some of them again on every frame, and Home and the
+  /// tabs share one landscape.
+  _Land _landFor(Size size) {
+    final key = (
+      size,
+      palette.sky[1],
+      palette.top,
+      palette.front,
+      palette.side,
+      page,
+      skyHeight,
+      clearTop,
+      seed,
+    );
+    final kept = _lands[key];
+    if (kept != null) {
+      return kept;
+    }
+    // Only a few kept: one for each size of page in use.
+    if (_lands.length >= 4) {
+      _lands.remove(_lands.keys.first);
+    }
+    return _lands[key] = _makeLand(_Field(size, skyHeight, clearTop));
+  }
+
+  /// Works out every block of [field] that stands above the grid, row by
+  /// row from the back, each row from the left.
+  _Land _makeLand(_Field field) {
     final skyHeight = field.skyHeight;
-    final w = field.size.width;
-    final at = field.at;
     final haze = palette.sky[1];
-    // One paint for every face, its color set before each.
-    final facePaint = Paint();
-    // Row by row from the back to the front, so nearer blocks are drawn
-    // over farther ones; along a row, every cell asked for.
-    for (var s = firstRow; s <= lastRow; s++) {
-      for (var d = firstColumn; d <= lastColumn; d++) {
+    final rows = <List<_Block>>[];
+    var count = 0;
+    // Row by row from the back (s = x + y) to the front, so nearer blocks
+    // are drawn over farther ones; along a row (d = x - y), every cell
+    // in view.
+    for (var s = field.firstRow; s <= field.lastRow; s++) {
+      final row = <_Block>[];
+      for (var d = field.firstColumn; d <= field.lastColumn; d++) {
         if ((s + d).isOdd) {
           continue;
         }
-        final x = ((s + d) ~/ 2).toDouble();
-        final y = ((s - d) ~/ 2).toDouble();
-        final foot = at(x + 0.5, y + 0.5, 0);
+        final x = (s + d) ~/ 2;
+        final y = (s - d) ~/ 2;
+        final foot = field.at(x + 0.5, y + 0.5, 0);
         if (foot.dy < field.far - isoCell) {
           continue;
         }
@@ -400,13 +419,9 @@ class IsoLandPainter extends CustomPainter {
         final below = skyHeight == null
             ? _farBelow
             : max(0.0, foot.dy - (skyHeight - 40));
-        final across = foot.dx / w;
-        var height = _heightAt(x.toInt(), y.toInt(), across, below);
+        final height = _heightAt(x, y, foot.dx / field.size.width, below);
         if (height <= 0.02) {
           continue;
-        }
-        if (lift != null) {
-          height += lift(x + 0.5, y + 0.5, below);
         }
         // Farther blocks take on the sky's color, as distance does;
         // blocks below the sky sink into the page's color, so the
@@ -417,120 +432,255 @@ class IsoLandPainter extends CustomPainter {
         );
         final toSky = skyHeight == null ? 0.0 : max(0.0, 0.8 - 0.9 * depth);
         final toPage = ((below - 10) / 90).clamp(0.0, 1.0) * 0.82;
-        Paint paint(Color color) => facePaint
-          ..color = Color.lerp(Color.lerp(color, haze, toSky)!, page, toPage)!;
-        Path face(List<Offset> points) => Path()..addPolygon(points, true);
-        // Its right side, its front, then its top.
-        canvas.drawPath(
-          face([
-            at(x + 1, y, 0),
-            at(x + 1, y + 1, 0),
-            at(x + 1, y + 1, height),
-            at(x + 1, y, height),
-          ]),
-          paint(palette.side),
-        );
-        canvas.drawPath(
-          face([
-            at(x, y + 1, 0),
-            at(x + 1, y + 1, 0),
-            at(x + 1, y + 1, height),
-            at(x, y + 1, height),
-          ]),
-          paint(palette.front),
-        );
-        canvas.drawPath(
-          face([
-            at(x, y, height),
-            at(x + 1, y, height),
-            at(x + 1, y + 1, height),
-            at(x, y + 1, height),
-          ]),
-          paint(palette.top),
+        Color shade(Color color) =>
+            Color.lerp(Color.lerp(color, haze, toSky)!, page, toPage)!;
+        row.add(
+          _Block(
+            index: count++,
+            column: d,
+            x: x + 0.5,
+            y: y + 0.5,
+            // The block's front corner on the ground.
+            corner: field.at(x + 1.0, y + 1.0, 0),
+            height: height,
+            below: below,
+            side: shade(palette.side),
+            front: shade(palette.front),
+            top: shade(palette.top),
+          ),
         );
       }
+      rows.add(row);
     }
+    return _Land(field, rows, count);
   }
 
-  /// Draws [ripple]: rings spreading out from where it set off, lifting
-  /// the blocks they pass and setting them down where they were, ever
-  /// fainter as they grow. Only the land around the rings is drawn, over
-  /// the still land drawn by [paint]. Lifting a block only makes it
-  /// taller, so that land, drawn in full and in order, covers the still
-  /// land beneath it exactly.
+  /// Draws [block] [height] cells tall: its right side, its front, then
+  /// its top, with [path] and [paint] used again for every face, so a
+  /// frame makes nothing new.
+  static void _drawBlock(
+    Canvas canvas,
+    Path path,
+    Paint paint,
+    _Block block,
+    double height,
+  ) {
+    const cell = isoCell;
+    final across = isoCellAcross;
+    // The ground corners around the front one (c): left (l), back (b),
+    // right (r); and the same raised to the block's height.
+    final cx = block.corner.dx;
+    final cy = block.corner.dy;
+    final up = height * cell;
+    final lx = cx - across, ly = cy - cell / 2;
+    final rx = cx + across, ry = cy - cell / 2;
+    final by = cy - cell;
+    canvas
+      ..drawPath(
+        path
+          ..reset()
+          ..moveTo(rx, ry)
+          ..lineTo(cx, cy)
+          ..lineTo(cx, cy - up)
+          ..lineTo(rx, ry - up)
+          ..close(),
+        paint..color = block.side,
+      )
+      ..drawPath(
+        path
+          ..reset()
+          ..moveTo(lx, ly)
+          ..lineTo(cx, cy)
+          ..lineTo(cx, cy - up)
+          ..lineTo(lx, ly - up)
+          ..close(),
+        paint..color = block.front,
+      )
+      ..drawPath(
+        path
+          ..reset()
+          ..moveTo(cx, by - up)
+          ..lineTo(rx, ry - up)
+          ..lineTo(cx, cy - up)
+          ..lineTo(lx, ly - up)
+          ..close(),
+        paint..color = block.top,
+      );
+  }
+
+  /// Draws [ripple]: a ring spreading out from where it set off, lifting
+  /// the blocks it passes and setting them down where they were, ever
+  /// fainter as it grows.
+  ///
+  /// Only the squares of the page ([_tile] wide) that the lifted blocks
+  /// touch are drawn again, each with every block in it, over the still
+  /// land drawn by [paint]. Lifting a block only makes it taller, so a
+  /// square drawn in full and in order covers the still land beneath it
+  /// exactly; outside them the land is still, as drawn.
   void paintRipple(Canvas canvas, Size size, Ripple ripple) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
       return;
     }
     final t = ripple.seconds / (_rippleDuration.inMicroseconds / 1e6);
-    // Rising gently at first, so it never starts with a jump, then
-    // dying away as it spreads.
+    // Rising gently at first, so it never starts with a jump, then dying
+    // away as it spreads.
     final rise = min(1.0, t * 8);
     final strength =
         rise * rise * (3 - 2 * rise) * pow(1 - min(1.0, t), 1.5).toDouble();
     if (strength <= 0) {
       return;
     }
-    final field = _Field(size, skyHeight, clearTop);
+    final land = _landFor(size);
+    final field = land.field;
     final origin = field.origin;
     final skyFoot = skyHeight - 40;
     final bottom = skyFoot + _rippleDepth;
     // Where it set off, on the page and then on the field.
-    final from = Offset(
-      ripple.across * size.width,
-      field.far + isoCell + (skyFoot - field.far - isoCell) * ripple.down,
-    );
-    final across = (from.dx - origin.dx) / isoCellAcross;
-    final down = (from.dy - origin.dy) / (isoCell / 2);
+    final fromX = ripple.across * size.width;
+    final fromY =
+        field.far + isoCell + (skyFoot - field.far - isoCell) * ripple.down;
+    final across = (fromX - origin.dx) / isoCellAcross;
+    final down = (fromY - origin.dy) / (isoCell / 2);
     final centerX = (across + down) / 2;
     final centerY = (down - across) / 2;
     final radius = _rippleSpeed * ripple.seconds;
-    // The rings lie within this many cells of where it set off: on the
-    // page an ellipse, as wide as sqrt(2) of that across and half as
-    // tall, with blocks standing up to a few cells above it.
-    final reach = radius + _ringWidth;
-    final area = Rect.fromLTRB(
-      from.dx - reach * sqrt2 * isoCellAcross - isoCellAcross,
-      from.dy - reach * sqrt2 * isoCell / 2 - 4 * isoCell,
-      from.dx + reach * sqrt2 * isoCellAcross + isoCellAcross,
-      from.dy + reach * sqrt2 * isoCell / 2 + isoCell,
-    ).intersect(Rect.fromLTRB(0, 0, size.width, bottom));
-    if (area.isEmpty) {
-      return;
-    }
-    // A hard edge: a soft one would blend this land with the still land
-    // under it into a faint line. Around the rings the land is still, so
-    // the edge does not show.
-    canvas.clipRect(area, doAntiAlias: false);
-    _paintBlocks(
-      canvas,
-      field,
-      firstRow: max(
-        field.firstRow,
-        ((area.top - origin.dy) / (isoCell / 2)).floor() - 2,
-      ),
-      // Blocks standing lower down reach up into the area too.
-      lastRow: ((area.bottom - origin.dy) / (isoCell / 2)).ceil() + 8,
-      firstColumn: ((area.left - origin.dx) / isoCellAcross).floor() - 1,
-      lastColumn: ((area.right - origin.dx) / isoCellAcross).ceil() + 1,
-      lift: (x, y, below) {
-        if (below >= _rippleDepth) {
-          return 0;
+    final inner = max(0.0, radius - _ringWidth);
+    final outer = radius + _ringWidth;
+
+    // The lifted blocks: those under the ring, in the rows and columns of
+    // the ellipse it makes on the page.
+    final reach = outer * sqrt2;
+    final firstRow = ((fromY - reach * isoCell / 2 - origin.dy) / (isoCell / 2))
+        .floor();
+    final lastRow =
+        ((min(fromY + reach * isoCell / 2, bottom) - origin.dy) / (isoCell / 2))
+            .ceil();
+    final firstColumn = ((fromX - origin.dx) / isoCellAcross - reach).floor();
+    final lastColumn = ((fromX - origin.dx) / isoCellAcross + reach).ceil();
+    final lifts = land.lifts;
+    final lifted = land.lifted..clear();
+    final columns = (size.width / _tile).ceil();
+    final tileRows = (bottom / _tile).ceil();
+    final touched = land.tilesFor(columns * tileRows);
+    for (
+      var r = max(0, firstRow - field.firstRow);
+      r <= min(land.rows.length - 1, lastRow - field.firstRow);
+      r++
+    ) {
+      for (final block in land.rows[r]) {
+        if (block.column < firstColumn || block.column > lastColumn) {
+          continue;
         }
-        final distance = sqrt(
-          (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY),
+        if (block.below >= _rippleDepth) {
+          continue;
+        }
+        final dx = block.x - centerX;
+        final dy = block.y - centerY;
+        final distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared <= inner * inner ||
+            distanceSquared >= outer * outer) {
+          continue;
+        }
+        final off = (radius - sqrt(distanceSquared)) / _ringWidth;
+        final swell = cos(off * pi / 2);
+        final lift =
+            _rippleHeight *
+            strength *
+            swell *
+            swell *
+            (1 - block.below / _rippleDepth);
+        if (lift < _leastLift) {
+          continue;
+        }
+        lifts[block.index] = lift;
+        lifted.add(block);
+        // The squares its raised shape covers.
+        final c = block.corner;
+        final top = c.dy - isoCell * (1 + block.height + lift);
+        final left = max(0, ((c.dx - isoCellAcross) / _tile).floor());
+        final right = min(
+          columns - 1,
+          ((c.dx + isoCellAcross) / _tile).floor(),
         );
-        var swell = 0.0;
-        for (final (behind, height) in _rippleRings) {
-          final off = (radius - behind - distance) / _ringWidth;
-          if (off.abs() < 1) {
-            swell += height * pow(cos(off * pi / 2), 2);
+        final high = max(0, (top / _tile).floor());
+        final low = min(tileRows - 1, (c.dy / _tile).floor());
+        for (var ty = high; ty <= low; ty++) {
+          for (var tx = left; tx <= right; tx++) {
+            touched[ty * columns + tx] = 1;
           }
         }
-        return _rippleHeight * strength * swell * (1 - below / _rippleDepth);
-      },
-    );
+      }
+    }
+    if (lifted.isEmpty) {
+      return;
+    }
+
+    // Each column of squares, in runs of touched ones one above another:
+    // drawn again with every block in it, lifted or not, from the back.
+    final path = Path();
+    final paint = Paint();
+    // Blocks standing this many rows (of half a cell) below a run still
+    // reach up into it: the tallest block, lifted, and its foot.
+    final reachUp = ((land.tallest + _rippleHeight + 1) * 2).ceil() + 1;
+    for (var tx = 0; tx < columns; tx++) {
+      var ty = 0;
+      while (ty < tileRows) {
+        if (touched[ty * columns + tx] == 0) {
+          ty++;
+          continue;
+        }
+        final start = ty;
+        while (ty < tileRows && touched[ty * columns + tx] == 1) {
+          ty++;
+        }
+        final run = Rect.fromLTRB(
+          tx * _tile,
+          start * _tile,
+          min(size.width, (tx + 1) * _tile),
+          min(bottom, ty * _tile),
+        );
+        final runFirstRow = ((run.top - origin.dy) / (isoCell / 2)).floor();
+        final runLastRow =
+            ((run.bottom - origin.dy) / (isoCell / 2)).ceil() + reachUp;
+        final runFirstColumn =
+            ((run.left - origin.dx) / isoCellAcross).floor() - 1;
+        final runLastColumn =
+            ((run.right - origin.dx) / isoCellAcross).ceil() + 1;
+        canvas
+          ..save()
+          // A hard edge: a soft one would blend this run with the still
+          // land under it into a faint line.
+          ..clipRect(run, doAntiAlias: false);
+        for (
+          var r = max(0, runFirstRow - field.firstRow);
+          r <= min(land.rows.length - 1, runLastRow - field.firstRow);
+          r++
+        ) {
+          for (final block in land.rows[r]) {
+            if (block.column < runFirstColumn) {
+              continue;
+            }
+            if (block.column > runLastColumn) {
+              break;
+            }
+            _drawBlock(
+              canvas,
+              path,
+              paint,
+              block,
+              block.height + lifts[block.index],
+            );
+          }
+        }
+        canvas.restore();
+      }
+    }
+    // Ready for the next frame.
+    for (final block in lifted) {
+      lifts[block.index] = 0;
+    }
+    touched.fillRange(0, touched.length, 0);
   }
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
@@ -629,6 +779,81 @@ class _Field {
     origin.dx + (x - y) * isoCellAcross,
     origin.dy + (x + y) * 0.5 * isoCell - z * isoCell,
   );
+}
+
+/// The landscapes worked out so far, by what they were made from (see
+/// [IsoLandPainter._landFor]).
+final Map<Object, _Land> _lands = {};
+
+/// One block of land, worked out once: where it stands, how tall, and
+/// its colors there.
+class _Block {
+  const _Block({
+    required this.index,
+    required this.column,
+    required this.x,
+    required this.y,
+    required this.corner,
+    required this.height,
+    required this.below,
+    required this.side,
+    required this.front,
+    required this.top,
+  });
+
+  /// Its place among all the land's blocks.
+  final int index;
+
+  /// Its column on the field (d = x - y).
+  final int column;
+
+  /// Its middle on the field.
+  final double x, y;
+
+  /// Its front corner on the ground, on the page.
+  final Offset corner;
+
+  /// How tall it stands, in cells.
+  final double height;
+
+  /// How far below the sky's foot it stands.
+  final double below;
+
+  /// The colors of its faces.
+  final Color side, front, top;
+}
+
+/// The land's blocks, row by row from the back, each row from the left,
+/// with room for a ripple's work on each frame.
+class _Land {
+  _Land(this.field, this.rows, int count)
+    : lifts = Float64List(count),
+      tallest = rows.fold(
+        0.0,
+        (most, row) => row.fold(most, (most, block) => max(most, block.height)),
+      );
+
+  /// The tallest block's height, in cells.
+  final double tallest;
+
+  /// Where the blocks stand.
+  final _Field field;
+
+  /// The blocks, by row.
+  final List<List<_Block>> rows;
+
+  /// Each block's lift on the frame being drawn, by its index: zero but
+  /// while a frame is drawn.
+  final Float64List lifts;
+
+  /// The blocks lifted on the frame being drawn.
+  final List<_Block> lifted = [];
+
+  Uint8List _tiles = Uint8List(0);
+
+  /// Marks for [count] squares of the page, all clear.
+  Uint8List tilesFor(int count) =>
+      _tiles.length == count ? _tiles : _tiles = Uint8List(count);
 }
 
 /// A ripple: where it set off, across the screen (0 to 1) and down the
