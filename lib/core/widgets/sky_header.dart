@@ -104,14 +104,14 @@ bool landscapeMoves = true;
 @visibleForTesting
 bool landscapeAlwaysStill = false;
 
-/// How long a ripple lasts: long enough for the fall to reach 46 cells
+/// How long a ripple lasts: long enough for the fall to reach 41 cells
 /// out, past the edges of any phone's screen, and the last blocks to
-/// settle (46 × 0.105 + 1.08 seconds).
-const Duration _rippleDuration = Duration(milliseconds: 6000);
+/// settle ((41 × 0.105 + 1.08) × 2.5 seconds).
+const Duration _rippleDuration = Duration(milliseconds: 13500);
 
-/// How often a ripple sets off: one every 10 seconds, the land calm
+/// How often a ripple sets off: one every 18 seconds, the land calm
 /// between the end of one and the start of the next.
-const Duration _rippleEvery = Duration(seconds: 10);
+const Duration _rippleEvery = Duration(seconds: 18);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -262,6 +262,10 @@ const double _farBelow = 420;
 
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
+
+/// How much slower than [_fallKeys] and [_rippleDelay] the ripple
+/// moves, for a calm, slow-motion look.
+const double _slowMotion = 2.5;
 
 /// How far a block drops at the bottom of its fall, in cells.
 const double _rippleHeight = 0.9;
@@ -550,7 +554,8 @@ class IsoLandPainter extends CustomPainter {
     if (skyHeight == null) {
       return;
     }
-    final seconds = ripple.seconds;
+    // Its time, slowed down (see [_slowMotion]).
+    final seconds = ripple.seconds / _slowMotion;
     // The blocks moving now, between [inner] and [outer] cells out: the
     // fall has reached them and they are not still yet.
     final outer = seconds / _rippleDelay;
@@ -558,7 +563,8 @@ class IsoLandPainter extends CustomPainter {
     // Only on a screen too wide to cross in time does it fade, in its
     // last second, so nothing stops short.
     final ending =
-        1 - _smooth(seconds - (_rippleDuration.inMicroseconds / 1e6 - 1));
+        1 -
+        _smooth(ripple.seconds - (_rippleDuration.inMicroseconds / 1e6 - 1));
     final land = _landFor(size);
     final field = land.field;
     final origin = field.origin;
