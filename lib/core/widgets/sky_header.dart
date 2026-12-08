@@ -261,25 +261,18 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How high a ripple lifts the blocks under its ring, in cells.
+/// How deep a ripple first presses the land down, in cells.
 const double _rippleHeight = 0.55;
 
 /// How fast a ripple spreads, in cells a second.
 const double _rippleSpeed = 2;
 
-/// How deep the struck block is pressed down at most, in cells: down to
-/// the grid, for all but the tallest.
-const double _pressDepth = 1;
+/// How long the press takes to reach its full depth, softly.
+const double _pressSeconds = 0.8;
 
-/// How long the struck block takes to reach the bottom, in seconds:
-/// quickly, as struck. It comes back up over a few seconds after.
-const double _pressDown = 0.35;
-
-/// How long the ring takes to rise to its full height as it sets off.
-const double _ringRise = 0.6;
-
-/// Half the ring's width, in cells.
-const double _ringWidth = 3;
+/// How wide the dip is, in cells: the distance from its deepest at which
+/// it is about a third as deep.
+const double _dipWidth = 2.2;
 
 /// How far below the sky's foot a ripple reaches, fading out, so it
 /// never moves under the page's content.
@@ -524,16 +517,16 @@ class IsoLandPainter extends CustomPainter {
       );
   }
 
-  /// Draws [ripple], as when a stone drops into a lake: one block is
-  /// struck and pressed down, and comes back up as a ring spreads out
-  /// from it, raising the blocks it passes and setting them down where
-  /// they were, ever fainter as it grows.
+  /// Draws [ripple], as when a net is pressed down: the struck block
+  /// sinks softly, its neighbors are pulled down with it, and theirs in
+  /// turn, the dip spreading outward as a soft trough, shallower as it
+  /// widens, each block settling back where it was after it passes.
   ///
   /// Only the squares of the page ([_tile] wide) that the moved blocks
   /// touch are drawn again, over the still land drawn by [paint]: first
   /// what lies behind the land there (the sky, or the page, and the
-  /// grid), for the sunk block shows what it hid; then every block
-  /// there, from the back. Outside them the land is still, as drawn.
+  /// grid), for a sunk block shows what it hid; then every block there,
+  /// from the back. Outside them the land is still, as drawn.
   void paintRipple(Canvas canvas, Size size, Ripple ripple) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
@@ -541,20 +534,18 @@ class IsoLandPainter extends CustomPainter {
     }
     final seconds = ripple.seconds;
     final t = seconds / (_rippleDuration.inMicroseconds / 1e6);
-    // The struck block: down fast, and at once back up, slowing as it
-    // settles (x e^(1 - x): 1 at the bottom, after [_pressDown]). It
-    // never holds still at the bottom.
-    final x = seconds / _pressDown;
-    final press = x * exp(1 - x);
-    // The ring sets off from it just before it reaches the bottom,
-    // rising gently so it never starts with a jump, then dies away as it
-    // spreads.
-    final ringSeconds = max(0.0, seconds - _pressDown * 0.6);
+    // How deep the dip is: pressed in softly at first, shallower as it
+    // spreads (its width grows, so its depth gives), and dying away.
     final strength =
-        _smooth(ringSeconds / _ringRise) * pow(1 - min(1.0, t), 1.5);
-    if (press < 0.01 && strength <= 0) {
+        _smooth(seconds / _pressSeconds) * pow(1 - min(1.0, t), 1.5);
+    if (strength <= 0) {
       return;
     }
+    // Where the dip is deepest: at the struck block first, then a soft
+    // trough moving outward, each block pulled down a little after the
+    // one inside it.
+    final radius = _rippleSpeed * seconds;
+    final depth = _rippleHeight * strength / sqrt(1 + radius / _dipWidth);
     final land = _landFor(size);
     final field = land.field;
     final origin = field.origin;
@@ -569,12 +560,13 @@ class IsoLandPainter extends CustomPainter {
     final centerY = struck.y;
     final fromX = struck.corner.dx;
     final fromY = struck.corner.dy - isoCell / 2;
-    // The ring's crest starts at the struck block's edge, half a cell out.
-    final radius = 0.5 + _rippleSpeed * ringSeconds;
-    final inner = max(0.5, radius - _ringWidth);
-    final outer = radius + _ringWidth;
+    // Beyond this many widths from its deepest the dip is too shallow to
+    // show.
+    const widths = 2.5;
+    final inner = max(0.0, radius - widths * _dipWidth);
+    final outer = radius + widths * _dipWidth;
 
-    // The moved blocks: the struck one, and those under the ring, in the
+    // The moved blocks: those under the dip, in the
     // rows and columns of the ellipse it makes on the page.
     final reach = outer * sqrt2 + 1;
     final firstRow = ((fromY - reach * isoCell / 2 - origin.dy) / (isoCell / 2))
@@ -601,30 +593,18 @@ class IsoLandPainter extends CustomPainter {
         if (block.below >= _rippleDepth) {
           continue;
         }
-        final double lift;
-        if (identical(block, struck)) {
-          lift = -min(block.height, _pressDepth) * press;
-        } else {
-          final dx = block.x - centerX;
-          final dy = block.y - centerY;
-          final distanceSquared = dx * dx + dy * dy;
-          if (strength <= 0 ||
-              distanceSquared <= inner * inner ||
-              distanceSquared >= outer * outer) {
-            continue;
-          }
-          // Where in the ring: -1 at its front, 0 at its crest, 1 at its
-          // back. Only raised: sinking the blocks it passes would bare
-          // slivers of the faces behind them all along the ring.
-          final off = (radius - sqrt(distanceSquared)) / _ringWidth;
-          final swell = cos(off * pi / 2);
-          lift =
-              _rippleHeight *
-              strength *
-              swell *
-              swell *
-              (1 - block.below / _rippleDepth);
+        final dx = block.x - centerX;
+        final dy = block.y - centerY;
+        final distanceSquared = dx * dx + dy * dy;
+        if (distanceSquared < inner * inner ||
+            distanceSquared >= outer * outer) {
+          continue;
         }
+        // Pulled down as a net is: most at the trough, less and less to
+        // either side of it, smoothly.
+        final off = (sqrt(distanceSquared) - radius) / _dipWidth;
+        final lift =
+            -depth * exp(-off * off) * (1 - block.below / _rippleDepth);
         if (lift.abs() < _leastLift) {
           continue;
         }
