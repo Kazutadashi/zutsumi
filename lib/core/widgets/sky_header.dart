@@ -271,12 +271,12 @@ const double _rippleSpeed = 2;
 /// the grid, for all but the tallest.
 const double _pressDepth = 1;
 
-/// How long the struck block takes to go down, in seconds: quickly, as
-/// struck; the ring sets off as it reaches the bottom.
-const double _pressDown = 0.5;
+/// How long the struck block takes to reach the bottom, in seconds:
+/// quickly, as struck. It comes back up over a few seconds after.
+const double _pressDown = 0.35;
 
-/// How long the struck block takes to come back up, in seconds.
-const double _pressUp = 2.5;
+/// How long the ring takes to rise to its full height as it sets off.
+const double _ringRise = 0.6;
 
 /// Half the ring's width, in cells.
 const double _ringWidth = 3;
@@ -524,17 +524,16 @@ class IsoLandPainter extends CustomPainter {
       );
   }
 
-  /// Draws [ripple], as when a stone drops into a lake: where it falls
-  /// the land is pressed down, then a ring spreads out from there, its
-  /// front sunk and its back raised, ever fainter as it grows. Each
-  /// block it passes sinks (down to the grid at most), rises, and
-  /// settles where it was.
+  /// Draws [ripple], as when a stone drops into a lake: one block is
+  /// struck and pressed down, and comes back up as a ring spreads out
+  /// from it, raising the blocks it passes and setting them down where
+  /// they were, ever fainter as it grows.
   ///
   /// Only the squares of the page ([_tile] wide) that the moved blocks
   /// touch are drawn again, over the still land drawn by [paint]: first
   /// what lies behind the land there (the sky, or the page, and the
-  /// grid), for a sunk block shows what it hid; then every block there,
-  /// from the back. Outside them the land is still, as drawn.
+  /// grid), for the sunk block shows what it hid; then every block
+  /// there, from the back. Outside them the land is still, as drawn.
   void paintRipple(Canvas canvas, Size size, Ripple ripple) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
@@ -542,16 +541,18 @@ class IsoLandPainter extends CustomPainter {
     }
     final seconds = ripple.seconds;
     final t = seconds / (_rippleDuration.inMicroseconds / 1e6);
-    // The struck block: down fast, back up slowly.
-    final press = seconds < _pressDown
-        ? _smooth(seconds / _pressDown)
-        : 1 - _smooth((seconds - _pressDown) / _pressUp);
-    // The ring sets off as the block reaches the bottom, rising gently
-    // so it never starts with a jump, then dies away as it spreads.
-    final ringSeconds = max(0.0, seconds - _pressDown);
+    // The struck block: down fast, and at once back up, slowing as it
+    // settles (x e^(1 - x): 1 at the bottom, after [_pressDown]). It
+    // never holds still at the bottom.
+    final x = seconds / _pressDown;
+    final press = x * exp(1 - x);
+    // The ring sets off from it just before it reaches the bottom,
+    // rising gently so it never starts with a jump, then dies away as it
+    // spreads.
+    final ringSeconds = max(0.0, seconds - _pressDown * 0.6);
     final strength =
-        _smooth(ringSeconds / _pressDown) * pow(1 - min(1.0, t), 1.5);
-    if (press <= 0 && strength <= 0) {
+        _smooth(ringSeconds / _ringRise) * pow(1 - min(1.0, t), 1.5);
+    if (press < 0.01 && strength <= 0) {
       return;
     }
     final land = _landFor(size);
@@ -568,11 +569,10 @@ class IsoLandPainter extends CustomPainter {
     final centerY = struck.y;
     final fromX = struck.corner.dx;
     final fromY = struck.corner.dy - isoCell / 2;
-    // The ring's front starts at the struck block's edge, half a cell out,
-    // and runs from there back to [inner].
+    // The ring's crest starts at the struck block's edge, half a cell out.
     final radius = 0.5 + _rippleSpeed * ringSeconds;
-    final inner = max(0.5, radius - 2 * _ringWidth);
-    final outer = radius;
+    final inner = max(0.5, radius - _ringWidth);
+    final outer = radius + _ringWidth;
 
     // The moved blocks: the struck one, and those under the ring, in the
     // rows and columns of the ellipse it makes on the page.
@@ -613,14 +613,16 @@ class IsoLandPainter extends CustomPainter {
               distanceSquared >= outer * outer) {
             continue;
           }
-          // Where in the ring: 0 at its front, 1 at its back. Sunk in
-          // front, raised behind, so every block it reaches is pressed
-          // down before it rises.
-          final off = (radius - sqrt(distanceSquared)) / (2 * _ringWidth);
+          // Where in the ring: -1 at its front, 0 at its crest, 1 at its
+          // back. Only raised: sinking the blocks it passes would bare
+          // slivers of the faces behind them all along the ring.
+          final off = (radius - sqrt(distanceSquared)) / _ringWidth;
+          final swell = cos(off * pi / 2);
           lift =
-              -_rippleHeight *
+              _rippleHeight *
               strength *
-              sin(off * 2 * pi) *
+              swell *
+              swell *
               (1 - block.below / _rippleDepth);
         }
         if (lift.abs() < _leastLift) {
