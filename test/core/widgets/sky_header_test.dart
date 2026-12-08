@@ -70,13 +70,13 @@ void main() {
       // The first ripple sets off, and is drawn frame by frame.
       await tester.binding.delayed(const Duration(milliseconds: 200));
       expect(tester.binding.hasScheduledFrame, isTrue);
-      // It lasts 10 seconds.
-      for (var frame = 0; frame < 205; frame++) {
+      // It lasts 12 seconds.
+      for (var frame = 0; frame < 245; frame++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
       // It has died away: calm again, no frames.
       expect(tester.binding.hasScheduledFrame, isFalse);
-      // The next sets off 13 seconds after the first: still calm two
+      // The next sets off 15 seconds after the first: still calm two
       // seconds after this one ended, spreading a second and a half
       // later.
       await tester.binding.delayed(const Duration(seconds: 2));
