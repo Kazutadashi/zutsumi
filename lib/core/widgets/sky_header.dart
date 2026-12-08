@@ -104,12 +104,13 @@ bool landscapeMoves = true;
 @visibleForTesting
 bool landscapeAlwaysStill = false;
 
-/// How long a ripple spreads before it has died away.
-const Duration _rippleDuration = Duration(milliseconds: 12000);
+/// How long a ripple lasts: long enough for the fall to reach
+/// [_rippleReach] and the last blocks to settle (24 / 4 + 3.6 seconds).
+const Duration _rippleDuration = Duration(milliseconds: 10000);
 
-/// How often a ripple sets off: one every 14 seconds, the land calm
+/// How often a ripple sets off: one every 13 seconds, the land calm
 /// between the end of one and the start of the next.
-const Duration _rippleEvery = Duration(seconds: 14);
+const Duration _rippleEvery = Duration(seconds: 13);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -261,18 +262,26 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How deep a ripple first presses the land down, in cells.
+/// How far each block falls, in cells.
 const double _rippleHeight = 0.55;
 
-/// How fast a ripple spreads, in cells a second.
-const double _rippleSpeed = 2.2;
+/// How fast the fall passes from block to block, in cells a second: a
+/// block starts falling this long after the one a cell nearer the
+/// struck block, as dominoes do.
+const double _rippleSpeed = 4;
 
-/// How long the press takes to reach its full depth, softly.
-const double _pressSeconds = 0.8;
+/// How far out the fall passes, in cells, fading over the last quarter.
+const double _rippleReach = 24;
 
-/// How wide the dip is, in cells: the distance from its deepest at which
-/// it is about a third as deep.
-const double _dipWidth = 2.2;
+/// How long a block takes to fall and come back up to where it was.
+const double _fallSeconds = 1.2;
+
+/// How far a block bobs up past where it was, as a part of its fall.
+const double _bob = 0.25;
+
+/// How long after it starts falling a block is still enough to be left
+/// alone: its bob has died down to nothing to see.
+const double _settleSeconds = 3.6;
 
 /// How far below the sky's foot a ripple reaches, fading out, so it
 /// never moves under the page's content.
@@ -517,10 +526,11 @@ class IsoLandPainter extends CustomPainter {
       );
   }
 
-  /// Draws [ripple], as when a net is pressed down: the struck block
-  /// sinks softly, its neighbors are pulled down with it, and theirs in
-  /// turn, the dip spreading outward as a soft trough, shallower as it
-  /// widens, each block settling back where it was after it passes.
+  /// Draws [ripple], as dominoes fall: the struck block falls, and each
+  /// block a little later the farther it is from it, so the fall seems
+  /// to pull each block's neighbors down after it. Every block makes the
+  /// same fall, at the same speed, and bobs a little on the way back up
+  /// before it settles where it was.
   ///
   /// Only the squares of the page ([_tile] wide) that the moved blocks
   /// touch are drawn again, over the still land drawn by [paint]: first
@@ -533,21 +543,13 @@ class IsoLandPainter extends CustomPainter {
       return;
     }
     final seconds = ripple.seconds;
-    final t = seconds / (_rippleDuration.inMicroseconds / 1e6);
-    // How deep the dip is: pressed in softly at first, shallower as it
-    // spreads (its width grows, so its depth gives), and dying away.
-    // It keeps its strength until it has crossed most of the screen,
-    // then fades in its last quarter.
-    final strength =
-        _smooth(seconds / _pressSeconds) * (1 - _smooth((t - 0.75) / 0.25));
-    if (strength <= 0) {
+    // The blocks moving now: those the fall has reached but which have
+    // not settled yet, between [inner] and [outer] cells out.
+    final outer = min(_rippleReach, _rippleSpeed * seconds);
+    final inner = max(0.0, _rippleSpeed * (seconds - _settleSeconds));
+    if (inner >= outer) {
       return;
     }
-    // Where the dip is deepest: at the struck block first, then a soft
-    // trough moving outward, each block pulled down a little after the
-    // one inside it.
-    final radius = _rippleSpeed * seconds;
-    final depth = _rippleHeight * strength / sqrt(1 + radius / (4 * _dipWidth));
     final land = _landFor(size);
     final field = land.field;
     final origin = field.origin;
@@ -562,11 +564,6 @@ class IsoLandPainter extends CustomPainter {
     final centerY = struck.y;
     final fromX = struck.corner.dx;
     final fromY = struck.corner.dy - isoCell / 2;
-    // Beyond this many widths from its deepest the dip is too shallow to
-    // show.
-    const widths = 2.5;
-    final inner = max(0.0, radius - widths * _dipWidth);
-    final outer = radius + widths * _dipWidth;
 
     // The moved blocks: those under the dip, in the
     // rows and columns of the ellipse it makes on the page.
@@ -602,11 +599,15 @@ class IsoLandPainter extends CustomPainter {
             distanceSquared >= outer * outer) {
           continue;
         }
-        // Pulled down as a net is: most at the trough, less and less to
-        // either side of it, smoothly.
-        final off = (sqrt(distanceSquared) - radius) / _dipWidth;
+        // Each block makes the same fall, starting as late as it is far
+        // from the struck block; fainter near the end of the reach.
+        final distance = sqrt(distanceSquared);
+        final fade = 1 - _smooth((distance / _rippleReach - 0.75) / 0.25);
         final lift =
-            -depth * exp(-off * off) * (1 - block.below / _rippleDepth);
+            -_rippleHeight *
+            fade *
+            _fall(seconds - distance / _rippleSpeed) *
+            (1 - block.below / _rippleDepth);
         if (lift.abs() < _leastLift) {
           continue;
         }
@@ -759,6 +760,29 @@ class IsoLandPainter extends CustomPainter {
     land.struck = (key, nearest);
     return nearest;
   }
+
+  /// How far down a block is (1 at the bottom, below 0 as it bobs up
+  /// past where it was) [seconds] after it starts to fall: a damped
+  /// swing, down, up past its place by [_bob], and settling, the same
+  /// for every block.
+  static double _fall(double seconds) {
+    if (seconds <= 0 || seconds >= _settleSeconds) {
+      return 0;
+    }
+    return sin(_swing * seconds) * exp(-_damping * seconds) / _deepest;
+  }
+
+  /// How fast the swing of [_fall] turns: half a turn down and back.
+  static final double _swing = pi / _fallSeconds;
+
+  /// How fast the swing of [_fall] dies down: by [_bob] each half turn.
+  static final double _damping = -log(_bob) / _fallSeconds;
+
+  /// The deepest the swing of [_fall] goes, so it is scaled to 1.
+  static final double _deepest = () {
+    final at = atan(_swing / _damping) / _swing;
+    return sin(_swing * at) * exp(-_damping * at);
+  }();
 
   /// [x] (0 to 1, clamped) eased in and out: slow at both ends.
   static double _smooth(double x) {
