@@ -139,6 +139,50 @@ void main() {
     expect(find.text('Undo'), findsOneWidget);
   });
 
+  testWidgets('every amount starts at the same place, with or without time', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 2000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final appState = AppState(
+      settingsFile: SettingsFile(settingsFolder.path),
+      isAndroid: false,
+      defaultDeviceName: 'my-desktop',
+    );
+    await tester.runAsync(() async {
+      await appState.load();
+      await appState.chooseLinuxDataFolder(dataFolder.path);
+      final actions = FoodActions(appState);
+      final todayText = formatDate(today());
+      // Times of different widths, and one with none.
+      for (final (name, time) in [
+        ('Toast', '07:05'),
+        ('Soup', '11:11'),
+        ('Pasta', '20:48'),
+        ('Tea', null),
+      ]) {
+        await actions.recordQuickEntry(
+          date: todayText,
+          time: time,
+          name: name,
+          nutrients: const Nutrients({'energy_kcal': 50}),
+        );
+      }
+    });
+
+    await tester.pumpWidget(
+      MaterialApp(home: FoodDiaryScreen(appState: appState)),
+    );
+
+    final starts = {
+      for (final element in find.text('Quick entry').evaluate())
+        tester.getTopLeft(find.byWidget(element.widget)).dx,
+    };
+    expect(find.text('Quick entry'), findsNWidgets(4));
+    expect(starts, hasLength(1));
+  });
+
   test('newest first: by time eaten, untimed after, last logged first', () {
     FoodEntry entry(String name, String? time) => FoodEntry(
       id: name,

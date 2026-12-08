@@ -3,6 +3,8 @@
 /// The food module's main screen: what was eaten on one day.
 library;
 
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
@@ -393,7 +395,8 @@ class _RemoveBackground extends StatelessWidget {
 }
 
 /// An entry's time and amount, side by side: "07:30   9 chips (28 g)".
-/// The time is left out when it is not known.
+/// The time sits in a column as wide as the widest time can be, so every
+/// row's amount starts at the same place, even when the time is not known.
 class _EntryDetails extends StatelessWidget {
   const _EntryDetails({required this.entry, required this.serving});
 
@@ -402,18 +405,63 @@ class _EntryDetails extends StatelessWidget {
   /// The food's serving size, if it has one.
   final FoodServing? serving;
 
+  /// The room between the time and the amount.
+  static const double _gap = 12;
+
   @override
   Widget build(BuildContext context) {
     final time = entry.time;
-    // A Wrap, so with very large text the amount goes under the time
-    // rather than off the card.
-    return Wrap(
-      spacing: 12,
-      children: [
-        if (time != null) Text(showSavedTime(time)),
-        Text(_describeAmount(entry, serving), overflow: TextOverflow.ellipsis),
-      ],
+    // Digits all the same width, so "11:11" is as wide as "08:08".
+    final style = DefaultTextStyle.of(context).style
+        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final timeText = time == null ? '' : showSavedTime(time);
+    final amount = Text(
+      _describeAmount(entry, serving),
+      overflow: TextOverflow.ellipsis,
     );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final column = _widestTime(context, style);
+        // With very large text the time column would leave little room:
+        // then the amount simply goes under the time, as words wrap.
+        if (column > constraints.maxWidth / 3) {
+          return Wrap(
+            spacing: _gap,
+            children: [
+              if (time != null) Text(timeText, style: style),
+              amount,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            SizedBox(
+              width: column,
+              child: Text(timeText, style: style),
+            ),
+            const SizedBox(width: _gap),
+            Flexible(child: amount),
+          ],
+        );
+      },
+    );
+  }
+
+  /// The width of the widest time in [style], at the user's text size:
+  /// "12:00 am" or "12:00 pm" on a 12-hour clock, "00:00" on a 24-hour
+  /// one.
+  static double _widestTime(BuildContext context, TextStyle style) {
+    var widest = 0.0;
+    for (final hour in const [0, 12]) {
+      final painter = TextPainter(
+        text: TextSpan(text: formatClock(hour, 0), style: style),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      widest = max(widest, painter.width);
+      painter.dispose();
+    }
+    return widest.ceilToDouble();
   }
 }
 
