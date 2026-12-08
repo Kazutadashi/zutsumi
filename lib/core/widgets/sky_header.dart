@@ -119,11 +119,13 @@ class _SkyHeaderState extends State<SkyHeader> {
   /// (0 to 1, fading in). Null while the land is still.
   final ValueNotifier<Breath?> _breath = ValueNotifier(null);
 
-  /// The time since the page was made, for the breath.
-  final Stopwatch _clock = Stopwatch()..start();
+  /// How long the land has breathed, in seconds: one frame's time is
+  /// added each frame. (Counted, not read from a clock, so a busy phone
+  /// slows the breath a little rather than making it jump.)
+  double _seconds = 0;
 
-  /// When the breath last started, in [_clock]'s seconds.
-  double _startedAt = 0;
+  /// How long since the breath last started, for its fading in.
+  double _sinceStart = 0;
 
   /// Draws the next frame of the breath, or checks again later.
   Timer? _next;
@@ -151,14 +153,13 @@ class _SkyHeaderState extends State<SkyHeader> {
         TickerMode.valuesOf(context).enabled &&
         Visibility.of(context) &&
         !MediaQuery.disableAnimationsOf(context);
-    final now = _clock.elapsedMicroseconds / 1e6;
     if (moves) {
-      if (_breath.value == null) {
-        _startedAt = now;
-      }
+      final frame = _breathFrame.inMicroseconds / 1e6;
+      _seconds += frame;
+      _sinceStart = _breath.value == null ? 0 : _sinceStart + frame;
       _breath.value = (
-        seconds: now,
-        strength: min(1.0, (now - _startedAt) / _fadeInSeconds),
+        seconds: _seconds,
+        strength: min(1.0, _sinceStart / _fadeInSeconds),
       );
     } else {
       _breath.value = null;
@@ -225,14 +226,27 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How high the breath lifts the blocks at its crest, in cells.
+/// How high the ripple's first crest lifts the blocks, in cells.
 const double _breathHeight = 0.4;
 
-/// How long one breath takes, in seconds: in and out.
+/// How often a ripple sets off, in seconds.
 const double _breathSeconds = 6;
 
-/// The length of the swell rolling through the land, in screen widths.
-const double _breathLength = 1.3;
+/// How far apart two ripples are, in screen widths: more than one, so
+/// the land is calm for a while between them.
+const double _breathLength = 1.5;
+
+/// The ripple's crests, as (where, how high): where is the part of
+/// [_breathLength] behind the first crest, how high the part of
+/// [_breathHeight]. Each is smaller than the one before, as on water.
+const List<(double, double)> _rippleCrests = [
+  (0, 1),
+  (0.09, 0.55),
+  (0.18, 0.25),
+];
+
+/// Half a crest's width, as a part of [_breathLength].
+const double _crestWidth = 0.05;
 
 /// How far below the sky's foot the breath reaches, fading out, so it
 /// never moves under the page's content.
@@ -413,41 +427,59 @@ class IsoLandPainter extends CustomPainter {
     }
   }
 
-  /// Draws the land under the sky as it is at [breath]: a swell rolling
-  /// from left to right, lifting each block a little and letting it
-  /// down again. Only the band the breath reaches is drawn, over the
-  /// still land drawn by [paint]. Lifting a block only makes it taller,
-  /// so the band, drawn in full and in order, covers the still land
-  /// beneath it exactly.
+  /// Draws the land under the sky as it is at [breath]: a ripple rolling
+  /// from left to right, a few crests that lift the blocks they pass and
+  /// set them down again where they were, with calm land between two
+  /// ripples. Only the strip around the ripple is drawn, over the still
+  /// land drawn by [paint]; nothing while the land is calm. Lifting a
+  /// block only makes it taller, so the strip, drawn in full and in
+  /// order, covers the still land beneath it exactly.
   void paintBreath(Canvas canvas, Size size, Breath breath) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
       return;
     }
+    final phase = breath.seconds / _breathSeconds;
+    // The ripple's length across the land, from before its first crest
+    // to after its last, as a part of [_breathLength].
+    final back = _rippleCrests.last.$1 + _crestWidth;
+    // Where the first crest is, in screen widths across: each ripple
+    // sets off wholly left of the screen and has wholly left it on the
+    // right before the next one sets off ([_breathLength] is more than
+    // the screen and the ripple together), so none ever pops in or out.
+    final ahead = (phase - phase.floor() - _crestWidth) * _breathLength;
+    final right = (ahead + _crestWidth * _breathLength) * size.width;
+    final left = (ahead - back * _breathLength) * size.width;
+    if (left >= size.width || right <= 0) {
+      return;
+    }
     final field = _Field(size, skyHeight, clearTop);
     final bottom = skyHeight - 40 + _breathDepth;
-    // A hard edge: a soft one would blend the band with the land under
-    // it into a faint line. At its foot the breath is flat, so the edge
-    // does not show.
-    canvas.clipRect(
-      Rect.fromLTRB(0, 0, size.width, bottom),
-      doAntiAlias: false,
-    );
-    final phase = breath.seconds / _breathSeconds;
+    // A hard edge: a soft one would blend the strip with the land under
+    // it into a faint line. Around the ripple the land is calm, so the
+    // edge does not show.
+    canvas.clipRect(Rect.fromLTRB(left, 0, right, bottom), doAntiAlias: false);
     _paintBlocks(
       canvas,
       field,
       firstRow: field.firstRow,
-      // Blocks standing lower down reach up into the band too.
+      // Blocks standing lower down reach up into the strip too.
       lastRow: ((bottom - field.origin.dy) / (isoCell / 2)).ceil() + 8,
-      firstColumn: field.firstColumn,
-      lastColumn: field.lastColumn,
+      firstColumn: ((left - field.origin.dx) / isoCellAcross).floor() - 1,
+      lastColumn: ((right - field.origin.dx) / isoCellAcross).ceil() + 1,
       lift: (across, below) {
         if (below >= _breathDepth) {
           return 0;
         }
-        final swell =
-            0.5 - 0.5 * cos(2 * pi * (phase - across / _breathLength));
+        // How far behind the first crest, as a part of the length.
+        final behind = ahead / _breathLength - across / _breathLength;
+        var swell = 0.0;
+        for (final (at, height) in _rippleCrests) {
+          final distance = (behind - at) / _crestWidth;
+          if (distance.abs() < 1) {
+            swell += height * pow(cos(distance * pi / 2), 2);
+          }
+        }
         return _breathHeight *
             breath.strength *
             swell *
