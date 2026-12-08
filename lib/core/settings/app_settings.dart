@@ -23,6 +23,7 @@ class AppSettings {
     required this.clockStyle,
     this.secondaryColor,
     this.usesTrueBlack = false,
+    this.movesLandscape = true,
     this.units,
     this.habitOrder,
     this.unusedDeviceIds = const {},
@@ -66,6 +67,7 @@ class AppSettings {
       secondaryColor: _textOrNull(json['secondary_color']),
       clockStyle: _textOrNull(json['clock_style']),
       usesTrueBlack: json['true_black'] == true,
+      movesLandscape: json['moving_landscape'] != false,
       units: _textOrNull(json['units']),
       habitOrder: _textOrNull(json['habit_order']),
       unusedDeviceIds: {
@@ -107,6 +109,10 @@ class AppSettings {
   /// on OLED screens and has the strongest contrast.
   final bool usesTrueBlack;
 
+  /// Whether waves now and then roll across the landscape. Off for
+  /// slower phones: the land then stays still.
+  final bool movesLandscape;
+
   /// How measurements are shown: `metric` (kg, cm) or `imperial` (lb,
   /// feet and inches), or null for the default (metric). The data is
   /// always metric.
@@ -141,6 +147,7 @@ class AppSettings {
     String? secondaryColor,
     String? clockStyle,
     bool? usesTrueBlack,
+    bool? movesLandscape,
     String? units,
     String? habitOrder,
     Set<String>? unusedDeviceIds,
@@ -154,6 +161,7 @@ class AppSettings {
       secondaryColor: secondaryColor ?? this.secondaryColor,
       clockStyle: clockStyle ?? this.clockStyle,
       usesTrueBlack: usesTrueBlack ?? this.usesTrueBlack,
+      movesLandscape: movesLandscape ?? this.movesLandscape,
       units: units ?? this.units,
       habitOrder: habitOrder ?? this.habitOrder,
       unusedDeviceIds: unusedDeviceIds ?? this.unusedDeviceIds,
@@ -170,6 +178,7 @@ class AppSettings {
     'secondary_color': secondaryColor,
     'clock_style': clockStyle,
     'true_black': usesTrueBlack,
+    'moving_landscape': movesLandscape,
     'units': units,
     'habit_order': habitOrder,
     'unused_device_ids': unusedDeviceIds.toList()..sort(),

@@ -28,4 +28,63 @@ void main() {
     expect(painter(silver).shouldRepaint(painter(Colors.red)), isTrue);
     expect(painter(silver).shouldRepaint(painter(silver, seed: 1)), isTrue);
   });
+
+  group('waves', () {
+    Future<void> pumpLandscape(
+      WidgetTester tester, {
+      bool removeAnimations = false,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            extensions: [IsoPalette.from(Colors.blueGrey, isDark: true)],
+          ),
+          home: MediaQuery(
+            data: MediaQueryData(disableAnimations: removeAnimations),
+            child: const SkyHeader(
+              phase: SkyPhase.day,
+              skyHeight: 200,
+              clearTop: 80,
+              seed: 20261207,
+            ),
+          ),
+        ),
+      );
+      // The first frames of the app itself.
+      await tester.pumpAndSettle();
+    }
+
+    tearDown(() => landscapeMoves = true);
+
+    testWidgets('one rolls after the gap, then all is still again', (
+      tester,
+    ) async {
+      await pumpLandscape(tester);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pump(const Duration(seconds: 10));
+      // Rolling: a frame after each frame.
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.binding.hasScheduledFrame, isTrue);
+      // Over: no more frames until the next one.
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('none rolls with the setting off', (tester) async {
+      landscapeMoves = false;
+      await pumpLandscape(tester);
+      await tester.pump(const Duration(seconds: 10));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+
+    testWidgets('none rolls when the phone removes animations', (
+      tester,
+    ) async {
+      await pumpLandscape(tester, removeAnimations: true);
+      await tester.pump(const Duration(seconds: 10));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+    });
+  });
 }

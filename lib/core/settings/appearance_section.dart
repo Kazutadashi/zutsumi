@@ -133,6 +133,14 @@ class AppearanceSection extends StatelessWidget {
           value: settings?.usesTrueBlack ?? false,
           onChanged: (value) => appState.setTrueBlack(value ?? false),
         ),
+        // Waves across the landscape now and then; off for slower phones.
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Moving landscape'),
+          subtitle: const Text('Off for slower phones'),
+          value: settings?.movesLandscape ?? true,
+          onChanged: (value) => appState.setMovingLandscape(value ?? true),
+        ),
         const SizedBox(height: 20),
         const FieldLabel('Primary color'),
         ColorCircleGrid(circles: swatches),

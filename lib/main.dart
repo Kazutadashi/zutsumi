@@ -20,6 +20,7 @@ import 'core/storage/settings_file.dart';
 import 'core/system_colors.dart';
 import 'core/theme.dart';
 import 'core/units.dart';
+import 'core/widgets/sky_header.dart' show landscapeMoves;
 
 /// Starts the app.
 Future<void> main() async {
@@ -128,6 +129,8 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
         // Body measurements in the chosen units (see units.dart).
         showImperialUnits =
             widget.appState.settings?.usesImperialUnits ?? false;
+        // Waves across the landscape, or a still one (see sky_header.dart).
+        landscapeMoves = widget.appState.settings?.movesLandscape ?? true;
         return MaterialApp(
           title: 'Zutsumi',
           theme: _lightTheme,

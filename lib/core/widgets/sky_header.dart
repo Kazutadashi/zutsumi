@@ -12,10 +12,13 @@
 ///
 /// The land is made up fresh for each day (the date is the seed), so
 /// Home looks a little different every day, and the same all through
-/// one day. Its colors come from the primary and secondary colors (see
+/// one day. Now and then a wave rolls across it from left to right,
+/// lifting the blocks under the sky a little as it passes (see
+/// [landscapeMoves]). Its colors come from the primary and secondary colors (see
 /// `iso_palette.dart`), so it changes with them.
 library;
 
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show listEquals;
@@ -32,7 +35,7 @@ export '../iso_palette.dart' show SkyPhase;
 /// [seed], standing on the page's own grid all the way down. Put it
 /// behind the page's content, scrolling with it. Decoration only, so
 /// screen readers skip it.
-class SkyHeader extends StatelessWidget {
+class SkyHeader extends StatefulWidget {
   /// Creates the landscape.
   const SkyHeader({
     super.key,
@@ -85,24 +88,98 @@ class SkyHeader extends StatelessWidget {
       day.year * 10000 + day.month * 100 + day.day;
 
   @override
+  State<SkyHeader> createState() => _SkyHeaderState();
+}
+
+/// Whether waves roll across the landscape: the "Moving landscape"
+/// setting, set by `main.dart`. Off, the land stays still and costs
+/// nothing after it is drawn, for slower phones.
+bool landscapeMoves = true;
+
+/// How long one wave takes to cross the screen.
+const Duration _waveDuration = Duration(milliseconds: 2600);
+
+/// The still time between two waves.
+const Duration _waveGap = Duration(seconds: 10);
+
+class _SkyHeaderState extends State<SkyHeader>
+    with SingleTickerProviderStateMixin {
+  /// The wave's progress across the screen, 0 to 1. Still (and drawing
+  /// nothing) between waves, so no frames are made then.
+  late final AnimationController _wave = AnimationController(
+    vsync: this,
+    duration: _waveDuration,
+  );
+
+  /// Starts the next wave after the gap.
+  Timer? _next;
+
+  @override
+  void initState() {
+    super.initState();
+    _wave.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _wave.value = 0;
+        _waitForNextWave();
+      }
+    });
+    _waitForNextWave();
+  }
+
+  void _waitForNextWave() {
+    _next?.cancel();
+    _next = Timer(_waveGap, _startWave);
+  }
+
+  /// Rolls a wave, but only when it can be seen: the setting is on, the
+  /// phone's "remove animations" is off, and this page is the one shown
+  /// (not a tab kept hidden, nor a page under another).
+  void _startWave() {
+    if (!mounted) {
+      return;
+    }
+    final seen = TickerMode.valuesOf(context).enabled && Visibility.of(context);
+    if (landscapeMoves && seen && !MediaQuery.disableAnimationsOf(context)) {
+      _wave.forward(from: 0);
+    } else {
+      _waitForNextWave();
+    }
+  }
+
+  @override
+  void dispose() {
+    _next?.cancel();
+    _wave.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final iso = IsoPalette.of(context);
+    final land = IsoLandPainter(
+      palette: iso.sky(widget.phase),
+      page: iso.voidColor,
+      grid: iso.grid,
+      skyHeight: widget.skyHeight,
+      clearTop: widget.clearTop,
+      seed: widget.seed,
+    );
     return ExcludeSemantics(
-      // Its own layer: the terraces are thousands of shapes, and are only
-      // drawn again when it changes, not whenever the page scrolls or
-      // redraws.
-      child: RepaintBoundary(
-        child: CustomPaint(
-          size: Size.infinite,
-          painter: IsoLandPainter(
-            palette: iso.sky(phase),
-            page: iso.voidColor,
-            grid: iso.grid,
-            skyHeight: skyHeight,
-            clearTop: clearTop,
-            seed: seed,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // Its own layer: the terraces are thousands of shapes, and are
+          // only drawn again when they change, not whenever the page
+          // scrolls or redraws, nor while a wave passes.
+          RepaintBoundary(child: CustomPaint(painter: land)),
+          // The wave on a layer of its own over the land: each frame
+          // draws only the narrow strip under its crest.
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: IsoWavePainter(land: land, wave: _wave),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -127,6 +204,15 @@ const double _farBelow = 420;
 
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
+
+/// How high a wave lifts the blocks under its crest, in cells.
+const double _waveHeight = 0.35;
+
+/// Half a wave's width, as a part of the screen's width.
+const double _waveWidth = 0.14;
+
+/// How far below the sky's foot a wave reaches, fading out.
+const double _waveDepth = 120;
 
 /// Draws the land of [SkyHeader] (with [skyHeight]), or on its own as
 /// it lies far below the sky (with [skyHeight] null): sunk into the page,
@@ -204,42 +290,38 @@ class IsoLandPainter extends CustomPainter {
   /// The land, under a sky [skyHeight] tall, or with none (null): then
   /// all of it as it lies far below the sky.
   void _paintLand(Canvas canvas, Size size, double? skyHeight) {
-    final w = size.width;
-    final h = size.height;
-
-    // The isometric grid: a cell's x runs down to the right, its y down
-    // to the left, its height straight up (each at 30 degrees, as in
-    // the icon). The grid's own cell, so the land's feet are its lines.
-    const cell = isoCell;
-    final across = isoCellAcross;
-    final land = (skyHeight ?? 0) - clearTop;
-    // The field begins just under the greeting, dissolving into the sky
-    // at its far edge; with no sky, at the top.
-    final far = skyHeight == null ? 0.0 : clearTop + land * 0.3;
-    final near = skyHeight == null ? 1.0 : skyHeight - land * 0.2;
-    // The field's center on a corner of the grid: across, the corner
-    // nearest the middle; down, the nearest one in that column (corners
-    // in column n lie 8 n down from the lines' start, every cell).
-    final column = (w / 2 / across).round();
-    final wanted = far - cell * 3.75;
-    final offsetInColumn = (column * cell / 2) % cell;
-    final down =
-        ((wanted - offsetInColumn) / cell).round() * cell + offsetInColumn;
-    final origin = Offset(column * across, down);
-    Offset at(double x, double y, double z) => Offset(
-      origin.dx + (x - y) * across,
-      origin.dy + (x + y) * 0.5 * cell - z * cell,
+    final field = _Field(size, skyHeight, clearTop);
+    _paintBlocks(
+      canvas,
+      field,
+      firstRow: field.firstRow,
+      lastRow: field.lastRow,
+      firstColumn: field.firstColumn,
+      lastColumn: field.lastColumn,
     );
+  }
 
+  /// Draws the blocks of [field] in the given rows (s = x + y, from the
+  /// back) and columns (d = x - y, from the left), each raised by
+  /// [lift] (in cells) at its foot's place across (0 to 1) and how far
+  /// it lies below the sky's foot.
+  void _paintBlocks(
+    Canvas canvas,
+    _Field field, {
+    required int firstRow,
+    required int lastRow,
+    required int firstColumn,
+    required int lastColumn,
+    double Function(double across, double below)? lift,
+  }) {
+    final skyHeight = field.skyHeight;
+    final w = field.size.width;
+    final at = field.at;
     final haze = palette.sky[1];
     // One paint for every face, its color set before each.
     final facePaint = Paint();
-    // Row by row from the back (s = x + y) to the front, so nearer blocks
-    // are drawn over farther ones; along a row, every cell in view.
-    final firstRow = ((far - origin.dy) / (cell / 2)).floor() - 2;
-    final lastRow = ((h - origin.dy) / (cell / 2)).ceil() + 8;
-    final firstColumn = (-origin.dx / across).floor() - 2;
-    final lastColumn = ((w - origin.dx) / across).ceil() + 2;
+    // Row by row from the back to the front, so nearer blocks are drawn
+    // over farther ones; along a row, every cell asked for.
     for (var s = firstRow; s <= lastRow; s++) {
       for (var d = firstColumn; d <= lastColumn; d++) {
         if ((s + d).isOdd) {
@@ -248,21 +330,28 @@ class IsoLandPainter extends CustomPainter {
         final x = ((s + d) ~/ 2).toDouble();
         final y = ((s - d) ~/ 2).toDouble();
         final foot = at(x + 0.5, y + 0.5, 0);
-        if (foot.dy < far - cell) {
+        if (foot.dy < field.far - isoCell) {
           continue;
         }
         // How far below the sky's foot: with no sky, far below.
         final below = skyHeight == null
             ? _farBelow
             : max(0.0, foot.dy - (skyHeight - 40));
-        final height = _heightAt(x.toInt(), y.toInt(), foot.dx / w, below);
+        final across = foot.dx / w;
+        var height = _heightAt(x.toInt(), y.toInt(), across, below);
         if (height <= 0.02) {
           continue;
+        }
+        if (lift != null) {
+          height += lift(across, below);
         }
         // Farther blocks take on the sky's color, as distance does;
         // blocks below the sky sink into the page's color, so the
         // content over them stays easy to read.
-        final depth = ((foot.dy - far) / (near - far)).clamp(0.0, 1.0);
+        final depth = ((foot.dy - field.far) / (field.near - field.far)).clamp(
+          0.0,
+          1.0,
+        );
         final toSky = skyHeight == null ? 0.0 : max(0.0, 0.8 - 0.9 * depth);
         final toPage = ((below - 10) / 90).clamp(0.0, 1.0) * 0.82;
         Paint paint(Color color) => facePaint
@@ -298,6 +387,47 @@ class IsoLandPainter extends CustomPainter {
         );
       }
     }
+  }
+
+  /// Draws a wave [progress] (0 to 1) of the way across: only the strip
+  /// under its crest, with the blocks there raised, over the still land
+  /// drawn by [paint]. Raising a block only makes it taller, so the
+  /// strip, drawn in full and in order, covers the still land beneath
+  /// it exactly; outside the strip the wave is flat, as the land is.
+  void paintWave(Canvas canvas, Size size, double progress) {
+    final skyHeight = this.skyHeight;
+    if (skyHeight == null || progress <= 0 || progress >= 1) {
+      return;
+    }
+    final field = _Field(size, skyHeight, clearTop);
+    final crest = -_waveWidth + progress * (1 + 2 * _waveWidth);
+    final left = (crest - _waveWidth) * size.width;
+    final right = (crest + _waveWidth) * size.width;
+    // The wave fades out [_waveDepth] below the sky's foot, so it never
+    // moves under the page's content.
+    final bottom = skyHeight - 40 + _waveDepth;
+    // A hard edge: a soft one would blend the strip with the land under
+    // it into a faint line. At the edges the wave is flat, so it does not
+    // show.
+    canvas.clipRect(Rect.fromLTRB(left, 0, right, bottom), doAntiAlias: false);
+    final origin = field.origin;
+    _paintBlocks(
+      canvas,
+      field,
+      firstRow: field.firstRow,
+      // Blocks standing lower down reach up into the strip too.
+      lastRow: ((bottom - origin.dy) / (isoCell / 2)).ceil() + 8,
+      firstColumn: ((left - origin.dx) / isoCellAcross).floor() - 1,
+      lastColumn: ((right - origin.dx) / isoCellAcross).ceil() + 1,
+      lift: (across, below) {
+        final distance = (across - crest) / _waveWidth;
+        if (distance.abs() >= 1 || below >= _waveDepth) {
+          return 0;
+        }
+        final swell = pow(cos(distance * pi / 2), 2).toDouble();
+        return _waveHeight * swell * (1 - below / _waveDepth);
+      },
+    );
   }
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
@@ -344,4 +474,78 @@ class IsoLandPainter extends CustomPainter {
       old.skyHeight != skyHeight ||
       old.clearTop != clearTop ||
       old.seed != seed;
+}
+
+/// The isometric field of land on a page of [size]: where its cells
+/// stand and which of them are in view. A cell's x runs down to the
+/// right, its y down to the left, its height straight up (each at 30
+/// degrees, as in the icon), on the page grid's own cells, so the land's
+/// feet are its lines.
+class _Field {
+  _Field(this.size, this.skyHeight, double clearTop) {
+    const cell = isoCell;
+    final across = isoCellAcross;
+    final w = size.width;
+    final land = (skyHeight ?? 0) - clearTop;
+    // The field begins just under the greeting, dissolving into the sky
+    // at its far edge; with no sky, at the top.
+    far = skyHeight == null ? 0.0 : clearTop + land * 0.3;
+    near = skyHeight == null ? 1.0 : skyHeight! - land * 0.2;
+    // The field's center on a corner of the grid: across, the corner
+    // nearest the middle; down, the nearest one in that column (corners
+    // in column n lie 8 n down from the lines' start, every cell).
+    final column = (w / 2 / across).round();
+    final wanted = far - cell * 3.75;
+    final offsetInColumn = (column * cell / 2) % cell;
+    final down =
+        ((wanted - offsetInColumn) / cell).round() * cell + offsetInColumn;
+    origin = Offset(column * across, down);
+    firstRow = ((far - origin.dy) / (cell / 2)).floor() - 2;
+    lastRow = ((size.height - origin.dy) / (cell / 2)).ceil() + 8;
+    firstColumn = (-origin.dx / across).floor() - 2;
+    lastColumn = ((w - origin.dx) / across).ceil() + 2;
+  }
+
+  /// The page's size.
+  final Size size;
+
+  /// How far down the sky reaches, or null for no sky.
+  final double? skyHeight;
+
+  /// Where the field begins at the back, and where it is nearest.
+  late final double far, near;
+
+  /// Where cell (0, 0) stands on the page.
+  late final Offset origin;
+
+  /// The rows (s = x + y) and columns (d = x - y) in view.
+  late final int firstRow, lastRow, firstColumn, lastColumn;
+
+  /// The point on the page of field point ([x], [y]) at height [z].
+  Offset at(double x, double y, double z) => Offset(
+    origin.dx + (x - y) * isoCellAcross,
+    origin.dy + (x + y) * 0.5 * isoCell - z * isoCell,
+  );
+}
+
+/// Draws the wave of [wave] over [land] (see [IsoLandPainter.paintWave]),
+/// again on each frame while it rolls.
+class IsoWavePainter extends CustomPainter {
+  /// Creates the painter.
+  IsoWavePainter({required this.land, required this.wave})
+    : super(repaint: wave);
+
+  /// The land the wave rolls over.
+  final IsoLandPainter land;
+
+  /// The wave's progress, 0 to 1.
+  final Animation<double> wave;
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      land.paintWave(canvas, size, wave.value);
+
+  @override
+  bool shouldRepaint(IsoWavePainter old) =>
+      old.wave != wave || land.shouldRepaint(old.land);
 }

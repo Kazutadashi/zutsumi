@@ -632,6 +632,11 @@ class AppState extends ChangeNotifier {
     (settings) => settings.copyWith(usesTrueBlack: isOn),
   );
 
+  /// Turns the waves across the landscape on or off.
+  Future<void> setMovingLandscape(bool isOn) => _changeDisplaySetting(
+    (settings) => settings.copyWith(movesLandscape: isOn),
+  );
+
   /// Applies [change] to the settings, saves them, and tells listening
   /// screens. A failure is shown through [errorMessage].
   Future<void> _changeDisplaySetting(
