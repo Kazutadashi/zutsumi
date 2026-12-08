@@ -174,7 +174,8 @@ class _SkyHeaderState extends State<SkyHeader>
     if (_canMove) {
       _from = (
         across: 0.1 + 0.8 * _random.nextDouble(),
-        down: _random.nextDouble(),
+        // In the nearer half of the land, where it shows clearly.
+        down: 0.5 + 0.5 * _random.nextDouble(),
       );
       _spread.forward(from: 0);
     } else {
@@ -265,6 +266,17 @@ const double _rippleHeight = 0.55;
 
 /// How fast a ripple spreads, in cells a second.
 const double _rippleSpeed = 2;
+
+/// How deep the struck block is pressed down at most, in cells: down to
+/// the grid, for all but the tallest.
+const double _pressDepth = 1;
+
+/// How long the struck block takes to go down, in seconds: quickly, as
+/// struck; the ring sets off as it reaches the bottom.
+const double _pressDown = 0.5;
+
+/// How long the struck block takes to come back up, in seconds.
+const double _pressUp = 2.5;
 
 /// Half the ring's width, in cells.
 const double _ringWidth = 3;
@@ -528,13 +540,18 @@ class IsoLandPainter extends CustomPainter {
     if (skyHeight == null) {
       return;
     }
-    final t = ripple.seconds / (_rippleDuration.inMicroseconds / 1e6);
-    // Rising gently at first, so it never starts with a jump, then dying
-    // away as it spreads.
-    final rise = min(1.0, t * 8);
+    final seconds = ripple.seconds;
+    final t = seconds / (_rippleDuration.inMicroseconds / 1e6);
+    // The struck block: down fast, back up slowly.
+    final press = seconds < _pressDown
+        ? _smooth(seconds / _pressDown)
+        : 1 - _smooth((seconds - _pressDown) / _pressUp);
+    // The ring sets off as the block reaches the bottom, rising gently
+    // so it never starts with a jump, then dies away as it spreads.
+    final ringSeconds = max(0.0, seconds - _pressDown);
     final strength =
-        rise * rise * (3 - 2 * rise) * pow(1 - min(1.0, t), 1.5).toDouble();
-    if (strength <= 0) {
+        _smooth(ringSeconds / _pressDown) * pow(1 - min(1.0, t), 1.5);
+    if (press <= 0 && strength <= 0) {
       return;
     }
     final land = _landFor(size);
@@ -542,22 +559,24 @@ class IsoLandPainter extends CustomPainter {
     final origin = field.origin;
     final skyFoot = skyHeight - 40;
     final bottom = skyFoot + _rippleDepth;
-    // Where it set off, on the page and then on the field.
-    final fromX = ripple.across * size.width;
-    final fromY =
-        field.far + isoCell + (skyFoot - field.far - isoCell) * ripple.down;
-    final across = (fromX - origin.dx) / isoCellAcross;
-    final down = (fromY - origin.dy) / (isoCell / 2);
-    final centerX = (across + down) / 2;
-    final centerY = (down - across) / 2;
-    final radius = _rippleSpeed * ripple.seconds;
-    // The ring runs from its front, [radius] out, back to [inner].
-    final inner = max(0.0, radius - 2 * _ringWidth);
+    final struck = _struckBlock(land, ripple, skyFoot);
+    if (struck == null) {
+      return;
+    }
+    // Where it fell, on the field and on the page.
+    final centerX = struck.x;
+    final centerY = struck.y;
+    final fromX = struck.corner.dx;
+    final fromY = struck.corner.dy - isoCell / 2;
+    // The ring's front starts at the struck block's edge, half a cell out,
+    // and runs from there back to [inner].
+    final radius = 0.5 + _rippleSpeed * ringSeconds;
+    final inner = max(0.5, radius - 2 * _ringWidth);
     final outer = radius;
 
-    // The lifted blocks: those under the ring, in the rows and columns of
-    // the ellipse it makes on the page.
-    final reach = outer * sqrt2;
+    // The moved blocks: the struck one, and those under the ring, in the
+    // rows and columns of the ellipse it makes on the page.
+    final reach = outer * sqrt2 + 1;
     final firstRow = ((fromY - reach * isoCell / 2 - origin.dy) / (isoCell / 2))
         .floor();
     final lastRow =
@@ -582,22 +601,28 @@ class IsoLandPainter extends CustomPainter {
         if (block.below >= _rippleDepth) {
           continue;
         }
-        final dx = block.x - centerX;
-        final dy = block.y - centerY;
-        final distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared <= inner * inner ||
-            distanceSquared >= outer * outer) {
-          continue;
+        final double lift;
+        if (identical(block, struck)) {
+          lift = -min(block.height, _pressDepth) * press;
+        } else {
+          final dx = block.x - centerX;
+          final dy = block.y - centerY;
+          final distanceSquared = dx * dx + dy * dy;
+          if (strength <= 0 ||
+              distanceSquared <= inner * inner ||
+              distanceSquared >= outer * outer) {
+            continue;
+          }
+          // Where in the ring: 0 at its front, 1 at its back. Sunk in
+          // front, raised behind, so every block it reaches is pressed
+          // down before it rises.
+          final off = (radius - sqrt(distanceSquared)) / (2 * _ringWidth);
+          lift =
+              -_rippleHeight *
+              strength *
+              sin(off * 2 * pi) *
+              (1 - block.below / _rippleDepth);
         }
-        // Where in the ring: 0 at its front, 1 at its back. Sunk in
-        // front, raised behind, so every block, and first of all where
-        // it sets off, is pressed down before it rises.
-        final off = (radius - sqrt(distanceSquared)) / (2 * _ringWidth);
-        final lift =
-            -_rippleHeight *
-            strength *
-            sin(off * 2 * pi) *
-            (1 - block.below / _rippleDepth);
         if (lift.abs() < _leastLift) {
           continue;
         }
@@ -714,6 +739,45 @@ class IsoLandPainter extends CustomPainter {
       lifts[block.index] = 0;
     }
     touched.fillRange(0, touched.length, 0);
+  }
+
+  /// The block [ripple] strikes: the one standing nearest where it
+  /// falls, among those under the sky ([skyFoot]) tall enough for its
+  /// pressing down to show. The same for every frame of the ripple.
+  _Block? _struckBlock(_Land land, Ripple ripple, double skyFoot) {
+    // Found once for each ripple, not on every frame.
+    final key = (ripple.across, ripple.down);
+    if (land.struck?.$1 == key) {
+      return land.struck!.$2;
+    }
+    final field = land.field;
+    final x = ripple.across * field.size.width;
+    final y =
+        field.far + isoCell + (skyFoot - field.far - isoCell) * ripple.down;
+    _Block? nearest;
+    var best = double.infinity;
+    for (final row in land.rows) {
+      for (final block in row) {
+        if (block.height < 0.5 || block.below > 0) {
+          continue;
+        }
+        final dx = block.corner.dx - x;
+        final dy = block.corner.dy - isoCell / 2 - y;
+        final distance = dx * dx + dy * dy;
+        if (distance < best) {
+          best = distance;
+          nearest = block;
+        }
+      }
+    }
+    land.struck = (key, nearest);
+    return nearest;
+  }
+
+  /// [x] (0 to 1, clamped) eased in and out: slow at both ends.
+  static double _smooth(double x) {
+    final c = x.clamp(0.0, 1.0);
+    return c * c * (3 - 2 * c);
   }
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
@@ -884,6 +948,10 @@ class _Land {
 
   /// The sky's paint (see [IsoLandPainter._skyPaint]), once made.
   Paint? skyPaint;
+
+  /// The block the latest ripple strikes, by where it falls (see
+  /// [IsoLandPainter._struckBlock]).
+  (Object, _Block?)? struck;
 
   Uint8List _tiles = Uint8List(0);
 
