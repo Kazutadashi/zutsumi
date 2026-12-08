@@ -105,11 +105,11 @@ bool landscapeMoves = true;
 bool landscapeAlwaysStill = false;
 
 /// How long a ripple spreads before it has died away.
-const Duration _rippleDuration = Duration(milliseconds: 7000);
+const Duration _rippleDuration = Duration(milliseconds: 10000);
 
-/// How often a ripple sets off: one every 9 seconds, the land calm
+/// How often a ripple sets off: one every 12 seconds, the land calm
 /// between the end of one and the start of the next.
-const Duration _rippleEvery = Duration(seconds: 9);
+const Duration _rippleEvery = Duration(seconds: 12);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -264,10 +264,10 @@ const double _baseHeight = 0.25;
 const double _rippleHeight = 0.55;
 
 /// How fast a ripple spreads, in cells a second.
-const double _rippleSpeed = 3.5;
+const double _rippleSpeed = 2;
 
 /// Half the ring's width, in cells.
-const double _ringWidth = 1.4;
+const double _ringWidth = 3;
 
 /// How far below the sky's foot a ripple reaches, fading out, so it
 /// never moves under the page's content.
