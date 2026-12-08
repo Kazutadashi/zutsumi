@@ -104,14 +104,14 @@ bool landscapeMoves = true;
 @visibleForTesting
 bool landscapeAlwaysStill = false;
 
-/// How long a ripple lasts: long enough for the fall to cross a phone's
-/// screen from side to side and the last blocks to settle (30 cells at
-/// 4 a second, then 3.6 seconds).
-const Duration _rippleDuration = Duration(milliseconds: 12000);
+/// How long a ripple lasts: long enough for the fall to reach 46 cells
+/// out, past the edges of any phone's screen, and the last blocks to
+/// settle (46 × 0.105 + 1.08 seconds).
+const Duration _rippleDuration = Duration(milliseconds: 6000);
 
-/// How often a ripple sets off: one every 15 seconds, the land calm
+/// How often a ripple sets off: one every 10 seconds, the land calm
 /// between the end of one and the start of the next.
-const Duration _rippleEvery = Duration(seconds: 15);
+const Duration _rippleEvery = Duration(seconds: 10);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -263,31 +263,36 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How far each block falls, in cells.
-const double _rippleHeight = 0.55;
+/// How far a block drops at the bottom of its fall, in cells.
+const double _rippleHeight = 0.9;
 
-/// How fast the fall passes from block to block, in cells a second: a
-/// block starts falling this long after the one a cell nearer the
-/// struck block, as dominoes do.
-const double _rippleSpeed = 4;
+/// How much later a block starts its fall for each cell it is farther
+/// from where the ripple starts, in seconds: as dominoes, each seeming
+/// to pull its neighbors down after it.
+const double _rippleDelay = 0.105;
 
-/// How long a block takes to fall and come back up to where it was.
-const double _fallSeconds = 1.2;
+/// The fall every block makes, as (seconds, how far down): down to the
+/// bottom, up past its place, a smaller bob down and up, and still.
+/// Between two of these it moves smoothly, slow at each.
+const List<(double, double)> _fallKeys = [
+  (0, 0),
+  (0.205, 1),
+  (0.555, -0.18),
+  (0.75, 0.055),
+  (0.92, -0.012),
+  (1.08, 0),
+];
 
-/// How far a block bobs up past where it was, as a part of its fall.
-const double _bob = 0.25;
-
-/// How long after it starts falling a block is still enough to be left
-/// alone: its bob has died down to nothing to see.
-const double _settleSeconds = 3.6;
+/// How long one block's fall takes.
+const double _fallSeconds = 1.08;
 
 /// How far below the sky's foot a ripple reaches, fading out, so it
 /// never moves under the page's content.
 const double _rippleDepth = 120;
 
-/// A lift smaller than this (in cells, a fraction of a pixel) is left
-/// out, so the ring's faint edges cost nothing.
-const double _leastLift = 0.01;
+/// A drop smaller than this (in cells, a fraction of a pixel) is left
+/// out, so blocks nearly still cost nothing.
+const double _leastDrop = 0.01;
 
 /// The side of the squares the page is split into for a ripple's
 /// frame: only the squares its ring touches are drawn again.
@@ -378,7 +383,7 @@ class IsoLandPainter extends CustomPainter {
     final paint = Paint();
     for (final row in land.rows) {
       for (final block in row) {
-        _drawBlock(canvas, path, paint, block, block.height);
+        _drawBlock(canvas, path, paint, block);
       }
     }
   }
@@ -471,23 +476,25 @@ class IsoLandPainter extends CustomPainter {
     return _Land(field, rows, count);
   }
 
-  /// Draws [block] [height] cells tall: its right side, its front, then
-  /// its top, with [path] and [paint] used again for every face, so a
-  /// frame makes nothing new.
+  /// Draws [block]: its right side, its front, then its top, moved down
+  /// [drop] cells as a whole, its top in [top] (its own color if null),
+  /// with [path] and [paint] used again for every face, so a frame makes
+  /// nothing new.
   static void _drawBlock(
     Canvas canvas,
     Path path,
     Paint paint,
-    _Block block,
-    double height,
-  ) {
+    _Block block, {
+    double drop = 0,
+    Color? top,
+  }) {
     const cell = isoCell;
     final across = isoCellAcross;
     // The ground corners around the front one (c): left (l), back (b),
     // right (r); and the same raised to the block's height.
     final cx = block.corner.dx;
-    final cy = block.corner.dy;
-    final up = height * cell;
+    final cy = block.corner.dy + drop * cell;
+    final up = block.height * cell;
     final lx = cx - across, ly = cy - cell / 2;
     final rx = cx + across, ry = cy - cell / 2;
     final by = cy - cell;
@@ -520,37 +527,36 @@ class IsoLandPainter extends CustomPainter {
           ..lineTo(cx, cy - up)
           ..lineTo(lx, ly - up)
           ..close(),
-        paint..color = block.top,
+        paint..color = top ?? block.top,
       );
   }
 
-  /// Draws [ripple], as dominoes fall: the struck block falls, and each
-  /// block a little later the farther it is from it, so the fall seems
-  /// to pull each block's neighbors down after it, out across the whole
-  /// screen without losing strength. Every block makes the same fall, at
-  /// the same speed, and bobs a little on the way back up before it
-  /// settles where it was.
+  /// Draws [ripple]: from the block where it starts, a fall passes from
+  /// block to block, as dominoes fall, each seeming to pull its
+  /// neighbors down after it. Every block makes the same fall
+  /// ([_fallKeys]): down as a whole, its top lit as it goes, then up
+  /// past its place in a small bob, and still. How far a block is from
+  /// the start changes only when its fall begins ([_rippleDelay] for
+  /// each cell), so the ripple never loses strength as it spreads.
   ///
-  /// Only the squares of the page ([_tile] wide) that the moved blocks
-  /// touch are drawn again, over the still land drawn by [paint]: first
-  /// what lies behind the land there (the sky, or the page, and the
-  /// grid), for a sunk block shows what it hid; then every block there,
-  /// from the back. Outside them the land is still, as drawn.
+  /// Only the squares of the page ([_tile] wide) that the moving blocks
+  /// touch are drawn again, over the still land drawn by [paint]: each
+  /// inside one rectangle, first what lies behind the land there (the
+  /// sky, or the page, and the grid), for a moved block shows what it
+  /// hid, then every block there, from the back. Outside them the land
+  /// is still, as drawn.
   void paintRipple(Canvas canvas, Size size, Ripple ripple) {
     final skyHeight = this.skyHeight;
     if (skyHeight == null) {
       return;
     }
     final seconds = ripple.seconds;
-    // The blocks moving now: those the fall has reached but which have
-    // not settled yet, between [inner] and [outer] cells out.
-    final outer = _rippleSpeed * seconds;
-    final inner = max(0.0, _rippleSpeed * (seconds - _settleSeconds));
-    if (inner >= outer) {
-      return;
-    }
-    // At full strength all the way: only on a screen too wide for it to
-    // cross in time does it fade, in its last second.
+    // The blocks moving now, between [inner] and [outer] cells out: the
+    // fall has reached them and they are not still yet.
+    final outer = seconds / _rippleDelay;
+    final inner = max(0.0, (seconds - _fallSeconds) / _rippleDelay);
+    // Only on a screen too wide to cross in time does it fade, in its
+    // last second, so nothing stops short.
     final ending =
         1 - _smooth(seconds - (_rippleDuration.inMicroseconds / 1e6 - 1));
     final land = _landFor(size);
@@ -558,18 +564,15 @@ class IsoLandPainter extends CustomPainter {
     final origin = field.origin;
     final skyFoot = skyHeight - 40;
     final bottom = skyFoot + _rippleDepth;
-    final struck = _struckBlock(land, ripple, skyFoot);
-    if (struck == null) {
+    final start = _struckBlock(land, ripple, skyFoot);
+    if (start == null || ending <= 0) {
       return;
     }
-    // Where it fell, on the field and on the page.
-    final centerX = struck.x;
-    final centerY = struck.y;
-    final fromX = struck.corner.dx;
-    final fromY = struck.corner.dy - isoCell / 2;
+    final fromX = start.corner.dx;
+    final fromY = start.corner.dy - isoCell / 2;
 
-    // The moved blocks: those under the dip, in the
-    // rows and columns of the ellipse it makes on the page.
+    // The moving blocks, in the rows and columns of the ellipse [outer]
+    // makes on the page.
     final reach = outer * sqrt2 + 1;
     final firstRow = ((fromY - reach * isoCell / 2 - origin.dy) / (isoCell / 2))
         .floor();
@@ -578,8 +581,8 @@ class IsoLandPainter extends CustomPainter {
             .ceil();
     final firstColumn = ((fromX - origin.dx) / isoCellAcross - reach).floor();
     final lastColumn = ((fromX - origin.dx) / isoCellAcross + reach).ceil();
-    final lifts = land.lifts;
-    final lifted = land.lifted..clear();
+    final drops = land.drops;
+    final moved = land.moved..clear();
     final columns = (size.width / _tile).ceil();
     final tileRows = (bottom / _tile).ceil();
     final touched = land.tilesFor(columns * tileRows);
@@ -589,42 +592,40 @@ class IsoLandPainter extends CustomPainter {
       r++
     ) {
       for (final block in land.rows[r]) {
-        if (block.column < firstColumn || block.column > lastColumn) {
+        if (block.column < firstColumn ||
+            block.column > lastColumn ||
+            block.below >= _rippleDepth) {
           continue;
         }
-        if (block.below >= _rippleDepth) {
-          continue;
-        }
-        final dx = block.x - centerX;
-        final dy = block.y - centerY;
+        final dx = block.x - start.x;
+        final dy = block.y - start.y;
         final distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared < inner * inner ||
+        if (distanceSquared <= inner * inner ||
             distanceSquared >= outer * outer) {
           continue;
         }
-        // Each block makes the same fall, starting as late as it is far
-        // from the struck block; fainter near the end of the reach.
-        final distance = sqrt(distanceSquared);
-        final lift =
-            -_rippleHeight *
+        final drop =
+            _rippleHeight *
             ending *
-            _fall(seconds - distance / _rippleSpeed) *
+            _fall(seconds - sqrt(distanceSquared) * _rippleDelay) *
             (1 - block.below / _rippleDepth);
-        if (lift.abs() < _leastLift) {
+        if (drop.abs() < _leastDrop) {
           continue;
         }
-        lifts[block.index] = lift;
-        lifted.add(block);
-        // The squares its shape covers, raised or as it was.
+        drops[block.index] = drop;
+        moved.add(block);
+        // The squares it covers, where it is now or where it stood.
         final c = block.corner;
-        final top = c.dy - isoCell * (1 + block.height + max(0.0, lift));
+        final shift = drop * isoCell;
+        final top = c.dy - isoCell * (1 + block.height) + min(0.0, shift);
+        final foot = c.dy + max(0.0, shift);
         final left = max(0, ((c.dx - isoCellAcross) / _tile).floor());
         final right = min(
           columns - 1,
           ((c.dx + isoCellAcross) / _tile).floor(),
         );
         final high = max(0, (top / _tile).floor());
-        final low = min(tileRows - 1, (c.dy / _tile).floor());
+        final low = min(tileRows - 1, (foot / _tile).floor());
         for (var ty = high; ty <= low; ty++) {
           for (var tx = left; tx <= right; tx++) {
             touched[ty * columns + tx] = 1;
@@ -632,7 +633,7 @@ class IsoLandPainter extends CustomPainter {
         }
       }
     }
-    if (lifted.isEmpty) {
+    if (moved.isEmpty) {
       return;
     }
 
@@ -645,14 +646,14 @@ class IsoLandPainter extends CustomPainter {
           ty++;
           continue;
         }
-        final start = ty;
+        final first = ty;
         while (ty < tileRows && touched[ty * columns + tx] == 1) {
           ty++;
         }
         runs.add(
           Rect.fromLTRB(
             tx * _tile,
-            start * _tile,
+            first * _tile,
             min(size.width, (tx + 1) * _tile),
             min(bottom, ty * _tile),
           ),
@@ -665,30 +666,28 @@ class IsoLandPainter extends CustomPainter {
     final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    // Each run, inside one rectangle, so what is behind the land and the
-    // blocks over it are cut to exactly the same edge: first the sky, the
-    // page below it and the grid over both (the page below the sky is
-    // the void's, whose grid lines up with this one), then every block
-    // in it, moved or not, from the back.
     final path = Path();
     final paint = Paint();
-    // Blocks standing this many rows (of half a cell) below a run still
-    // reach up into it: the tallest block, raised, and its foot.
-    final reachUp = ((land.tallest + _rippleHeight + 1) * 2).ceil() + 1;
+    // Rows (of half a cell) beyond a run whose blocks still reach into
+    // it: below it, the tallest block bobbed up; above it, a block's
+    // front corner lies two rows below its row, and lower still when it
+    // has dropped.
+    final reachUp = ((land.tallest + 1 + _rippleHeight) * 2).ceil() + 1;
+    final reachDown = 2 + (_rippleHeight * 2).ceil();
     for (final run in runs) {
-      // A block's front corner lies two rows (of half a cell) below its
-      // row, so blocks of the two rows above reach down into the run.
-      final runFirstRow = ((run.top - origin.dy) / (isoCell / 2)).floor() - 2;
+      final runFirstRow =
+          ((run.top - origin.dy) / (isoCell / 2)).floor() - reachDown;
       final runLastRow =
           ((run.bottom - origin.dy) / (isoCell / 2)).ceil() + reachUp;
       final runFirstColumn =
           ((run.left - origin.dx) / isoCellAcross).floor() - 1;
       final runLastColumn =
           ((run.right - origin.dx) / isoCellAcross).ceil() + 1;
+      // Inside one rectangle, so what is behind the land and the blocks
+      // over it are cut to exactly the same edge, a hard one: a soft one
+      // would blend with the still land under it into a faint line.
       canvas
         ..save()
-        // A hard edge: a soft one would blend with the still land under
-        // it into a faint line.
         ..clipRect(run, doAntiAlias: false)
         ..drawRect(Rect.fromLTRB(0, 0, size.width, skyHeight), skyPaint)
         ..drawRect(Rect.fromLTRB(0, skyHeight, size.width, bottom), pagePaint);
@@ -705,21 +704,27 @@ class IsoLandPainter extends CustomPainter {
           if (block.column > runLastColumn) {
             break;
           }
+          final drop = drops[block.index];
           _drawBlock(
             canvas,
             path,
             paint,
             block,
-            // Sunk at most to the grid: then only its top shows, flat.
-            max(0.0, block.height + lifts[block.index]),
+            drop: drop,
+            // Lit as it goes down, shaded as it bobs up.
+            top: drop == 0
+                ? null
+                : drop > 0
+                ? Color.lerp(block.top, Colors.white, 0.22 * drop)
+                : Color.lerp(block.top, Colors.black, 0.3 * -drop),
           );
         }
       }
       canvas.restore();
     }
     // Ready for the next frame.
-    for (final block in lifted) {
-      lifts[block.index] = 0;
+    for (final block in moved) {
+      drops[block.index] = 0;
     }
     touched.fillRange(0, touched.length, 0);
   }
@@ -790,28 +795,22 @@ class IsoLandPainter extends CustomPainter {
     return nearest;
   }
 
-  /// How far down a block is (1 at the bottom, below 0 as it bobs up
-  /// past where it was) [seconds] after it starts to fall: a damped
-  /// swing, down, up past its place by [_bob], and settling, the same
-  /// for every block.
+  /// How far down a block is, [seconds] after its fall begins: 1 at the
+  /// bottom, below 0 as it bobs up past its place (see [_fallKeys]).
   static double _fall(double seconds) {
-    if (seconds <= 0 || seconds >= _settleSeconds) {
+    if (seconds <= 0 || seconds >= _fallSeconds) {
       return 0;
     }
-    return sin(_swing * seconds) * exp(-_damping * seconds) / _deepest;
+    var i = 1;
+    while (_fallKeys[i].$1 < seconds) {
+      i++;
+    }
+    final (fromTime, fromDepth) = _fallKeys[i - 1];
+    final (toTime, toDepth) = _fallKeys[i];
+    final along =
+        (1 - cos(pi * (seconds - fromTime) / (toTime - fromTime))) / 2;
+    return fromDepth + (toDepth - fromDepth) * along;
   }
-
-  /// How fast the swing of [_fall] turns: half a turn down and back.
-  static final double _swing = pi / _fallSeconds;
-
-  /// How fast the swing of [_fall] dies down: by [_bob] each half turn.
-  static final double _damping = -log(_bob) / _fallSeconds;
-
-  /// The deepest the swing of [_fall] goes, so it is scaled to 1.
-  static final double _deepest = () {
-    final at = atan(_swing / _damping) / _swing;
-    return sin(_swing * at) * exp(-_damping * at);
-  }();
 
   /// [x] (0 to 1, clamped) eased in and out: slow at both ends.
   static double _smooth(double x) {
@@ -963,7 +962,7 @@ class _Block {
 /// with room for a ripple's work on each frame.
 class _Land {
   _Land(this.field, this.rows, int count)
-    : lifts = Float64List(count),
+    : drops = Float64List(count),
       tallest = rows.fold(
         0.0,
         (most, row) => row.fold(most, (most, block) => max(most, block.height)),
@@ -978,12 +977,12 @@ class _Land {
   /// The blocks, by row.
   final List<List<_Block>> rows;
 
-  /// Each block's lift on the frame being drawn, by its index: zero but
-  /// while a frame is drawn.
-  final Float64List lifts;
+  /// How far each block has dropped on the frame being drawn, in cells,
+  /// by its index: zero but while a frame is drawn.
+  final Float64List drops;
 
-  /// The blocks lifted on the frame being drawn.
-  final List<_Block> lifted = [];
+  /// The blocks moved on the frame being drawn.
+  final List<_Block> moved = [];
 
   /// The sky's paint (see [IsoLandPainter._skyPaint]), once made.
   Paint? skyPaint;
