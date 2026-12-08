@@ -226,10 +226,10 @@ const double _farBelow = 420;
 const double _baseHeight = 0.25;
 
 /// How high the breath lifts the blocks at its crest, in cells.
-const double _breathHeight = 0.3;
+const double _breathHeight = 0.4;
 
 /// How long one breath takes, in seconds: in and out.
-const double _breathSeconds = 8;
+const double _breathSeconds = 6;
 
 /// The length of the swell rolling through the land, in screen widths.
 const double _breathLength = 1.3;
