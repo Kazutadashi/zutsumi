@@ -105,11 +105,11 @@ bool landscapeMoves = true;
 bool landscapeAlwaysStill = false;
 
 /// How long a ripple spreads before it has died away.
-const Duration _rippleDuration = Duration(milliseconds: 10000);
+const Duration _rippleDuration = Duration(milliseconds: 12000);
 
-/// How often a ripple sets off: one every 12 seconds, the land calm
+/// How often a ripple sets off: one every 14 seconds, the land calm
 /// between the end of one and the start of the next.
-const Duration _rippleEvery = Duration(seconds: 12);
+const Duration _rippleEvery = Duration(seconds: 14);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -265,7 +265,7 @@ const double _baseHeight = 0.25;
 const double _rippleHeight = 0.55;
 
 /// How fast a ripple spreads, in cells a second.
-const double _rippleSpeed = 2;
+const double _rippleSpeed = 2.2;
 
 /// How long the press takes to reach its full depth, softly.
 const double _pressSeconds = 0.8;
@@ -536,8 +536,10 @@ class IsoLandPainter extends CustomPainter {
     final t = seconds / (_rippleDuration.inMicroseconds / 1e6);
     // How deep the dip is: pressed in softly at first, shallower as it
     // spreads (its width grows, so its depth gives), and dying away.
+    // It keeps its strength until it has crossed most of the screen,
+    // then fades in its last quarter.
     final strength =
-        _smooth(seconds / _pressSeconds) * pow(1 - min(1.0, t), 1.5);
+        _smooth(seconds / _pressSeconds) * (1 - _smooth((t - 0.75) / 0.25));
     if (strength <= 0) {
       return;
     }
@@ -545,7 +547,7 @@ class IsoLandPainter extends CustomPainter {
     // trough moving outward, each block pulled down a little after the
     // one inside it.
     final radius = _rippleSpeed * seconds;
-    final depth = _rippleHeight * strength / sqrt(1 + radius / _dipWidth);
+    final depth = _rippleHeight * strength / sqrt(1 + radius / (4 * _dipWidth));
     final land = _landFor(size);
     final field = land.field;
     final origin = field.origin;
@@ -682,7 +684,9 @@ class IsoLandPainter extends CustomPainter {
     // reach up into it: the tallest block, raised, and its foot.
     final reachUp = ((land.tallest + _rippleHeight + 1) * 2).ceil() + 1;
     for (final run in runs) {
-      final runFirstRow = ((run.top - origin.dy) / (isoCell / 2)).floor();
+      // A block's front corner lies two rows (of half a cell) below its
+      // row, so blocks of the two rows above reach down into the run.
+      final runFirstRow = ((run.top - origin.dy) / (isoCell / 2)).floor() - 2;
       final runLastRow =
           ((run.bottom - origin.dy) / (isoCell / 2)).ceil() + reachUp;
       final runFirstColumn =
