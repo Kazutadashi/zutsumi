@@ -104,14 +104,14 @@ bool landscapeMoves = true;
 @visibleForTesting
 bool landscapeAlwaysStill = false;
 
-/// How long a ripple lasts: long enough for the fall to reach 41 cells
-/// out, past the edges of any phone's screen, and the last blocks to
-/// settle ((41 × 0.105 + 1.08) × 2.5 seconds).
-const Duration _rippleDuration = Duration(milliseconds: 13500);
+/// How long a ripple lasts: one after another, each long enough for the
+/// fall to cross a phone's screen from a start in its middle part (20
+/// cells: (20 × 0.105 + 1.08) × 2.5 seconds is about 8).
+const Duration _rippleDuration = Duration(seconds: 8);
 
-/// How often a ripple sets off: one every 18 seconds, the land calm
-/// between the end of one and the start of the next.
-const Duration _rippleEvery = Duration(seconds: 18);
+/// How often a ripple sets off: one every 8 seconds, each as the one
+/// before ends.
+const Duration _rippleEvery = Duration(seconds: 8);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -175,7 +175,8 @@ class _SkyHeaderState extends State<SkyHeader>
     }
     if (_canMove) {
       _from = (
-        across: 0.1 + 0.8 * _random.nextDouble(),
+        // In the middle part, so it crosses the screen in time.
+        across: 0.2 + 0.6 * _random.nextDouble(),
         // In the nearer half of the land, where it shows clearly.
         down: 0.5 + 0.5 * _random.nextDouble(),
       );
@@ -606,7 +607,9 @@ class IsoLandPainter extends CustomPainter {
         final dx = block.x - start.x;
         final dy = block.y - start.y;
         final distanceSquared = dx * dx + dy * dy;
-        if (distanceSquared <= inner * inner ||
+        // Strictly inside [inner]: the block it starts from is at 0, and
+        // [inner] is 0 until it is still again.
+        if (distanceSquared < inner * inner ||
             distanceSquared >= outer * outer) {
           continue;
         }

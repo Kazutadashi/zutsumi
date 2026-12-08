@@ -60,7 +60,7 @@ void main() {
       landscapeAlwaysStill = true;
     });
 
-    testWidgets('a ripple spreads, the land calms, and one comes again', (
+    testWidgets('ripples set off after a moment, one every 8 seconds', (
       tester,
     ) async {
       await pumpLandscape(tester);
@@ -70,18 +70,10 @@ void main() {
       // The first ripple sets off, and is drawn frame by frame.
       await tester.binding.delayed(const Duration(milliseconds: 200));
       expect(tester.binding.hasScheduledFrame, isTrue);
-      // It lasts 13.5 seconds.
-      for (var frame = 0; frame < 275; frame++) {
+      // One after another: still moving 8 seconds on, in the next.
+      for (var frame = 0; frame < 170; frame++) {
         await tester.pump(const Duration(milliseconds: 50));
       }
-      // It has died away: calm again, no frames.
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      // The next sets off 18 seconds after the first: still calm three
-      // seconds after this one ended, spreading a second and a half
-      // later.
-      await tester.binding.delayed(const Duration(seconds: 3));
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      await tester.binding.delayed(const Duration(milliseconds: 1500));
       expect(tester.binding.hasScheduledFrame, isTrue);
       await tester.pumpWidget(const SizedBox());
     });
