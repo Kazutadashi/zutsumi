@@ -29,7 +29,7 @@ void main() {
     expect(painter(silver).shouldRepaint(painter(silver, seed: 1)), isTrue);
   });
 
-  group('waves', () {
+  group('breathing', () {
     Future<void> pumpLandscape(
       WidgetTester tester, {
       bool removeAnimations = false,
@@ -50,41 +50,42 @@ void main() {
           ),
         ),
       );
-      // The first frames of the app itself.
-      await tester.pumpAndSettle();
+      // The first frame of the app itself.
+      await tester.pump();
     }
 
-    tearDown(() => landscapeMoves = true);
-
-    testWidgets('one rolls after the gap, then all is still again', (
-      tester,
-    ) async {
-      await pumpLandscape(tester);
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      await tester.pump(const Duration(seconds: 10));
-      // Rolling: a frame after each frame.
-      expect(tester.binding.hasScheduledFrame, isTrue);
-      await tester.pump(const Duration(seconds: 1));
-      expect(tester.binding.hasScheduledFrame, isTrue);
-      // Over: no more frames until the next one.
-      await tester.pump(const Duration(seconds: 2));
-      await tester.pump();
-      expect(tester.binding.hasScheduledFrame, isFalse);
+    setUp(() => landscapeAlwaysStill = false);
+    tearDown(() {
+      landscapeMoves = true;
+      landscapeAlwaysStill = true;
     });
 
-    testWidgets('none rolls with the setting off', (tester) async {
+    testWidgets('it breathes all the time, 20 frames a second', (tester) async {
+      await pumpLandscape(tester);
+      for (var frame = 0; frame < 5; frame++) {
+        // Time passes without drawing: the breath asks for a frame.
+        await tester.binding.delayed(const Duration(milliseconds: 50));
+        expect(tester.binding.hasScheduledFrame, isTrue);
+        await tester.pump();
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('it is still with the setting off', (tester) async {
       landscapeMoves = false;
       await pumpLandscape(tester);
-      await tester.pump(const Duration(seconds: 10));
+      await tester.binding.delayed(const Duration(seconds: 2));
       expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('none rolls when the phone removes animations', (
+    testWidgets('it is still when the phone removes animations', (
       tester,
     ) async {
       await pumpLandscape(tester, removeAnimations: true);
-      await tester.pump(const Duration(seconds: 10));
+      await tester.binding.delayed(const Duration(seconds: 2));
       expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 }

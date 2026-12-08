@@ -12,16 +12,17 @@
 ///
 /// The land is made up fresh for each day (the date is the seed), so
 /// Home looks a little different every day, and the same all through
-/// one day. Now and then a wave rolls across it from left to right,
-/// lifting the blocks under the sky a little as it passes (see
-/// [landscapeMoves]). Its colors come from the primary and secondary colors (see
-/// `iso_palette.dart`), so it changes with them.
+/// one day. It breathes: a slow swell rolls through the land under the
+/// sky from left to right, all the time, raising and lowering the
+/// blocks a little (see [landscapeMoves]). Its colors come from the
+/// primary and secondary colors (see `iso_palette.dart`), so it changes
+/// with them.
 library;
 
 import 'dart:async';
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
@@ -91,65 +92,84 @@ class SkyHeader extends StatefulWidget {
   State<SkyHeader> createState() => _SkyHeaderState();
 }
 
-/// Whether waves roll across the landscape: the "Moving landscape"
-/// setting, set by `main.dart`. Off, the land stays still and costs
-/// nothing after it is drawn, for slower phones.
+/// Whether the landscape breathes: the "Moving landscape" setting, set
+/// by `main.dart`. Off, the land stays still and costs nothing after it
+/// is drawn, for slower phones.
 bool landscapeMoves = true;
 
-/// How long one wave takes to cross the screen.
-const Duration _waveDuration = Duration(milliseconds: 2600);
+/// Keeps the landscape still whatever the setting: for tests, whose
+/// waiting for the screen to settle would never end while it breathes.
+@visibleForTesting
+bool landscapeAlwaysStill = false;
 
-/// The still time between two waves.
-const Duration _waveGap = Duration(seconds: 10);
+/// How often the breathing land is drawn again: 20 times a second. It
+/// moves so slowly (a few pixels a second) that more would look the
+/// same and cost more.
+const Duration _breathFrame = Duration(milliseconds: 50);
 
-class _SkyHeaderState extends State<SkyHeader>
-    with SingleTickerProviderStateMixin {
-  /// The wave's progress across the screen, 0 to 1. Still (and drawing
-  /// nothing) between waves, so no frames are made then.
-  late final AnimationController _wave = AnimationController(
-    vsync: this,
-    duration: _waveDuration,
-  );
+/// How often a still landscape checks whether it may breathe again.
+const Duration _stillCheck = Duration(seconds: 1);
 
-  /// Starts the next wave after the gap.
+/// How long the breathing takes to fade in, so it never starts with a
+/// jump.
+const double _fadeInSeconds = 2;
+
+class _SkyHeaderState extends State<SkyHeader> {
+  /// Where the breath is: the seconds it has run, and how strong it is
+  /// (0 to 1, fading in). Null while the land is still.
+  final ValueNotifier<Breath?> _breath = ValueNotifier(null);
+
+  /// The time since the page was made, for the breath.
+  final Stopwatch _clock = Stopwatch()..start();
+
+  /// When the breath last started, in [_clock]'s seconds.
+  double _startedAt = 0;
+
+  /// Draws the next frame of the breath, or checks again later.
   Timer? _next;
 
   @override
   void initState() {
     super.initState();
-    _wave.addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _wave.value = 0;
-        _waitForNextWave();
-      }
-    });
-    _waitForNextWave();
+    _next = Timer(_breathFrame, _tick);
   }
 
-  void _waitForNextWave() {
-    _next?.cancel();
-    _next = Timer(_waveGap, _startWave);
-  }
-
-  /// Rolls a wave, but only when it can be seen: the setting is on, the
-  /// phone's "remove animations" is off, and this page is the one shown
-  /// (not a tab kept hidden, nor a page under another).
-  void _startWave() {
+  /// Moves the breath on, but only when it can be seen: the setting is
+  /// on, the phone's "remove animations" is off, the app is in front,
+  /// and this page is the one shown (not a tab kept hidden, nor a page
+  /// under another). Otherwise the land is still, and only looks again
+  /// once a second.
+  void _tick() {
     if (!mounted) {
       return;
     }
-    final seen = TickerMode.valuesOf(context).enabled && Visibility.of(context);
-    if (landscapeMoves && seen && !MediaQuery.disableAnimationsOf(context)) {
-      _wave.forward(from: 0);
+    final app = WidgetsBinding.instance.lifecycleState;
+    final moves =
+        landscapeMoves &&
+        !landscapeAlwaysStill &&
+        (app == null || app == AppLifecycleState.resumed) &&
+        TickerMode.valuesOf(context).enabled &&
+        Visibility.of(context) &&
+        !MediaQuery.disableAnimationsOf(context);
+    final now = _clock.elapsedMicroseconds / 1e6;
+    if (moves) {
+      if (_breath.value == null) {
+        _startedAt = now;
+      }
+      _breath.value = (
+        seconds: now,
+        strength: min(1.0, (now - _startedAt) / _fadeInSeconds),
+      );
     } else {
-      _waitForNextWave();
+      _breath.value = null;
     }
+    _next = Timer(moves ? _breathFrame : _stillCheck, _tick);
   }
 
   @override
   void dispose() {
     _next?.cancel();
-    _wave.dispose();
+    _breath.dispose();
     super.dispose();
   }
 
@@ -170,13 +190,13 @@ class _SkyHeaderState extends State<SkyHeader>
         children: [
           // Its own layer: the terraces are thousands of shapes, and are
           // only drawn again when they change, not whenever the page
-          // scrolls or redraws, nor while a wave passes.
+          // scrolls or redraws, nor as it breathes.
           RepaintBoundary(child: CustomPaint(painter: land)),
-          // The wave on a layer of its own over the land: each frame
-          // draws only the narrow strip under its crest.
+          // The breath on a layer of its own over the land: each frame
+          // draws only the band of land under the sky.
           RepaintBoundary(
             child: CustomPaint(
-              painter: IsoWavePainter(land: land, wave: _wave),
+              painter: IsoBreathPainter(land: land, breath: _breath),
             ),
           ),
         ],
@@ -205,14 +225,18 @@ const double _farBelow = 420;
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How high a wave lifts the blocks under its crest, in cells.
-const double _waveHeight = 0.35;
+/// How high the breath lifts the blocks at its crest, in cells.
+const double _breathHeight = 0.3;
 
-/// Half a wave's width, as a part of the screen's width.
-const double _waveWidth = 0.14;
+/// How long one breath takes, in seconds: in and out.
+const double _breathSeconds = 8;
 
-/// How far below the sky's foot a wave reaches, fading out.
-const double _waveDepth = 120;
+/// The length of the swell rolling through the land, in screen widths.
+const double _breathLength = 1.3;
+
+/// How far below the sky's foot the breath reaches, fading out, so it
+/// never moves under the page's content.
+const double _breathDepth = 120;
 
 /// Draws the land of [SkyHeader] (with [skyHeight]), or on its own as
 /// it lies far below the sky (with [skyHeight] null): sunk into the page,
@@ -389,43 +413,45 @@ class IsoLandPainter extends CustomPainter {
     }
   }
 
-  /// Draws a wave [progress] (0 to 1) of the way across: only the strip
-  /// under its crest, with the blocks there raised, over the still land
-  /// drawn by [paint]. Raising a block only makes it taller, so the
-  /// strip, drawn in full and in order, covers the still land beneath
-  /// it exactly; outside the strip the wave is flat, as the land is.
-  void paintWave(Canvas canvas, Size size, double progress) {
+  /// Draws the land under the sky as it is at [breath]: a swell rolling
+  /// from left to right, lifting each block a little and letting it
+  /// down again. Only the band the breath reaches is drawn, over the
+  /// still land drawn by [paint]. Lifting a block only makes it taller,
+  /// so the band, drawn in full and in order, covers the still land
+  /// beneath it exactly.
+  void paintBreath(Canvas canvas, Size size, Breath breath) {
     final skyHeight = this.skyHeight;
-    if (skyHeight == null || progress <= 0 || progress >= 1) {
+    if (skyHeight == null) {
       return;
     }
     final field = _Field(size, skyHeight, clearTop);
-    final crest = -_waveWidth + progress * (1 + 2 * _waveWidth);
-    final left = (crest - _waveWidth) * size.width;
-    final right = (crest + _waveWidth) * size.width;
-    // The wave fades out [_waveDepth] below the sky's foot, so it never
-    // moves under the page's content.
-    final bottom = skyHeight - 40 + _waveDepth;
-    // A hard edge: a soft one would blend the strip with the land under
-    // it into a faint line. At the edges the wave is flat, so it does not
-    // show.
-    canvas.clipRect(Rect.fromLTRB(left, 0, right, bottom), doAntiAlias: false);
-    final origin = field.origin;
+    final bottom = skyHeight - 40 + _breathDepth;
+    // A hard edge: a soft one would blend the band with the land under
+    // it into a faint line. At its foot the breath is flat, so the edge
+    // does not show.
+    canvas.clipRect(
+      Rect.fromLTRB(0, 0, size.width, bottom),
+      doAntiAlias: false,
+    );
+    final phase = breath.seconds / _breathSeconds;
     _paintBlocks(
       canvas,
       field,
       firstRow: field.firstRow,
-      // Blocks standing lower down reach up into the strip too.
-      lastRow: ((bottom - origin.dy) / (isoCell / 2)).ceil() + 8,
-      firstColumn: ((left - origin.dx) / isoCellAcross).floor() - 1,
-      lastColumn: ((right - origin.dx) / isoCellAcross).ceil() + 1,
+      // Blocks standing lower down reach up into the band too.
+      lastRow: ((bottom - field.origin.dy) / (isoCell / 2)).ceil() + 8,
+      firstColumn: field.firstColumn,
+      lastColumn: field.lastColumn,
       lift: (across, below) {
-        final distance = (across - crest) / _waveWidth;
-        if (distance.abs() >= 1 || below >= _waveDepth) {
+        if (below >= _breathDepth) {
           return 0;
         }
-        final swell = pow(cos(distance * pi / 2), 2).toDouble();
-        return _waveHeight * swell * (1 - below / _waveDepth);
+        final swell =
+            0.5 - 0.5 * cos(2 * pi * (phase - across / _breathLength));
+        return _breathHeight *
+            breath.strength *
+            swell *
+            (1 - below / _breathDepth);
       },
     );
   }
@@ -528,24 +554,32 @@ class _Field {
   );
 }
 
-/// Draws the wave of [wave] over [land] (see [IsoLandPainter.paintWave]),
-/// again on each frame while it rolls.
-class IsoWavePainter extends CustomPainter {
-  /// Creates the painter.
-  IsoWavePainter({required this.land, required this.wave})
-    : super(repaint: wave);
+/// Where the landscape's breath is: the [seconds] it has run, and its
+/// [strength] (0 to 1).
+typedef Breath = ({double seconds, double strength});
 
-  /// The land the wave rolls over.
+/// Draws [land]'s breath (see [IsoLandPainter.paintBreath]) each time
+/// [breath] moves on; nothing while it is null.
+class IsoBreathPainter extends CustomPainter {
+  /// Creates the painter.
+  IsoBreathPainter({required this.land, required this.breath})
+    : super(repaint: breath);
+
+  /// The land that breathes.
   final IsoLandPainter land;
 
-  /// The wave's progress, 0 to 1.
-  final Animation<double> wave;
+  /// Where the breath is, or null for still.
+  final ValueListenable<Breath?> breath;
 
   @override
-  void paint(Canvas canvas, Size size) =>
-      land.paintWave(canvas, size, wave.value);
+  void paint(Canvas canvas, Size size) {
+    final now = breath.value;
+    if (now != null) {
+      land.paintBreath(canvas, size, now);
+    }
+  }
 
   @override
-  bool shouldRepaint(IsoWavePainter old) =>
-      old.wave != wave || land.shouldRepaint(old.land);
+  bool shouldRepaint(IsoBreathPainter old) =>
+      old.breath != breath || land.shouldRepaint(old.land);
 }
