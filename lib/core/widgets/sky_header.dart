@@ -18,6 +18,7 @@ library;
 
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
@@ -231,6 +232,8 @@ class IsoLandPainter extends CustomPainter {
     );
 
     final haze = palette.sky[1];
+    // One paint for every face, its color set before each.
+    final facePaint = Paint();
     // Row by row from the back (s = x + y) to the front, so nearer blocks
     // are drawn over farther ones; along a row, every cell in view.
     final firstRow = ((far - origin.dy) / (cell / 2)).floor() - 2;
@@ -262,9 +265,8 @@ class IsoLandPainter extends CustomPainter {
         final depth = ((foot.dy - far) / (near - far)).clamp(0.0, 1.0);
         final toSky = skyHeight == null ? 0.0 : max(0.0, 0.8 - 0.9 * depth);
         final toPage = ((below - 10) / 90).clamp(0.0, 1.0) * 0.82;
-        Paint paint(Color color) => Paint()
-          ..color = Color.lerp(Color.lerp(color, haze, toSky)!, page, toPage)!
-          ..isAntiAlias = true;
+        Paint paint(Color color) => facePaint
+          ..color = Color.lerp(Color.lerp(color, haze, toSky)!, page, toPage)!;
         Path face(List<Offset> points) => Path()..addPolygon(points, true);
         // Its right side, its front, then its top.
         canvas.drawPath(
@@ -328,9 +330,15 @@ class IsoLandPainter extends CustomPainter {
     return _baseHeight * (1 - (below / 120).clamp(0.0, 1.0));
   }
 
+  // The palette's sky is a new list each time, so it is compared color
+  // by color: otherwise the land, thousands of shapes, would be drawn
+  // again on every rebuild.
   @override
   bool shouldRepaint(IsoLandPainter old) =>
-      old.palette != palette ||
+      !listEquals(old.palette.sky, palette.sky) ||
+      old.palette.top != palette.top ||
+      old.palette.front != palette.front ||
+      old.palette.side != palette.side ||
       old.page != page ||
       old.grid != grid ||
       old.skyHeight != skyHeight ||
