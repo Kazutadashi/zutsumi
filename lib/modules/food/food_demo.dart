@@ -12,6 +12,7 @@ import '../../core/module.dart';
 import '../../core/number_input.dart';
 import '../body/body_log.dart';
 import 'food_diary.dart';
+import 'food_table.dart';
 import 'nutrients.dart';
 
 /// One made-up food: its name, g or ml, values per 100, and optionally a
@@ -204,25 +205,18 @@ List<DemoEvent> foodDemoEvents(DemoPlan plan) {
   final foodIds = <String, String>{};
   for (final food in _foods) {
     final serving = food.serving;
-    final created = plan.event(
-      plan.at(first, 7.97),
-      foodModuleName,
-      'food_created',
-      {
-        'name': food.name,
-        'measured_in': food.measuredIn,
-        'nutrients_per_100': Nutrients(food.per100).toJson(),
-        if (serving != null)
-          'serving': {
-            'unit': serving.$2,
-            'count': jsonNumber(serving.$1),
-            'amount': jsonNumber(serving.$3),
-          },
-        if (food.ingredients != null) 'ingredients': food.ingredients,
+    foodIds[food.name] = plan.addRow(foodTableSpec, plan.at(first, 7.97), {
+      'name': food.name,
+      'measured_in': food.measuredIn,
+      if (serving != null) ...{
+        'serving_unit': serving.$2,
+        'serving_count': '${jsonNumber(serving.$1)}',
+        'serving_amount': '${jsonNumber(serving.$3)}',
       },
-    );
-    foodIds[food.name] = created.id;
-    events.add(created);
+      for (final MapEntry(:key, :value) in food.per100.entries)
+        '${key}_per_100': '${jsonNumber(value)}',
+      if (food.ingredients != null) 'ingredients': food.ingredients!,
+    });
   }
 
   /// A meal of [amount] (g or ml) of the food called [name], at [hours]

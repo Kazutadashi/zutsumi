@@ -2,8 +2,9 @@
 
 /// Making up data for the demo: a few weeks of everyday use, ending now.
 ///
-/// Each module makes up its own events (see `ZutsumiModule.demoEvents`)
-/// with the help of a [DemoPlan], so a new module can add demo data
+/// Each module makes up its own events (see `ZutsumiModule.demoEvents`),
+/// and rows of its tables (with [DemoPlan.addRow]), with the help of a
+/// [DemoPlan], so a new module can add demo data
 /// without changing anything here. The events are made fresh each time,
 /// around today, so the demo always looks current; nothing is stored in
 /// the app and nothing is downloaded.
@@ -15,6 +16,9 @@ import '../dates.dart';
 import '../events/event.dart';
 import '../events/timestamp.dart';
 import '../events/uuid_v7.dart';
+import '../events/event_files.dart';
+import '../events/event_log_reader.dart';
+import '../tables/object_table.dart';
 
 /// The demo's device: the made-up events look as if another phone wrote
 /// them. A fixed id, so it never clashes with a real device.
@@ -74,6 +78,24 @@ class DemoPlan {
 
   /// Random numbers for making things vary from day to day.
   final Random random;
+
+  /// Rows made up for object tables, such as the food list, by table.
+  final Map<TableSpec, List<Map<String, String>>> tableRows = {};
+
+  /// Makes up a row of [spec]'s table with [fields], made at [moment],
+  /// and returns its new id.
+  String addRow(TableSpec spec, DateTime moment, Map<String, String> fields) {
+    final id = generateUuidV7(now: moment, random: random);
+    (tableRows[spec] ??= []).add(
+      stampRow(
+        {spec.idColumn: id, ...fields},
+        before: null,
+        now: moment,
+        deviceId: demoDeviceId,
+      ),
+    );
+    return id;
+  }
 
   /// The first day, at midnight.
   DateTime get firstDay => addDays(today, -(dayCount - 1));
@@ -148,13 +170,14 @@ class DemoPlan {
   }
 }
 
-/// Writes [events] as the text of one event file (one JSON line each),
-/// oldest first, from the demo device. Events after [now] are left out:
-/// the demo never shows something that has not happened yet.
-String demoEventFile(List<DemoEvent> events, {required DateTime now}) {
+/// The demo's data folder: [events] as the event file, oldest first,
+/// from the demo device, and the rows of [plan]'s tables, as files by
+/// their path. Events after [plan]'s `now` are left out: the demo never
+/// shows something that has not happened yet.
+Map<String, String> demoFiles(DemoPlan plan, List<DemoEvent> events) {
   final sorted = [
     for (final event in events)
-      if (!event.moment.isAfter(now)) event,
+      if (!event.moment.isAfter(plan.now)) event,
   ]..sort((a, b) => a.moment.compareTo(b.moment));
   final lines = StringBuffer();
   for (final demo in sorted) {
@@ -172,5 +195,11 @@ String demoEventFile(List<DemoEvent> events, {required DateTime now}) {
     );
     lines.writeln(event.toJsonLine());
   }
-  return lines.toString();
+  return {
+    '$eventsFolderName/$eventsFileName': lines.toString(),
+    for (final MapEntry(key: spec, value: rows) in plan.tableRows.entries)
+      spec.path: rows
+          .fold(ObjectTable.empty(spec), (table, row) => table.withRow(row))
+          .toCsv(),
+  };
 }

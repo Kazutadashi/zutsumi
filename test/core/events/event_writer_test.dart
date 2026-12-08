@@ -47,20 +47,7 @@ void main() {
     final lines = eventFileText().split('\n');
     expect(lines, hasLength(3)); // two lines, then the empty text after \n
     expect(lines.last, isEmpty);
-    expect(writer.filePathFor('habits', 'a'), 'events/events.jsonl');
-  });
-
-  test('every event goes to events/events.jsonl, food ones too', () async {
-    final writer = makeWriter();
-    await writer.write(module: 'food', type: 'food_created', data: {});
-    await writer.write(module: 'food', type: 'food_entry_recorded', data: {});
-
-    expect(eventFileText(), contains('"food_created"'));
-    expect(eventFileText(), contains('food_entry_recorded'));
-    expect(
-      Directory('${temporaryFolder.path}/events').listSync(),
-      hasLength(1),
-    );
+    expect(EventWriter.filePath, 'events/events.jsonl');
   });
 
   test('each event records the app version and the time zone then', () async {

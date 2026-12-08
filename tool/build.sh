@@ -30,11 +30,10 @@ if [ -n "$(git status --porcelain)" ]; then
   commit="$commit+changes"
 fi
 commit_date="$(git log -1 --format=%cI)"
-# "ippo.author" is the same setting under the app's earlier name. The
-# first commit is found without a pipe, which "pipefail" would stop on.
+# The first commit is found without a pipe, which "pipefail" would
+# stop on.
 first_commit="$(git rev-list --max-parents=0 HEAD | tail -n 1)"
 author="$(git config --get zutsumi.author \
-  || git config --get ippo.author \
   || git log -1 --format=%an "$first_commit")"
 
 # Say which key signs an Android build, so a test build is never shared

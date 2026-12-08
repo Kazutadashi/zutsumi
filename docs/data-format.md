@@ -109,9 +109,8 @@ There are two data files, both shared by every device:
 It grows by roughly 5 MB per year of daily use, so size is not a
 concern.
 
-**Any other file in `events/`** is gathered in: a sync tool's conflict
-copy, or a file of an earlier layout (each device's own
-`events/<device id>.jsonl`, or `events/foods.jsonl`). The app appends
+**Any other file in `events/`** is gathered in, such as a sync tool's
+conflict copy or a restored backup file of another name. The app appends
 the events `events.jsonl` lacks (by `id`), copies the whole file to
 `backups/gathered-<date>-<time>/`, and only then removes it from
 `events/`. Lines that are not events stay in that copy. Hidden files
@@ -159,8 +158,7 @@ stays in the events.
 
 Once a month, the first time the app runs in a new month, each device
 copies the event file into its own folder in `backups/`, named by the
-date of the copy. (Backups from earlier layouts are named
-`<YYYY-MM-DD>.jsonl` or `<YYYY-MM-DD>-foods.jsonl`.) Object tables are
+date of the copy. Object tables are
 backed up each day they change, in `backups/tables/` (see above).
 
 Backups are only a safety net. **The app never reads them.** If a data
@@ -186,10 +184,6 @@ not copied. Each backed-up table goes beside the current one as
 `<name>-restored.csv`, which the next read merges in row by row like a
 conflict copy: a row changed since the backup keeps its newer version,
 a row deleted or lost since comes back.
-
-A backup made in an earlier layout (one file per device) is restored
-the same way, into a file of that name, which the app then gathers into
-`events.jsonl`.
 
 ### `backups/removed-devices/<device id>.jsonl`
 
@@ -717,7 +711,7 @@ every table follows):
 | `food_id` | The food's id. `food_entry_recorded` refers to it. |
 | `name` | For example `Rolled oats`. |
 | `measured_in` | `g` for grams or `ml` for milliliters. |
-| `serving_unit`, `serving_count`, `serving_amount` | The label's serving size, such as 9 `chips` weighing 28 (g): see `serving` below. Empty when the label gives none. |
+| `serving_unit`, `serving_count`, `serving_amount` | The label's serving size, such as 9 `chips` weighing 28 (g): see "Serving size" below. Empty when the label gives none. |
 | `<nutrient>_per_100` | One column per nutrient (the field names under "Nutrients"), per 100 g or 100 ml, such as `proteins_g_per_100`. Empty when the label does not give it. |
 | `ingredients` | The ingredients, as written on the label. |
 | `deleted`, `created_at`, `updated_at`, `updated_by` | Kept by the app (see "Object tables"). |
@@ -729,10 +723,9 @@ food_id,name,measured_in,serving_unit,serving_count,serving_amount,energy_kcal_p
 019c0004-…,Rolled oats,g,bowl,1,50,380,13,…,,false,2026-03-01T07:03:00.000+01:00,2026-03-01T07:03:00.000+01:00,019c0000-…
 ```
 
-Before 2026-12, foods were events (`food_created`, below, with
-`food_changed`, `food_deleted` and `food_restored`). The app copies any
-food kept that way into the table once, and readers use such events
-for any food the table lacks, so older data keeps working.
+Foods are only in the table: events of type `food_created`,
+`food_changed`, `food_deleted` or `food_restored` (from before 2026-12)
+are not read.
 
 ### Nutrients
 
@@ -813,32 +806,21 @@ often gives only energy. When adding up a day, keep track of whether
 every entry gave the nutrient; otherwise the day's protein, for
 example, looks lower than it was.
 
-### `food_created` (earlier layout)
+### Serving size
 
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `name` | string | For example `"Rolled oats"`. |
-| `measured_in` | string | `"g"` for grams or `"ml"` for milliliters. |
-| `nutrients_per_100` | object | Nutrients per 100 g or per 100 ml, using the fields above. |
-| `serving` | object, optional | The serving size from the label. See below. |
-| `ingredients` | string, optional | The ingredients, as written on the label. |
+The `serving_*` columns describe the label's serving size, such as
+"9 chips (28 g)":
 
-`serving` describes the label's serving size, such as "9 chips (28 g)":
-
-| Field | Type | Meaning |
-| --- | --- | --- |
-| `unit` | string | The name of one piece, as on the label: `"chips"`, `"slices"`, `"cup"`. |
-| `count` | number | How many pieces make one serving: `9`. May be a fraction, such as `0.667` for "2/3 cup". |
-| `amount` | number | How much one serving weighs, in `measured_in` units: `28`. |
-
-```json
-"serving":{"unit":"chips","count":9,"amount":28}
-```
+| Column | Meaning |
+| --- | --- |
+| `serving_unit` | The name of one piece, as on the label: `chips`, `slices`, `cup`. |
+| `serving_count` | How many pieces make one serving: `9`. May be a fraction, such as `0.667` for "2/3 cup". |
+| `serving_amount` | How much one serving weighs, in `measured_in` units: `28`. |
 
 It lets amounts be entered in pieces as well as in grams. Labels often
-give nutrients per serving; the app turns those into
-`nutrients_per_100`, so foods are always stored the same way. See
-`docs/food-labels.md` for filling a food in from a label.
+give nutrients per serving; the app turns those into values per 100,
+so foods are always stored the same way. See `docs/food-labels.md` for
+filling a food in from a label.
 
 ### `food_entry_recorded`
 
@@ -853,7 +835,7 @@ One thing eaten.
 | `amount` | number, optional | How much, in the food's `measured_in` units. |
 | `measured_in` | string, optional | `"g"` or `"ml"`, copied from the food. |
 | `unit_count` | number, optional | How many pieces, if the amount was entered in the food's serving unit ("9" chips). `amount` still holds the grams. |
-| `unit_name` | string, optional | The name of those pieces, such as `"chips"`, copied from the food's `serving`. |
+| `unit_name` | string, optional | The name of those pieces, such as `"chips"`, copied from the food's `serving_unit`. |
 | `nutrients` | object | The nutrients **for this amount**, worked out and copied when logged. |
 | `note` | string, optional | A note. |
 

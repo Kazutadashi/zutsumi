@@ -38,7 +38,7 @@ def main():
     data = load(arguments.folder)
     print(data.summary())
     if arguments.command == "share-foods":
-        count = write_shared_foods(data.events, arguments.out, data.food_table)
+        count = write_shared_foods(arguments.out, data.food_table)
         print(f"wrote {count} foods to {arguments.out}")
     if arguments.command == "export":
         parquet = False if arguments.no_parquet else None

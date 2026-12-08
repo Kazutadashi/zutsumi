@@ -9,17 +9,20 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/events/event.dart';
+import 'package:zutsumi/core/tables/object_table.dart';
 import 'package:zutsumi/modules/all_modules.dart';
 import 'package:zutsumi/modules/body/body_log.dart';
 import 'package:zutsumi/modules/exercise/exercise_log.dart';
 import 'package:zutsumi/modules/food/food_diary.dart';
+import 'package:zutsumi/modules/food/food_table.dart';
 import 'package:zutsumi/modules/habits/habit_log.dart';
 import 'package:zutsumi/modules/sleep/sleep_log.dart';
 
 void main() {
   // An afternoon, so today already has some entries but not all.
   final now = DateTime(2026, 11, 20, 15, 30);
-  final text = demoEventFileForAllModules(now);
+  final files = demoFilesForAllModules(now);
+  final text = files['events/events.jsonl']!;
   final events = [
     for (final line in const LineSplitter().convert(text))
       Event.fromJsonLine(line),
@@ -38,7 +41,8 @@ void main() {
   });
 
   test('it stays small enough to keep in memory: under 3 MB', () {
-    expect(utf8.encode(text).length, lessThan(3 * 1000 * 1000));
+    final size = files.values.fold(0, (sum, file) => sum + file.length);
+    expect(size, lessThan(3 * 1000 * 1000));
   });
 
   test('every module has data, ending today', () {
@@ -55,7 +59,10 @@ void main() {
     expect(names, isNot(contains('Strech')));
     expect(habits.entries.any((entry) => entry.date == day), isTrue);
 
-    final food = FoodDiary.fromEvents(events);
+    final food = FoodDiary.fromEvents(
+      events,
+      foodTable: ObjectTable.parse(foodTableSpec, files['tables/foods.csv']!),
+    );
     expect(food.foods, hasLength(10));
     // Breakfast and lunch are eaten by 15:30; dinner is not, yet.
     final today = food.entries.where((entry) => entry.date == day).toList();
@@ -83,6 +90,6 @@ void main() {
   });
 
   test('the same moment gives the same demo', () {
-    expect(demoEventFileForAllModules(now), text);
+    expect(demoFilesForAllModules(now), files);
   });
 }

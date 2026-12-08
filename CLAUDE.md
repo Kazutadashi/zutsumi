@@ -83,10 +83,10 @@ License: GPL-3.0-or-later (`LICENSE`). Every source file starts with an
   hidden draft first, conflict copies merged by `updated_at`). Meals are
   events that refer to a food by `food_id` and copy its values. Every
   device writes both. Each event still carries a random device id
-  (generated once per install). A sync conflict copy, or an older
-  per-device file, is gathered in on load (`lib/core/events/
-  event_files.dart`); foods kept as events in the older layout are
-  copied into the table once. Each file is one continuous record for
+  (generated once per install). A sync conflict copy is gathered in on
+  load (`lib/core/events/event_files.dart`). No code is kept for older
+  layouts: a format change comes with a one-off converter, not lasting
+  compatibility code. Each file is one continuous record for
   all time (no monthly splitting).
 - Monthly snapshots of the event file go to
   `<data folder>/backups/<device id>/`; tables are backed up daily

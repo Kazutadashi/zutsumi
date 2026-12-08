@@ -15,6 +15,7 @@ import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/modules/food/food_actions.dart';
 import 'package:zutsumi/modules/food/label_csv.dart';
 import 'package:zutsumi/modules/food/food_diary.dart';
+import 'package:zutsumi/modules/food/food_table.dart';
 import 'package:zutsumi/modules/food/food_module.dart';
 import 'package:zutsumi/modules/food/food_serving.dart';
 import 'package:zutsumi/modules/food/nutrients.dart';
@@ -82,24 +83,6 @@ void main() {
     expect(after, hasLength(2));
     expect(after[1], contains(',true,'));
     expect((await diaryFromDisk()).foods[oatsId]!.isDeleted, isTrue);
-  });
-
-  test('a food kept as an event (older layout) moves into the table', () async {
-    final event = await appState.writeEvent(
-      module: 'food',
-      type: 'food_created',
-      data: {
-        'name': 'Rye bread',
-        'measured_in': 'g',
-        'nutrients_per_100': {'energy_kcal': 259},
-      },
-    );
-    final diary = await diaryFromDisk();
-    expect(diary.foods[event.id]!.name, 'Rye bread');
-    expect(
-      File('${dataFolder.path}/tables/foods.csv').readAsStringSync(),
-      contains('${event.id},Rye bread,g,'),
-    );
   });
 
   test('a new food is saved with a trimmed name', () async {
@@ -375,14 +358,12 @@ apple,g,serving,apples,1,180,94,,2
       type: 'food_entry_recorded',
       data: {'date': 'not a date', 'name': 'X', 'nutrients': {}},
     );
-    await appState.writeEvent(
-      module: 'food',
-      type: 'food_created',
-      data: {
-        'name': 'No unit',
-        'nutrients_per_100': {'energy_kcal': 1},
-      },
-    );
+    // A row written by hand, with no unit.
+    await appState.saveTableRow(foodTableSpec, {
+      'food_id': 'no-unit',
+      'name': 'No unit',
+      'energy_kcal_per_100': '1',
+    });
 
     final diary = await diaryFromDisk();
     expect(diary.invalidCount, 2);

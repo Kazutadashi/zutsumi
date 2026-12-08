@@ -58,13 +58,11 @@ def nutrient_columns(nutrient_dicts):
     return NUTRIENTS + sorted(found - set(NUTRIENTS))
 
 
-def foods(events, food_table=()):
+def foods(food_table=()):
     """One row per food in your list, including deleted ones.
 
     The food list is ``tables/foods.csv`` (``food_table``, its rows as
-    read by :func:`zutsumi.tables.read_table`). Foods kept as events in an
-    older layout (``food_created`` and changes) are added for any food
-    the table lacks, as in the app.
+    read by :func:`zutsumi.tables.read_table`).
 
     Columns: ``food_id``, ``name``, ``measured_in`` (``"g"`` or
     ``"ml"``), ``serving_unit``, ``serving_count``, ``serving_amount``
@@ -72,56 +70,30 @@ def foods(events, food_table=()):
     column per nutrient, ``ingredients`` (as on the label), ``deleted``,
     ``recorded_utc`` (when the food was made).
     """
-    things = []
-    in_table = set()
-    for row in food_table:
-        per_100 = {
+    per_100 = [
+        {
             column[: -len("_per_100")]: _from_text(value)
             for column, value in row.items()
             if column.endswith("_per_100") and value != ""
         }
-        serving = None
-        if row.get("serving_unit"):
-            serving = {
-                "unit": row.get("serving_unit"),
-                "count": _from_text(row.get("serving_count")),
-                "amount": _from_text(row.get("serving_amount")),
-            }
-        things.append({
-            "id": row.get("food_id"),
+        for row in food_table
+    ]
+    nutrients_list = nutrient_columns(per_100)
+    rows = []
+    for row, values in zip(food_table, per_100):
+        has_serving = bool(row.get("serving_unit"))
+        rows.append({
+            "food_id": row.get("food_id"),
             "name": row.get("name") or None,
             "measured_in": row.get("measured_in") or None,
-            "nutrients_per_100": per_100,
-            "serving": serving,
+            "serving_unit": row.get("serving_unit") if has_serving else None,
+            "serving_count": _from_text(row.get("serving_count")) if has_serving else float("nan"),
+            "serving_amount": _from_text(row.get("serving_amount")) if has_serving else float("nan"),
+            **{f"{nutrient}_per_100": values.get(nutrient, float("nan")) for nutrient in nutrients_list},
             "ingredients": row.get("ingredients") or None,
             "deleted": row.get("deleted") == "true",
             "recorded_utc": pd.to_datetime(row.get("created_at") or None, utc=True, errors="coerce"),
         })
-        in_table.add(row.get("food_id"))
-    things += [
-        thing for thing in collect_things(events, "food", "food_created", "food")
-        if thing["id"] not in in_table
-    ]
-    nutrients_list = nutrient_columns(_dict(food.get("nutrients_per_100")) for food in things)
-    rows = []
-    for food in things:
-        row = {
-            "food_id": food["id"],
-            "name": food.get("name"),
-            "measured_in": food.get("measured_in"),
-            "ingredients": food.get("ingredients"),
-            "deleted": food["deleted"],
-            "recorded_utc": food["recorded_utc"],
-        }
-        serving = food.get("serving")
-        if isinstance(serving, dict):
-            row["serving_unit"] = serving.get("unit")
-            row["serving_count"] = _number(serving.get("count"))
-            row["serving_amount"] = _number(serving.get("amount"))
-        per_100 = _dict(food.get("nutrients_per_100"))
-        for nutrient in nutrients_list:
-            row[f"{nutrient}_per_100"] = _number(per_100.get(nutrient))
-        rows.append(row)
     columns = (
         ["food_id", "name", "measured_in", "serving_unit", "serving_count", "serving_amount"]
         + [f"{nutrient}_per_100" for nutrient in nutrients_list]

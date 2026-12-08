@@ -8,9 +8,6 @@
 /// See "Module: food" and "Object tables" in `docs/data-format.md`.
 library;
 
-import '../../core/events/event.dart';
-import '../../core/events/things.dart';
-import '../../core/events/timestamp.dart';
 import '../../core/number_input.dart';
 import '../../core/tables/object_table.dart';
 import 'food.dart';
@@ -101,31 +98,3 @@ Map<String, String> foodToRow(Food food) {
 
 /// [value] as text in the table: `12` or `12.5`, never `12.0`.
 String _number(double value) => '${jsonNumber(value)}';
-
-/// Rows for the foods kept as events before the food list became a
-/// table (`food_created`, `_changed`, `_deleted`, `_restored`), each
-/// with when it was made and whether it is deleted.
-List<Map<String, String>> foodRowsFromEvents(List<Event> events) {
-  final records = collectThings(
-    events,
-    module: 'food',
-    createdType: 'food_created',
-    thingName: 'food',
-  );
-  final rows = <Map<String, String>>[];
-  for (final record in records.values) {
-    final food = Food.fromRecord(record);
-    if (food == null) {
-      continue;
-    }
-    final made = formatTimestamp(record.createdAtUtc.toLocal());
-    rows.add({
-      ...foodToRow(food),
-      'deleted': food.isDeleted ? 'true' : 'false',
-      'created_at': made,
-      'updated_at': made,
-      'updated_by': '',
-    });
-  }
-  return rows;
-}

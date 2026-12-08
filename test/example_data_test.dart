@@ -39,7 +39,7 @@ void main() {
   });
 
   test('every event is read once; the cut-off line is reported', () {
-    expect(eventLog.events, hasLength(71));
+    expect(eventLog.events, hasLength(69));
     expect(eventLog.problems, hasLength(1));
     expect(eventLog.problems.single.reason, 'not valid JSON');
     expect(eventLog.newerVersionEventCount, 1);
@@ -218,7 +218,13 @@ void main() {
   });
 
   test('food: vitamins and ingredients are kept', () {
-    final diary = FoodDiary.fromEvents(eventLog.events);
+    final diary = FoodDiary.fromEvents(
+      eventLog.events,
+      foodTable: ObjectTable.parse(
+        foodTableSpec,
+        File('example-data/tables/foods.csv').readAsStringSync(),
+      ),
+    );
     final milk = diary.foods.values.singleWhere(
       (food) => food.name == 'Fortified milk',
     );

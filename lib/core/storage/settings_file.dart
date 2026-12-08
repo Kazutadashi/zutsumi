@@ -39,9 +39,7 @@ class SettingsFile {
     if (Platform.isAndroid) {
       return SettingsFile(await androidPrivateFolderPath());
     }
-    final path = _linuxSettingsFolderPath();
-    _moveOldSettingsFolder(path);
-    return SettingsFile(path);
+    return SettingsFile(_linuxSettingsFolderPath());
   }
 
   String get _filePath => '$folderPath/$settingsFileName';
@@ -91,24 +89,6 @@ class SettingsFile {
     } on FileSystemException catch (error) {
       throw DataFolderException('Could not save settings: ${error.message}');
     }
-  }
-}
-
-/// The app was called Ippo until 2026-12-07, with its settings in an
-/// `ippo` folder beside [path]. If that folder is there and [path] is
-/// not, it is moved to [path] once, so this install keeps its device id
-/// and data folder. Nothing happens otherwise; a failed move leaves the
-/// old folder as it was.
-void _moveOldSettingsFolder(String path) {
-  final newFolder = Directory(path);
-  final oldFolder = Directory('${newFolder.parent.path}/ippo');
-  if (newFolder.existsSync() || !oldFolder.existsSync()) {
-    return;
-  }
-  try {
-    oldFolder.renameSync(path);
-  } on FileSystemException {
-    // Left as it was: the app starts as a new install instead.
   }
 }
 

@@ -3,7 +3,6 @@
 /// A food in the user's food list.
 library;
 
-import '../../core/events/things.dart';
 import 'food_serving.dart';
 import 'nutrients.dart';
 
@@ -15,7 +14,7 @@ const int maximumFoodNameLength = 100;
 
 /// A food, such as "Rolled oats", with its nutrients per 100 g or 100 ml.
 ///
-/// Created by `food_created`. See `docs/data-format.md`, section
+/// One row of `tables/foods.csv`. See `docs/data-format.md`, section
 /// "Module: food".
 class Food {
   /// Creates a food.
@@ -28,35 +27,6 @@ class Food {
     required this.isDeleted,
     this.ingredients,
   });
-
-  /// Reads a food from its collected events. Returns null if the data is
-  /// not a valid food (for example written by a broken tool).
-  static Food? fromRecord(ThingRecord record) {
-    final fields = record.fields;
-    final name = fields['name'];
-    final measuredIn = fields['measured_in'];
-    final nutrientsPer100 = Nutrients.fromJson(fields['nutrients_per_100']);
-    if (name is! String || name.trim().isEmpty) {
-      return null;
-    }
-    if (measuredIn is! String || !foodUnits.contains(measuredIn)) {
-      return null;
-    }
-    if (nutrientsPer100 == null) {
-      return null;
-    }
-    return Food(
-      id: record.id,
-      name: name,
-      measuredIn: measuredIn,
-      nutrientsPer100: nutrientsPer100,
-      serving: FoodServing.fromJson(fields['serving']),
-      isDeleted: record.isDeleted,
-      ingredients: fields['ingredients'] is String
-          ? fields['ingredients'] as String
-          : null,
-    );
-  }
 
   /// The food's id.
   final String id;

@@ -57,20 +57,20 @@ _ABOUT = {
 }
 
 
-def shared_foods_table(events, food_table=()):
+def shared_foods_table(food_table=()):
     """The foods to share: every food that is not deleted, by name, with
     the columns of ``foods.csv`` and none about who made them or when."""
-    table = foods(events, food_table)
+    table = foods(food_table)
     table = table[~table["deleted"]].drop(columns=["deleted", "recorded_utc"])
     table = table.sort_values("name", key=lambda names: names.str.lower())
     return table.reset_index(drop=True)
 
 
-def write_shared_foods(events, folder, food_table=()):
+def write_shared_foods(folder, food_table=()):
     """Writes the shared food list into ``folder`` (see the module's
     description). Returns how many foods it holds."""
     folder = Path(folder)
-    table = _escaped(shared_foods_table(events, food_table))
+    table = _escaped(shared_foods_table(food_table))
     export({"foods": table}, folder, parquet=False, about=_ABOUT, readme=False)
     # The codebook repeats datapackage.json for people; the package is
     # the standard, so only it is kept beside the data.

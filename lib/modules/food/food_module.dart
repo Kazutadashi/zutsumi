@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/dates.dart';
-import '../../core/events/event.dart';
 import '../../core/module.dart';
 import 'screens/nutrient_goals_screen.dart';
 import '../body/body_log.dart';
@@ -168,13 +167,6 @@ class FoodModule extends ZutsumiModule {
   /// The food list: `tables/foods.csv`, one row per food.
   @override
   List<TableSpec> get tables => [foodTableSpec];
-
-  /// Foods kept as events before the food list was a table.
-  @override
-  List<Map<String, String>> rowsFromEvents(
-    TableSpec spec,
-    List<Event> events,
-  ) => spec == foodTableSpec ? foodRowsFromEvents(events) : const [];
 
   /// Days with any food logged.
   @override

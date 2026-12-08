@@ -23,16 +23,15 @@ const List<ZutsumiModule> allModules = [
   SleepModule(),
 ];
 
-/// The demo's made-up events from every module, as one event file,
-/// ending at [now]. See `demo_plan.dart`.
-String demoEventFileForAllModules(DateTime now) {
+/// The demo's made-up data from every module, ending at [now], as files
+/// by their path in the data folder. See `demo_plan.dart`.
+Map<String, String> demoFilesForAllModules(DateTime now) {
   final plan = DemoPlan(now: now);
-  return demoEventFile([
-    for (final module in allModules) ...module.demoEvents(plan),
-  ], now: now);
+  final events = [for (final module in allModules) ...module.demoEvents(plan)];
+  return demoFiles(plan, events);
 }
 
 /// Starts the demo with every module's made-up data, ending now.
 Future<void> startDemo(AppState appState) {
-  return appState.startDemo(demoEventFileForAllModules(DateTime.now()));
+  return appState.startDemo(demoFilesForAllModules(DateTime.now()));
 }

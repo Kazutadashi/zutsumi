@@ -70,7 +70,7 @@ class ZutsumiData:
         """See :func:`zutsumi.food.foods`, here with the food list from
         ``tables/foods.csv``."""
         if "foods" not in self._tables:
-            self._tables["foods"] = codebook.apply_types("foods", food.foods(self.events, self.food_table))
+            self._tables["foods"] = codebook.apply_types("foods", food.foods(self.food_table))
         return self._tables["foods"].copy()
 
     def food_entries(self):

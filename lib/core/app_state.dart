@@ -9,7 +9,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../modules/all_modules.dart';
 import 'dates.dart';
-import 'demo/demo_plan.dart';
 import 'events/event.dart';
 import 'events/event_files.dart';
 import 'events/event_log.dart';
@@ -163,14 +162,14 @@ class AppState extends ChangeNotifier {
   /// memory, and the real data folder is set aside, untouched.
   bool get isDemo => _beforeDemo != null;
 
-  /// Starts the demo with [eventFileText], the made-up events (see
-  /// `demo_plan.dart`).
+  /// Starts the demo with [files], the made-up data folder's files by
+  /// their path (see `demo_plan.dart`).
   ///
   /// The data folder becomes a [MemoryDataFolder] holding them. Anything
   /// added, changed or deleted during the demo stays in memory, and is
   /// gone when the demo ends or the app closes. Settings such as the
   /// accent color are still saved as usual.
-  Future<void> startDemo(String eventFileText) async {
+  Future<void> startDemo(Map<String, String> files) async {
     if (isDemo) {
       return;
     }
@@ -180,9 +179,7 @@ class AppState extends ChangeNotifier {
       writer: _eventWriter,
       log: _eventLog,
     );
-    _dataFolder = MemoryDataFolder({
-      '$eventsFolderName/$demoDeviceId.jsonl': eventFileText,
-    });
+    _dataFolder = MemoryDataFolder(files);
     _dataFolderDescription = 'Example data, kept only in memory';
     _eventLog = null;
     _createEventWriter();
@@ -338,23 +335,13 @@ class AppState extends ChangeNotifier {
   }
 
   /// Reads every module's object table, gathering in sync conflict
-  /// copies, and adds once any rows kept as events in an older layout.
-  Future<void> _readTables(DataFolder dataFolder, List<Event> events) async {
+  /// copies.
+  Future<void> _readTables(DataFolder dataFolder) async {
     final now = DateTime.now();
     final tables = <String, ObjectTable>{};
     for (final module in allModules) {
       for (final spec in module.tables) {
         var table = await readObjectTable(dataFolder, spec, now: now);
-        final missing = [
-          for (final row in module.rowsFromEvents(spec, events))
-            if (!table.rows.containsKey(row[spec.idColumn])) row,
-        ];
-        if (missing.isNotEmpty) {
-          for (final row in missing) {
-            table = table.withRow(row);
-          }
-          await saveObjectTable(dataFolder, table, now: now);
-        }
         // An unchanged table keeps its object, and the values worked
         // out from it; a changed one has its module's values rebuilt.
         final before = _tables[spec.fileName];
@@ -372,8 +359,8 @@ class AppState extends ChangeNotifier {
   }
 
   /// Reads the data again, for example after a sync: first gathers any
-  /// conflict copy or older per-device file into the two data files
-  /// (see `gatherEventFiles`), then reads them. Also makes this month's
+  /// sync conflict copy into the event file (see `gatherEventFiles`) and
+  /// the tables, then reads them. Also makes this month's
   /// backup, the first time each month.
   Future<void> reloadEvents() async {
     _timeZone = await readSystemTimeZone();
@@ -392,7 +379,7 @@ class AppState extends ChangeNotifier {
           ? known
           : eventLogFrom(texts, now: DateTime.now());
       _lastReadTexts = texts;
-      await _readTables(dataFolder, eventLog.events);
+      await _readTables(dataFolder);
       _eventLog = eventLog;
       _clearFolderProblem();
     } on DataFolderException catch (error) {

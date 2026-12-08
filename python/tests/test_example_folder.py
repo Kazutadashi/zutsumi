@@ -35,7 +35,7 @@ class ReadingTest(unittest.TestCase):
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
         # copy only repeats events, and the hidden file is not read.
-        self.assertEqual(len(self.data.events), 71)
+        self.assertEqual(len(self.data.events), 69)
         self.assertTrue(self.data.events["id"].is_unique)
         self.assertNotIn("019cffff-0000-7000-8000-00000000ffff", set(self.data.events["id"]))
 
@@ -55,7 +55,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_devices(self):
         devices = self.data.devices().set_index("device_name")
-        self.assertEqual(devices.loc["my-phone", "events"], 68)
+        self.assertEqual(devices.loc["my-phone", "events"], 66)
         self.assertEqual(devices.loc["my-desktop", "events"], 3)
 
     def test_a_folder_without_events_is_explained(self):
@@ -306,7 +306,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(sleep.loc[0, "woke_up_utc"], "2026-03-01T06:00:00.000+00:00")
             self.assertEqual(sleep.loc[0, "woke_up_local"], "2026-03-01T07:00:00.000")
             events = pd.read_csv(Path(out) / "events.csv")
-            self.assertEqual(len(events), 71)
+            self.assertEqual(len(events), 69)
 
     def test_data_package_describes_every_column_of_every_file(self):
         with tempfile.TemporaryDirectory() as out:
@@ -451,7 +451,7 @@ class SharedFoodsTest(unittest.TestCase):
 
         data = zutsumi.load(EXAMPLE, now=NOW)
         with tempfile.TemporaryDirectory() as out:
-            count = write_shared_foods(data.events, out, data.food_table)
+            count = write_shared_foods(out, data.food_table)
             names = {path.name for path in Path(out).iterdir()}
             self.assertEqual(names, {"foods.csv", "datapackage.json"})
             package = json.loads((Path(out) / "datapackage.json").read_text())

@@ -7,9 +7,8 @@
 /// object tables in `tables/`: see `lib/core/tables/object_table.dart`.)
 /// See "Files and folders" in `docs/data-format.md`.
 ///
-/// Any other file in `events/` is gathered in: a sync tool's conflict
-/// copy (two devices wrote at the same time), or a file of an earlier
-/// layout (one file per device, or `foods.jsonl`). Its events that
+/// Any other file in `events/` is gathered in, such as a sync tool's
+/// conflict copy (two devices wrote at the same time). Its events that
 /// `events.jsonl` lacks are appended to it, then the file is copied to
 /// `backups/` and removed from `events/`. Nothing is ever overwritten,
 /// and the original file stays in the backups. Events of a removed
@@ -27,10 +26,6 @@ import 'remove_device.dart';
 
 /// The event file.
 const String eventsFileName = 'events.jsonl';
-
-/// The file (in `events/`) an event of [module] and [type] goes to: the
-/// one event file, for every event.
-String eventFileFor(String module, String type) => eventsFileName;
 
 /// Gathers every other file in `events/` into the event file (see
 /// the library comment). Hidden files (a sync tool's unfinished ones)

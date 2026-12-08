@@ -64,10 +64,8 @@ class EventWriter {
   // checked once: after that, every line we write ends with one.
   final Set<String> _checkedFiles = {};
 
-  /// The path inside the data folder of the file an event of [module]
-  /// and [type] is written to.
-  String filePathFor(String module, String type) =>
-      '$eventsFolderName/${eventFileFor(module, type)}';
+  /// The path inside the data folder of the event file.
+  static const String filePath = '$eventsFolderName/$eventsFileName';
 
   /// Creates an event and appends it to this device's file.
   ///
@@ -133,7 +131,6 @@ class EventWriter {
   }
 
   Future<void> _appendEvent(Event event) async {
-    final filePath = filePathFor(event.module, event.type);
     var text = '${event.toJsonLine()}\n';
     if (_checkedFiles.add(filePath)) {
       if (await _fileEndsWithoutNewline(filePath)) {

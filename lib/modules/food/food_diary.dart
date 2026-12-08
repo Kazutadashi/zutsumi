@@ -39,12 +39,6 @@ class FoodDiary {
 
   /// Builds the diary from the event log's events (oldest first).
   factory FoodDiary.fromEvents(List<Event> events, {ObjectTable? foodTable}) {
-    final foodRecords = collectThings(
-      events,
-      module: foodModuleName,
-      createdType: 'food_created',
-      thingName: 'food',
-    );
     final entryRecords = collectThings(
       events,
       module: foodModuleName,
@@ -54,22 +48,9 @@ class FoodDiary {
 
     var invalidCount = 0;
     final foods = <String, Food>{};
-    // The food list is the table, tables/foods.csv. Foods still kept as
-    // events (an older layout, or a device not updated yet) come after,
-    // for any food the table does not have.
+    // The food list is the table, tables/foods.csv.
     for (final row in foodTable?.rows.values ?? const <Map<String, String>>[]) {
       final food = foodFromRow(row);
-      if (food == null) {
-        invalidCount++;
-      } else {
-        foods[food.id] = food;
-      }
-    }
-    for (final record in foodRecords.values) {
-      if (foods.containsKey(record.id)) {
-        continue;
-      }
-      final food = Food.fromRecord(record);
       if (food == null) {
         invalidCount++;
       } else {
