@@ -514,8 +514,8 @@ class IsoLandPainter extends CustomPainter {
 
   /// Draws [ripple], as when a stone drops into a lake: where it falls
   /// the land is pressed down, then a ring spreads out from there, its
-  /// front raised and its back sunk, ever fainter as it grows. Each
-  /// block it passes rises, sinks (down to the grid at most), and
+  /// front sunk and its back raised, ever fainter as it grows. Each
+  /// block it passes sinks (down to the grid at most), rises, and
   /// settles where it was.
   ///
   /// Only the squares of the page ([_tile] wide) that the moved blocks
@@ -551,8 +551,9 @@ class IsoLandPainter extends CustomPainter {
     final centerX = (across + down) / 2;
     final centerY = (down - across) / 2;
     final radius = _rippleSpeed * ripple.seconds;
-    final inner = max(0.0, radius - _ringWidth);
-    final outer = radius + _ringWidth;
+    // The ring runs from its front, [radius] out, back to [inner].
+    final inner = max(0.0, radius - 2 * _ringWidth);
+    final outer = radius;
 
     // The lifted blocks: those under the ring, in the rows and columns of
     // the ellipse it makes on the page.
@@ -588,13 +589,14 @@ class IsoLandPainter extends CustomPainter {
             distanceSquared >= outer * outer) {
           continue;
         }
-        // Where in the ring: -1 at its front, 1 at its back. Raised in
-        // front, sunk behind, so where it sets off is pressed down first.
-        final off = (radius - sqrt(distanceSquared)) / _ringWidth;
+        // Where in the ring: 0 at its front, 1 at its back. Sunk in
+        // front, raised behind, so every block, and first of all where
+        // it sets off, is pressed down before it rises.
+        final off = (radius - sqrt(distanceSquared)) / (2 * _ringWidth);
         final lift =
             -_rippleHeight *
             strength *
-            sin(off * pi) *
+            sin(off * 2 * pi) *
             (1 - block.below / _rippleDepth);
         if (lift.abs() < _leastLift) {
           continue;
