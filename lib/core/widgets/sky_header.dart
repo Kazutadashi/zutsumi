@@ -5,19 +5,18 @@
 /// right, in the same flat, faceted style as the app's icon, under a sky
 /// that follows the time of day.
 ///
-/// It runs the full height of the page. At the top the land rises under
-/// the sky; further down it sinks back into the page's grid, staying
-/// only as faint plateaus toward the right, so the page's content sits
-/// in the same world rather than under a header that ends.
+/// It runs the full height of the page, one land from top to bottom:
+/// under the sky at the top, and on down under the page's content, there
+/// in a shadow that deepens toward the bottom so the content stays easy
+/// to read.
 ///
 /// The land is made up fresh for each day (the date is the seed), so
 /// Home looks a little different every day, and the same all through
 /// one day. It is alive: every few seconds a ripple spreads out from a
-/// random spot in the land under the sky, as on water, lifting the
-/// blocks it passes a little and setting them down where they were (see
-/// [landscapeMoves]). Its colors come from the
-/// primary and secondary colors (see `iso_palette.dart`), so it changes
-/// with them.
+/// random spot on the screen, as on water, each block falling and
+/// bobbing back to where it was (see [landscapeMoves]). Its colors come
+/// from the primary and secondary colors (see `iso_palette.dart`), so it
+/// changes with them.
 library;
 
 import 'dart:async';
@@ -133,9 +132,9 @@ class _SkyHeaderState extends State<SkyHeader>
           }
         });
 
-  /// Where the ripple sets off: across the screen (0 to 1), and down
-  /// the land under the sky (0 at its back, 1 at the sky's foot).
-  ({double across, double down}) _from = (across: 0.5, down: 0.5);
+  /// Where the ripple sets off: across the page (0 to 1), and pixels
+  /// down it.
+  ({double across, double y}) _from = (across: 0.5, y: 0);
 
   /// Picks where each ripple sets off.
   final Random _random = Random();
@@ -174,11 +173,14 @@ class _SkyHeaderState extends State<SkyHeader>
       return;
     }
     if (_canMove) {
+      // Anywhere on the screen, below the open sky at its top: under the
+      // content too, for it is all one land.
+      final screen = MediaQuery.sizeOf(context).height;
+      final top = widget.clearTop + isoCell * 2;
       _from = (
         // In the middle part, so it crosses the screen in time.
         across: 0.2 + 0.6 * _random.nextDouble(),
-        // In the nearer half of the land, where it shows clearly.
-        down: 0.5 + 0.5 * _random.nextDouble(),
+        y: top + max(0.0, screen - top - 40) * _random.nextDouble(),
       );
       _spread.forward(from: 0);
     } else {
@@ -188,7 +190,7 @@ class _SkyHeaderState extends State<SkyHeader>
 
   void _spreadOn() => _ripple.value = (
     across: _from.across,
-    down: _from.down,
+    y: _from.y,
     seconds: _spread.value * _rippleDuration.inMicroseconds / 1e6,
   );
 
@@ -290,10 +292,6 @@ const List<(double, double)> _fallKeys = [
 
 /// How long one block's fall takes.
 const double _fallSeconds = 1.08;
-
-/// How far below the sky's foot a ripple reaches, fading out, so it
-/// never moves under the page's content.
-const double _rippleDepth = 120;
 
 /// A drop smaller than this (in cells, a fraction of a pixel) is left
 /// out, so blocks nearly still cost nothing.
@@ -424,6 +422,11 @@ class IsoLandPainter extends CustomPainter {
   _Land _makeLand(_Field field) {
     final skyHeight = field.skyHeight;
     final haze = palette.sky[1];
+    // The overlay's color: at night the page's, darker; by day the
+    // page's own, light, so dark text over the land stays easy to read.
+    final dark = page.computeLuminance() > 0.5
+        ? page
+        : Color.lerp(page, Colors.black, 0.25)!;
     final rows = <List<_Block>>[];
     var count = 0;
     // Row by row from the back (s = x + y) to the front, so nearer blocks
@@ -445,7 +448,7 @@ class IsoLandPainter extends CustomPainter {
         final below = skyHeight == null
             ? _farBelow
             : max(0.0, foot.dy - (skyHeight - 40));
-        final height = _heightAt(x, y, foot.dx / field.size.width, below);
+        final height = _heightAt(x, y, foot.dx / field.size.width);
         if (height <= 0.02) {
           continue;
         }
@@ -457,9 +460,14 @@ class IsoLandPainter extends CustomPainter {
           1.0,
         );
         final toSky = skyHeight == null ? 0.0 : max(0.0, 0.8 - 0.9 * depth);
-        final toPage = ((below - 10) / 90).clamp(0.0, 1.0) * 0.82;
+        // Below the sky, a darker overlay, deepening down the page, so
+        // the content over the land stays easy to read: the same land,
+        // in shadow.
+        final shadow =
+            0.45 * (below / 80).clamp(0.0, 1.0) +
+            0.35 * (below / 600).clamp(0.0, 1.0);
         Color shade(Color color) =>
-            Color.lerp(Color.lerp(color, haze, toSky)!, page, toPage)!;
+            Color.lerp(Color.lerp(color, haze, toSky)!, dark, shadow)!;
         row.add(
           _Block(
             index: count++,
@@ -569,9 +577,8 @@ class IsoLandPainter extends CustomPainter {
     final land = _landFor(size);
     final field = land.field;
     final origin = field.origin;
-    final skyFoot = skyHeight - 40;
-    final bottom = skyFoot + _rippleDepth;
-    final start = _struckBlock(land, ripple, skyFoot);
+    final bottom = size.height;
+    final start = _struckBlock(land, ripple);
     if (start == null || ending <= 0) {
       return;
     }
@@ -599,9 +606,7 @@ class IsoLandPainter extends CustomPainter {
       r++
     ) {
       for (final block in land.rows[r]) {
-        if (block.column < firstColumn ||
-            block.column > lastColumn ||
-            block.below >= _rippleDepth) {
+        if (block.column < firstColumn || block.column > lastColumn) {
           continue;
         }
         final dx = block.x - start.x;
@@ -616,8 +621,7 @@ class IsoLandPainter extends CustomPainter {
         final drop =
             _rippleHeight *
             ending *
-            _fall(seconds - sqrt(distanceSquared) * _rippleDelay) *
-            (1 - block.below / _rippleDepth);
+            _fall(seconds - sqrt(distanceSquared) * _rippleDelay);
         if (drop.abs() < _leastDrop) {
           continue;
         }
@@ -772,25 +776,19 @@ class IsoLandPainter extends CustomPainter {
   }
 
   /// The block [ripple] strikes: the one standing nearest where it
-  /// falls, among those under the sky ([skyFoot]) tall enough for its
-  /// pressing down to show. The same for every frame of the ripple.
-  _Block? _struckBlock(_Land land, Ripple ripple, double skyFoot) {
+  /// falls. The same for every frame of the ripple.
+  _Block? _struckBlock(_Land land, Ripple ripple) {
     // Found once for each ripple, not on every frame.
-    final key = (ripple.across, ripple.down);
+    final key = (ripple.across, ripple.y);
     if (land.struck?.$1 == key) {
       return land.struck!.$2;
     }
-    final field = land.field;
-    final x = ripple.across * field.size.width;
-    final y =
-        field.far + isoCell + (skyFoot - field.far - isoCell) * ripple.down;
+    final x = ripple.across * land.field.size.width;
+    final y = ripple.y;
     _Block? nearest;
     var best = double.infinity;
     for (final row in land.rows) {
       for (final block in row) {
-        if (block.height < 0.5 || block.below > 0) {
-          continue;
-        }
         final dx = block.corner.dx - x;
         final dy = block.corner.dy - isoCell / 2 - y;
         final distance = dx * dx + dy * dy;
@@ -828,12 +826,11 @@ class IsoLandPainter extends CustomPainter {
   }
 
   /// The height of cell (i, j), whose foot is at [across] (0 at the
-  /// left edge, 1 at the right), [below] the sky's foot: broad
-  /// plateaus, a step higher toward the right, their edges wandering
-  /// with the day's seed, with holes and the odd higher block here and
-  /// there. Below the sky the land sinks: the lowest slab thins away into
-  /// the bare grid, and the plateaus draw back to the right.
-  double _heightAt(int i, int j, double across, double below) {
+  /// left edge, 1 at the right): broad plateaus, a step higher toward
+  /// the right, their edges wandering with the day's seed, with holes
+  /// and the odd higher block here and there. The same land all the way
+  /// down the page, under the sky and under the content alike.
+  double _heightAt(int i, int j, double across) {
     final wobble = Random(seed * 31 + (i ~/ 3) * 7919 + (j ~/ 3) * 104729)
         .nextDouble();
     // A finer pattern over the plateaus, in patches of two by two cells
@@ -845,16 +842,15 @@ class IsoLandPainter extends CustomPainter {
     if (patch < 0.1 || single < 0.04) {
       return 0;
     }
-    final recede = min(2.6, below / 160);
-    var level = (across * 4 + (wobble - 0.5) * 1.8 - recede).floor();
+    var level = (across * 4 + (wobble - 0.5) * 1.8).floor();
     if (single > 0.94 && level >= 0) {
       level += 1;
     }
     if (level >= 1) {
       return _baseHeight + _stepHeight * level;
     }
-    // The lowest slab, thinning to nothing below the sky.
-    return _baseHeight * (1 - (below / 120).clamp(0.0, 1.0));
+    // The lowest slab.
+    return _baseHeight;
   }
 
   // The palette's sky is a new list each time, so it is compared color
@@ -1007,9 +1003,9 @@ class _Land {
       _tiles.length == count ? _tiles : _tiles = Uint8List(count);
 }
 
-/// A ripple: where it set off, across the screen (0 to 1) and down the
-/// land under the sky (0 to 1), and how many [seconds] it has spread.
-typedef Ripple = ({double across, double down, double seconds});
+/// A ripple: where it set off, across the page (0 to 1) and [y] pixels
+/// down it, and how many [seconds] it has spread.
+typedef Ripple = ({double across, double y, double seconds});
 
 /// Draws [land]'s ripple (see [IsoLandPainter.paintRipple]) each time
 /// [ripple] spreads on; nothing while it is null.
