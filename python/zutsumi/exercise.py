@@ -10,11 +10,16 @@ def exercises(events):
     """One row per exercise, including deleted ones.
 
     Columns: ``exercise_id``, ``name``, ``measured_in`` (``"reps"`` or
-    ``"seconds"``), ``description``, ``deleted``, ``recorded_utc``.
+    ``"seconds"``), ``description``, ``with_weight`` (whether its sets
+    are done with added weight, typed in as ``weight_kg``), ``deleted``,
+    ``recorded_utc``.
     """
     rows = collect_things(events, "exercise", "exercise_created", "exercise")
+    for row in rows:
+        row["with_weight"] = row.get("with_weight") is True
     return table(
-        rows, ["id", "name", "measured_in", "description", "deleted", "recorded_utc"]
+        rows,
+        ["id", "name", "measured_in", "description", "with_weight", "deleted", "recorded_utc"],
     ).rename(columns={"id": "exercise_id"})
 
 

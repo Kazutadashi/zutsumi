@@ -245,6 +245,7 @@ TABLES = {
         Column("name", "string", "The exercise's latest name."),
         Column("measured_in", "string", "reps or seconds: the unit of new sets (older sets keep their own)."),
         Column("description", "string", "The user's description."),
+        Column("with_weight", "boolean", "Whether its sets are done with added weight (see sets.weight_kg)."),
         _DELETED,
         _RECORDED,
     ),

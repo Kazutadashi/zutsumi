@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/number_input.dart';
+import '../../../core/units.dart';
 import '../../../core/theme.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
@@ -191,6 +193,11 @@ class _CommitFieldState extends State<CommitField> {
 /// being edited. A field added with + takes the focus at once and goes
 /// away if it is left empty. Nothing is logged that was not typed: [hint] (the goal's reps
 /// or seconds) is only shown faintly in the empty fields.
+///
+/// For an exercise done with weight, each set is its reps (or seconds)
+/// over its weight, typed in kilograms or pounds as the units setting
+/// says. A weight typed into an empty set is kept until its reps are
+/// typed, and saved with them; the weight last used is shown faintly.
 class SetFields extends StatefulWidget {
   /// Creates the row.
   const SetFields({
@@ -201,6 +208,7 @@ class SetFields extends StatefulWidget {
     required this.sets,
     required this.slots,
     required this.hint,
+    this.weightHint,
   });
 
   /// The app-wide state, to save through.
@@ -222,6 +230,10 @@ class SetFields extends StatefulWidget {
   /// The goal's reps (or seconds), shown faintly in empty fields.
   final int? hint;
 
+  /// The weight last used, in kilograms, shown faintly in empty weight
+  /// fields.
+  final double? weightHint;
+
   @override
   State<SetFields> createState() => _SetFieldsState();
 }
@@ -240,6 +252,10 @@ class _SetFieldsState extends State<SetFields> {
   /// The position of a field being deleted with the bin: what it holds
   /// is thrown away rather than saved when it loses the focus.
   int? _discarding;
+
+  /// Weights typed into empty sets, by position, in kilograms: saved
+  /// with the set once its reps are typed.
+  final Map<int, double> _pendingWeights = {};
 
   int get _emptyCount {
     final planned = widget.slots - widget.sets.length;
@@ -326,12 +342,51 @@ class _SetFieldsState extends State<SetFields> {
     }
   }
 
-  /// Logs what was typed into an empty field as a new set.
-  Future<void> _commitNew(String text) async {
+  /// [kilograms] as typed and shown: in the unit of the units setting.
+  static String _showWeight(double kilograms) =>
+      formatAmount(weightInShownUnit(kilograms));
+
+  /// Reads a weight typed in the unit shown, in kilograms; null for an
+  /// empty or unreadable field.
+  static double? _readWeight(String text) {
+    final shown = parseAmount(text);
+    return shown == null ? null : kilogramsFromShown(shown);
+  }
+
+  /// Saves the weight typed for the set at [index]: changes a saved
+  /// set's, or keeps it for an empty one until its reps are typed.
+  Future<void> _commitWeight(int index, String text) async {
+    if (!mounted) {
+      return;
+    }
+    final weight = _readWeight(text);
+    if (index >= widget.sets.length) {
+      setState(() {
+        if (weight == null) {
+          _pendingWeights.remove(index);
+        } else {
+          _pendingWeights[index] = weight;
+        }
+      });
+      return;
+    }
+    final set = widget.sets[index];
+    if (text.isNotEmpty && weight == null) {
+      return;
+    }
+    if (weight != set.weightKg) {
+      await saveOrShowError(context, () => _actions.setWeight(set, weight));
+    }
+  }
+
+  /// Logs what was typed into the empty field at [index] as a new set,
+  /// with the weight typed for it, if any.
+  Future<void> _commitNew(int index, String text) async {
     final value = int.tryParse(text);
     if (value == null || !mounted) {
       return;
     }
+    final weight = _pendingWeights.remove(index);
     // A field added with + is used up by this set.
     if (widget.sets.length >= widget.slots && _extra > 0) {
       setState(() {
@@ -350,6 +405,85 @@ class _SetFieldsState extends State<SetFields> {
         exercise: widget.exercise,
         setNumber: nextNumber,
         value: value,
+        weightKg: weight,
+      ),
+    );
+  }
+
+  /// A field of the set at [index], added with +, was left empty: the
+  /// set goes away, unless the focus went on to its other field (its
+  /// weight, or its reps) or it has a weight kept for it. Looked at
+  /// once the focus has settled.
+  void _leftEmpty(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted ||
+          _discarding == index ||
+          _focused == index ||
+          _pendingWeights.containsKey(index)) {
+        return;
+      }
+      _removeExtra();
+    });
+  }
+
+  /// Keeps track of which set's field has the focus, for the bin.
+  void _focusChanged(int index, bool hasFocus) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      if (hasFocus) {
+        _focused = index;
+      } else {
+        if (_focused == index) {
+          _focused = null;
+        }
+        if (_discarding == index) {
+          _discarding = null;
+        }
+      }
+    });
+  }
+
+  /// The set at [index]: its [reps] field, and for an exercise done with
+  /// weight, its weight field under it.
+  Widget _set(int index, Widget reps) {
+    if (!widget.exercise.withWeight) {
+      return SizedBox(width: _boxWidth, child: reps);
+    }
+    final sets = widget.sets;
+    final isSaved = index < sets.length;
+    final saved = isSaved ? sets[index].weightKg : null;
+    final pending = _pendingWeights[index];
+    final weightHint = widget.weightHint;
+    return SizedBox(
+      width: _weightedBoxWidth,
+      child: Column(
+        children: [
+          reps,
+          const SizedBox(height: 4),
+          CommitField(
+            key: ValueKey('weight-$index'),
+            text: isSaved
+                ? (saved == null ? '' : _showWeight(saved))
+                : (pending == null ? '' : _showWeight(pending)),
+            // The weight last used, faintly, or the unit to type in.
+            hint: weightHint == null ? weightUnit : _showWeight(weightHint),
+            isFilled: isSaved ? saved != null : pending != null,
+            allowsDecimals: true,
+            isLast: index == sets.length + _emptyCount - 1,
+            semanticLabel: 'Set ${index + 1}, weight in $weightUnit',
+            onLeftEmpty: !isSaved && index >= sets.length + _emptyCount - _extra
+                ? () => _leftEmpty(index)
+                : null,
+            onCommit: (text) {
+              if (_discarding != index) {
+                _commitWeight(index, text);
+              }
+            },
+            onFocusChanged: (hasFocus) => _focusChanged(index, hasFocus),
+          ),
+        ],
       ),
     );
   }
@@ -358,28 +492,25 @@ class _SetFieldsState extends State<SetFields> {
   Widget build(BuildContext context) {
     final sets = widget.sets;
     final total = sets.length + _emptyCount;
+    final weighted = widget.exercise.withWeight;
     return Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
         for (var index = 0; index < total; index++)
-          SizedBox(
-            width: _boxWidth,
-            child: CommitField(
+          _set(
+            index,
+            CommitField(
               // By position, so the focus stays put when a set is saved
               // and its field turns from empty to filled.
               key: ValueKey('slot-$index'),
               text: index < sets.length ? '${sets[index].value}' : '',
               hint: index < sets.length ? null : widget.hint?.toString(),
               isFilled: index < sets.length,
-              isLast: index == total - 1,
+              isLast: index == total - 1 && !weighted,
               autofocus: _focusNewField && index == total - 1,
               onLeftEmpty: index >= total - _extra
-                  ? () {
-                      if (_discarding != index) {
-                        _removeExtra();
-                      }
-                    }
+                  ? () => _leftEmpty(index)
                   : null,
               semanticLabel: 'Set ${index + 1}, $_unit',
               onCommit: (text) {
@@ -389,26 +520,10 @@ class _SetFieldsState extends State<SetFields> {
                 if (index < sets.length) {
                   _commitSaved(sets[index], text);
                 } else {
-                  _commitNew(text);
+                  _commitNew(index, text);
                 }
               },
-              onFocusChanged: (hasFocus) {
-                if (!mounted) {
-                  return;
-                }
-                setState(() {
-                  if (hasFocus) {
-                    _focused = index;
-                  } else {
-                    if (_focused == index) {
-                      _focused = null;
-                    }
-                    if (_discarding == index) {
-                      _discarding = null;
-                    }
-                  }
-                });
-              },
+              onFocusChanged: (hasFocus) => _focusChanged(index, hasFocus),
             ),
           ),
         SizedBox(
@@ -452,6 +567,10 @@ final ButtonStyle _squareButton = IconButton.styleFrom(
 
 /// The width of a set's field: room for three digits, compact.
 const double _boxWidth = 56;
+
+/// The width of a set done with weight: room for a weight such as
+/// `102.5`.
+const double _weightedBoxWidth = 68;
 
 /// The height of a set's field, and the size of the + beside it: the
 /// smallest a tap target may be.

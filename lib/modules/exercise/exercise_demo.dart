@@ -64,6 +64,8 @@ List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
       {
         'name': exercise.name,
         'measured_in': exercise.measuredIn,
+        // Done with weight: a weight beside each set's reps.
+        if (exercise.name == 'Dip') 'with_weight': true,
         // Notes with links, as people keep them: how it is done.
         if (exercise.name == 'Pike push-up')
           'description':
@@ -153,9 +155,9 @@ List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
               'date': date,
               'set_number': number,
               exercise.measuredIn: value < 1 ? 1 : value,
-              // Weighted dips once they get easy.
+              // Weighted dips once they get easy, the weight going up.
               if (exercise.name == 'Dip' && ago < plan.dayCount / 2)
-                'weight_kg': 5,
+                'weight_kg': ago < plan.dayCount / 4 ? 7.5 : 5,
             },
           ),
         );

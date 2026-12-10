@@ -58,6 +58,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     text: widget.exercise?.description ?? '',
   );
   late MeasuredIn _unit = widget.exercise?.measuredIn ?? MeasuredIn.reps;
+  late bool _withWeight = widget.exercise?.withWeight ?? false;
 
   /// A new exercise starts at 3 × 10; an existing one at its goal, or
   /// empty if it has none.
@@ -130,6 +131,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           name: _nameField.text,
           measuredIn: _unit,
           description: _descriptionField.text,
+          withWeight: _withWeight,
         );
         exerciseId = created.id;
       } else {
@@ -138,6 +140,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
           name: _nameField.text,
           measuredIn: _unit,
           description: _descriptionField.text,
+          withWeight: _withWeight,
         );
         exerciseId = exercise.id;
       }
@@ -171,6 +174,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     _nameField.text,
     _descriptionField.text,
     _unit.name,
+    '$_withWeight',
     _setsField.text,
     _perSetField.text,
     (_days.toList()..sort()).join(','),
@@ -244,7 +248,17 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
               onSelectionChanged: (choice) =>
                   setState(() => _unit = choice.single),
             ),
-            const SizedBox(height: 24),
+            // A weight field beside each set's reps on the Exercise tab.
+            // A square check box, not a round switch: the app has no
+            // round shapes.
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('With weight'),
+              value: _withWeight,
+              onChanged: (value) =>
+                  setState(() => _withWeight = value ?? false),
+            ),
+            const SizedBox(height: Spacing.medium),
             Text('Goal', style: textTheme.titleMedium),
             const SizedBox(height: Spacing.medium),
             // Sets and the reps (or seconds) of each, side by side, as

@@ -544,6 +544,7 @@ day** (see below): how much exercise counts, and a daily steps goal.
 | `name` | string | For example `"Box squat"`. |
 | `measured_in` | string | `"reps"` or `"seconds"` (for holds such as a plank): the unit of its new sets. Can be changed later with `exercise_changed`; sets and goals saved before keep their own unit (see below). |
 | `description` | string, optional | Notes on form, for example. Changed with `exercise_changed` (`null` removes it). |
+| `with_weight` | boolean, optional | `true` if it is done with added weight: the app then asks for a weight with each set (its `weight_kg`). Missing means `false`. Changed with `exercise_changed`. |
 
 An exercise is the stable thing that its goals (`goal_recorded`) and
 sets (`set_recorded`) refer to by its id. The three are kept apart: the

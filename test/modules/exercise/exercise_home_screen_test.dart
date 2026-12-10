@@ -14,6 +14,7 @@ import 'package:zutsumi/modules/exercise/exercise.dart';
 import 'package:zutsumi/modules/exercise/exercise_actions.dart';
 import 'package:zutsumi/modules/exercise/exercise_goal.dart';
 import 'package:zutsumi/modules/exercise/exercise_log.dart';
+import 'package:zutsumi/modules/exercise/exercise_set.dart';
 import 'package:zutsumi/modules/exercise/screens/exercise_form_screen.dart';
 import 'package:zutsumi/modules/exercise/screens/exercise_home_screen.dart';
 import 'package:zutsumi/modules/exercise/screens/exercise_list_screen.dart';
@@ -216,6 +217,55 @@ void main() {
       );
     });
 
+    testWidgets('with weight, each set has its reps and its weight', (
+      tester,
+    ) async {
+      final ids = await setUpExercises(
+        tester,
+        ['Squat'],
+        goals: {
+          'Squat': (days: [todayWeekday], sets: 2, value: 5),
+        },
+      );
+      await tester.runAsync(() async {
+        final squat = currentLog().exercises[ids['Squat']]!;
+        await ExerciseActions(appState).changeExercise(
+          squat,
+          name: squat.name,
+          measuredIn: squat.measuredIn,
+          description: '',
+          withWeight: true,
+        );
+      });
+      await tester.pumpAndSettle();
+      List<ExerciseSet> sets() => currentLog().setsOn(todayDate, ids['Squat']!);
+
+      // Reps over weight, for each of the two planned sets.
+      expect(setFields(), findsNWidgets(4));
+      // A weight typed first is kept until the reps are typed, then saved
+      // with them.
+      await typeAndLeave(tester, setFields().at(1), '60');
+      expect(sets(), isEmpty);
+      await typeAndLeave(tester, setFields().at(0), '5');
+      expect(sets().map((set) => (set.value, set.weightKg)), [(5, 60.0)]);
+
+      // A saved set's weight can be changed.
+      await typeAndLeave(tester, setFields().at(1), '62,5');
+      expect(sets().single.weightKg, 62.5);
+
+      // A set with no weight typed has none: the last one is only a
+      // faint hint.
+      expect(
+        tester.widget<TextField>(setFields().at(3)).decoration!.hintText,
+        '62.5',
+      );
+      await typeAndLeave(tester, setFields().at(2), '5');
+      expect(sets().map((set) => (set.value, set.weightKg)), [
+        (5, 62.5),
+        (5, null),
+      ]);
+    });
+
     testWidgets('a saved set can be retyped, or emptied to delete it', (
       tester,
     ) async {
@@ -323,6 +373,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Reps per set'), findsOneWidget);
     expect(find.text('Delete exercise'), findsOneWidget);
+  });
+
+  testWidgets('"With weight" in the form is saved with the exercise', (
+    tester,
+  ) async {
+    final ids = await setUpExercises(
+      tester,
+      ['Squat'],
+      screen: (ids) => ExerciseFormScreen(
+        appState: appState,
+        exercise: currentLog().exercises[ids['Squat']],
+      ),
+    );
+    expect(
+      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      isFalse,
+    );
+    await tester.tap(find.text('With weight'));
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Save'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(currentLog().exercises[ids['Squat']]!.withWeight, isTrue);
   });
 
   testWidgets('a long name is not cut short; its links open at a press', (

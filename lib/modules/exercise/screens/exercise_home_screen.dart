@@ -304,6 +304,9 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             sets: log.setsOn(date, exercise.id),
             slots: isPlanned && sameUnit ? goal.sets : 1,
             hint: sameUnit ? goal.value : null,
+            weightHint: exercise.withWeight
+                ? log.lastWeight(exercise.id, date)
+                : null,
           ),
         ],
       ),

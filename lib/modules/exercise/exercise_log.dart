@@ -184,6 +184,34 @@ class ExerciseLog {
   List<ExerciseSet> setsOn(String date, String exerciseId) =>
       _setsByDayAndExercise['$date $exerciseId'] ?? const [];
 
+  /// The added weight of the last set of [exerciseId] done with weight on
+  /// [date] or before, in kilograms, or null if there is none: shown
+  /// faintly in an empty weight field as the weight last used.
+  double? lastWeight(String exerciseId, String date) {
+    final weighted = _weightedSets[exerciseId] ?? const <ExerciseSet>[];
+    double? last;
+    var lastDate = '';
+    for (final set in weighted) {
+      if (set.date.compareTo(date) <= 0 && set.date.compareTo(lastDate) >= 0) {
+        last = set.weightKg;
+        lastDate = set.date;
+      }
+    }
+    return last;
+  }
+
+  /// The sets with a weight that are not deleted, by exercise, in the
+  /// order logged. Built once, the first time it is needed.
+  late final Map<String, List<ExerciseSet>> _weightedSets = () {
+    final byExercise = <String, List<ExerciseSet>>{};
+    for (final set in sets) {
+      if (!set.isDeleted && set.weightKg != null) {
+        (byExercise[set.exerciseId] ??= []).add(set);
+      }
+    }
+    return byExercise;
+  }();
+
   /// The sets that are not deleted, by `"<date> <exercise id>"`, in the
   /// order logged. Built once, the first time it is needed: the screens
   /// and charts look up many days, and must not search every set each

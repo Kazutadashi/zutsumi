@@ -33,17 +33,19 @@ class ExerciseActions {
     required String name,
     required MeasuredIn measuredIn,
     String? description,
+    bool withWeight = false,
   }) {
     final trimmed = description?.trim() ?? '';
     return _write('exercise_created', {
       'name': name.trim(),
       'measured_in': measuredIn.name,
       if (trimmed.isNotEmpty) 'description': trimmed,
+      if (withWeight) 'with_weight': true,
     });
   }
 
-  /// Changes an exercise's name, unit and description. An empty
-  /// [description] removes it.
+  /// Changes an exercise's name, unit, description and whether it is done
+  /// with weight. An empty [description] removes it.
   ///
   /// Only what changed is written. Returns null if nothing changed
   /// (nothing is written then). Changing the unit never changes past
@@ -53,6 +55,7 @@ class ExerciseActions {
     required String name,
     required MeasuredIn measuredIn,
     required String description,
+    bool? withWeight,
   }) async {
     final newDescription = description.trim().isEmpty
         ? null
@@ -61,6 +64,8 @@ class ExerciseActions {
       if (name.trim() != exercise.name) 'name': name.trim(),
       if (measuredIn != exercise.measuredIn) 'measured_in': measuredIn.name,
       if (newDescription != exercise.description) 'description': newDescription,
+      if (withWeight != null && withWeight != exercise.withWeight)
+        'with_weight': withWeight,
     };
     if (changes.isEmpty) {
       return null;
@@ -119,6 +124,13 @@ class ExerciseActions {
   /// Changes the reps (or seconds) of [set], in the set's own unit.
   Future<Event> setValue(ExerciseSet set, int value) =>
       _changeSet(set, {_valueField(set.measuredIn): value});
+
+  /// Changes the added weight of [set], in kilograms; null removes it
+  /// (body weight only).
+  Future<Event> setWeight(ExerciseSet set, double? weightKg) => _changeSet(
+    set,
+    {'weight_kg': weightKg == null ? null : jsonNumber(weightKg)},
+  );
 
   Future<Event> _changeSet(ExerciseSet set, Map<String, Object?> changes) {
     return _write('set_changed', {'target_id': set.id, 'changes': changes});

@@ -43,6 +43,7 @@ class Exercise {
     required this.measuredIn,
     required this.description,
     required this.isDeleted,
+    this.withWeight = false,
   });
 
   /// Reads an exercise from its collected events. Returns null if the
@@ -60,6 +61,7 @@ class Exercise {
       measuredIn: measuredIn,
       description: description is String ? description : null,
       isDeleted: record.isDeleted,
+      withWeight: record.fields['with_weight'] == true,
     );
   }
 
@@ -74,6 +76,10 @@ class Exercise {
 
   /// Notes, for example on form.
   final String? description;
+
+  /// Whether its sets are done with added weight, typed in with each set
+  /// beside its reps (or seconds).
+  final bool withWeight;
 
   /// Whether the exercise was deleted: no longer shown for logging. Its
   /// sets and goals stay in the data.
