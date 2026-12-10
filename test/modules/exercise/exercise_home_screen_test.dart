@@ -325,7 +325,7 @@ void main() {
     expect(find.text('Delete exercise'), findsOneWidget);
   });
 
-  testWidgets('a long name is not cut short, and links are counted', (
+  testWidgets('a long name is not cut short; its links open at a press', (
     tester,
   ) async {
     const name = 'Single-leg Romanian deadlift with a pause';
@@ -344,7 +344,17 @@ void main() {
     await showOthers(tester);
     final text = tester.widget<Text>(find.text(name));
     expect(text.maxLines, 2);
-    expect(find.text('2 links'), findsOneWidget);
+    // Each link is a button right there, without going into the
+    // exercise's form.
+    expect(find.text('example.com/guide'), findsOneWidget);
+    expect(find.text('example.org/video'), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text('example.com/guide'),
+        matching: find.byType(TextButton),
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the form lists the description\'s links', (tester) async {

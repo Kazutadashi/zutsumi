@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/links.dart';
+import '../../../core/widgets/link_buttons.dart';
 import '../../../core/dates.dart';
 import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
@@ -201,7 +202,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     final goal = log.goalOn(exercise.id, date);
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
     final colors = Theme.of(context).colorScheme;
-    final linkCount = findLinks(exercise.description ?? '').length;
+    final links = findLinks(exercise.description ?? '');
     // Each exercise is a block of its own, on the page's tint inside the
     // white card, so the card reads as a list of separate exercises,
     // each with its sets, not one run of fields.
@@ -231,9 +232,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             child: Row(
               children: [
                 // The name, two lines if it is long (never cut
-                // short); under it, only when its notes have links,
-                // how many, small and gray. The goal (or the unit)
-                // is at the right.
+                // short). The goal (or the unit) is at the right.
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
@@ -246,23 +245,6 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                         ),
-                        if (linkCount > 0)
-                          Row(
-                            children: [
-                              Icon(Icons.link, size: 16, color: muted),
-                              const SizedBox(width: Spacing.tight),
-                              Flexible(
-                                child: Text(
-                                  linkCount == 1
-                                      ? '1 link'
-                                      : '$linkCount links',
-                                  style: textTheme.bodySmall?.copyWith(
-                                    color: muted,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
                       ],
                     ),
                   ),
@@ -308,6 +290,13 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
               ],
             ),
           ),
+          // The links in its notes, ready to open at a press, without
+          // going into the exercise.
+          if (links.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Spacing.small),
+              child: LinkButtons(links: links),
+            ),
           SetFields(
             appState: widget.appState,
             exercise: exercise,
