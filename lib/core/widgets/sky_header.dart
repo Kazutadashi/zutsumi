@@ -22,6 +22,7 @@ library;
 import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
 import 'package:material_ui/material_ui.dart';
@@ -251,6 +252,7 @@ class _SkyHeaderState extends State<SkyHeader> {
       skyHeight: widget.skyHeight,
       clearTop: widget.clearTop,
       seed: widget.seed,
+      pixelRatio: MediaQuery.devicePixelRatioOf(context),
     );
     return ExcludeSemantics(
       child: Stack(
@@ -338,6 +340,11 @@ const double _fallSeconds = 1.08;
 /// out, so blocks nearly still cost nothing.
 const double _leastDrop = 0.01;
 
+/// The height of each picture of the still land, in pixels: well within
+/// the largest image a phone's graphics can hold, even at 4 device
+/// pixels a pixel.
+const double _bandHeight = 1000;
+
 /// The side of the squares the page is split into for a ripple's
 /// frame: only the squares its ring touches are drawn again.
 const double _tile = 48;
@@ -354,7 +361,15 @@ class IsoLandPainter extends CustomPainter {
     required this.skyHeight,
     required this.clearTop,
     required this.seed,
+    this.pixelRatio,
   });
+
+  /// The screen's device pixels per logical pixel. Given, the still land
+  /// is drawn once into pictures at exactly that resolution, and then
+  /// only those pictures are shown: one image instead of thousands of
+  /// shapes each time the screen is drawn, as on every frame of a
+  /// ripple. Null draws the shapes each time (for tests and renders).
+  final double? pixelRatio;
 
   /// The colors of the land at this time of day.
   final SkyColors palette;
@@ -378,11 +393,63 @@ class IsoLandPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.clipRect(Offset.zero & size);
+    final pixelRatio = this.pixelRatio;
+    if (pixelRatio == null || size.isEmpty) {
+      _paintShapes(canvas, size);
+      return;
+    }
+    // The pictures of the land, made once: each a band of the page at
+    // most [_bandHeight] tall, so none is larger than a phone's graphics
+    // can hold. Shown one device pixel to one image pixel.
+    final land = _landFor(size);
+    if (land.pictureRatio != pixelRatio) {
+      land.disposePictures();
+      land.pictureRatio = pixelRatio;
+      for (var top = 0.0; top < size.height; top += _bandHeight) {
+        land.pictures.add((top: top, image: _picture(size, top, pixelRatio)));
+      }
+    }
+    final paint = Paint()..filterQuality = FilterQuality.none;
+    for (final (:top, :image) in land.pictures) {
+      canvas.drawImageRect(
+        image,
+        Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+        Rect.fromLTWH(
+          0,
+          top,
+          image.width / pixelRatio,
+          image.height / pixelRatio,
+        ),
+        paint,
+      );
+    }
+  }
+
+  /// The sky and the land as shapes.
+  void _paintShapes(Canvas canvas, Size size) {
     final skyHeight = this.skyHeight;
     if (skyHeight != null) {
       _paintSky(canvas, size, skyHeight);
     }
     _paintLand(canvas, size, skyHeight);
+  }
+
+  /// A picture of the band of the page from [top] down, [_bandHeight]
+  /// tall (or to the foot), at [pixelRatio] device pixels a pixel.
+  ui.Image _picture(Size size, double top, double pixelRatio) {
+    final bottom = min(size.height, top + _bandHeight);
+    final width = (size.width * pixelRatio).ceil();
+    final height = ((bottom - top) * pixelRatio).ceil();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)
+      ..scale(pixelRatio)
+      ..translate(0, -top)
+      ..clipRect(Rect.fromLTRB(0, top, size.width, bottom));
+    _paintShapes(canvas, size);
+    final picture = recorder.endRecording();
+    final image = picture.toImageSync(width, height);
+    picture.dispose();
+    return image;
   }
 
   void _paintSky(Canvas canvas, Size size, double skyHeight) {
@@ -449,7 +516,7 @@ class IsoLandPainter extends CustomPainter {
     }
     // Only a few kept: one for each size of page in use.
     if (_lands.length >= 4) {
-      _lands.remove(_lands.keys.first);
+      _lands.remove(_lands.keys.first)?.disposePictures();
     }
     return _lands[key] = _makeLand(_Field(size, skyHeight, clearTop));
   }
@@ -852,7 +919,8 @@ class IsoLandPainter extends CustomPainter {
       old.grid != grid ||
       old.skyHeight != skyHeight ||
       old.clearTop != clearTop ||
-      old.seed != seed;
+      old.seed != seed ||
+      old.pixelRatio != pixelRatio;
 }
 
 /// The isometric field of land on a page of [size]: where its cells
@@ -977,6 +1045,22 @@ class _Land {
 
   /// The sky's paint (see [IsoLandPainter._skyPaint]), once made.
   Paint? skyPaint;
+
+  /// Pictures of the still land, band by band down the page, at
+  /// [pictureRatio] device pixels a pixel (see [IsoLandPainter.paint]).
+  final List<({double top, ui.Image image})> pictures = [];
+
+  /// The pixel ratio [pictures] were made at, or null for none yet.
+  double? pictureRatio;
+
+  /// Lets go of [pictures], which hold graphics memory.
+  void disposePictures() {
+    for (final picture in pictures) {
+      picture.image.dispose();
+    }
+    pictures.clear();
+    pictureRatio = null;
+  }
 
   /// The block the latest ripple strikes, by where it falls (see
   /// [IsoLandPainter._struckBlock]).
