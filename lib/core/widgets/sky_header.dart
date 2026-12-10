@@ -25,6 +25,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
+import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
@@ -112,23 +113,16 @@ const Duration _rippleGap = Duration(seconds: 15);
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
 
-/// How often a spreading ripple is drawn again: 60 times a second.
-/// Smooth, and on a screen refreshing 90 or 120 times a second, at most
-/// half the work of drawing on every refresh.
-const Duration _rippleFrame = Duration(microseconds: 16667);
-
-class _SkyHeaderState extends State<SkyHeader> {
+class _SkyHeaderState extends State<SkyHeader>
+    with SingleTickerProviderStateMixin {
   /// The ripple now spreading, or null while the land is calm. Between
   /// ripples nothing is drawn, so no frames are made.
   final ValueNotifier<Ripple?> _ripple = ValueNotifier(null);
 
-  /// Moves the ripple on, 60 times a second, while it spreads.
-  Timer? _frames;
-
-  /// How long the ripple has spread, in seconds: one frame's time added
-  /// each frame (counted, so a busy phone slows it a little rather than
-  /// making it jump).
-  double _seconds = 0;
+  /// Moves the ripple on at every refresh of the screen while it
+  /// spreads, in step with it, so every frame lands evenly. (Drawing the
+  /// still land is one picture, so each frame is cheap.)
+  late final Ticker _frames = createTicker(_spreadOn);
 
   /// How long the ripple spreads, in seconds.
   double _length = 0;
@@ -195,8 +189,7 @@ class _SkyHeaderState extends State<SkyHeader> {
           fieldDistance(cornerX - x, cornerY - _from.y),
       ].reduce(max);
       _length = reach * _spreadDelay + _fallSeconds * _slowMotion;
-      _seconds = 0;
-      _frames = Timer.periodic(_rippleFrame, (_) => _spreadOn());
+      _frames.start();
     } else {
       _waitForNext(_rippleGap);
     }
@@ -204,22 +197,21 @@ class _SkyHeaderState extends State<SkyHeader> {
 
   /// Moves the ripple on by a frame, until it has crossed the screen, or
   /// stops it if it can no longer be seen.
-  void _spreadOn() {
+  void _spreadOn(Duration elapsed) {
     if (!mounted) {
       return;
     }
-    _seconds += _rippleFrame.inMicroseconds / 1e6;
-    if (_seconds >= _length || !_canMove) {
+    final seconds = elapsed.inMicroseconds / 1e6;
+    if (seconds >= _length || !_canMove) {
       _calm();
       return;
     }
-    _ripple.value = (across: _from.across, y: _from.y, seconds: _seconds);
+    _ripple.value = (across: _from.across, y: _from.y, seconds: seconds);
   }
 
   /// Ends the ripple: the land is still until the next one.
   void _calm() {
-    _frames?.cancel();
-    _frames = null;
+    _frames.stop();
     _ripple.value = null;
     _waitForNext(_rippleGap);
   }
@@ -229,7 +221,7 @@ class _SkyHeaderState extends State<SkyHeader> {
     super.didChangeDependencies();
     // Hidden mid-ripple (another tab, another page): the land calms at
     // once, and no more frames are made for it.
-    if (_frames != null && !_canMove) {
+    if (_frames.isActive && !_canMove) {
       _calm();
     }
   }
@@ -237,7 +229,7 @@ class _SkyHeaderState extends State<SkyHeader> {
   @override
   void dispose() {
     _next?.cancel();
-    _frames?.cancel();
+    _frames.dispose();
     _ripple.dispose();
     super.dispose();
   }
