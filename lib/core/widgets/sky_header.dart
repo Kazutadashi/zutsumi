@@ -25,7 +25,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show ValueListenable, listEquals;
-import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
@@ -113,20 +113,26 @@ const Duration _rippleGap = Duration(seconds: 15);
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
 
-class _SkyHeaderState extends State<SkyHeader>
-    with SingleTickerProviderStateMixin {
+/// How long after one ripple frame the next is asked for: the frame then
+/// comes at the screen's next refresh after that, so frames come in step
+/// with the screen, at most about 90 a second (60 on a 120 Hz screen),
+/// and no frame is made between them.
+const Duration _rippleFrameWait = Duration(milliseconds: 9);
+
+class _SkyHeaderState extends State<SkyHeader> {
   /// The ripple now spreading, or null while the land is calm. Between
   /// ripples nothing is drawn, so no frames are made.
   final ValueNotifier<Ripple?> _ripple = ValueNotifier(null);
 
-  /// Moves the ripple on in step with the screen's refresh while it
-  /// spreads, so frames land evenly: at every refresh up to 90 a second,
-  /// at every other one on faster screens (60 a second on a 120 Hz one),
-  /// which leaves each frame twice the time to be drawn, so none is late.
-  late final Ticker _frames = createTicker(_spreadOn);
+  /// The frame asked for, to move the ripple on in (see
+  /// [_rippleFrameWait]), or null.
+  int? _frameRequest;
 
-  /// When the ripple was last moved on, by [_frames]' clock.
-  Duration _lastFrame = Duration.zero;
+  /// Waits [_rippleFrameWait] before asking for the next frame.
+  Timer? _frameWait;
+
+  /// When the ripple's first frame was shown, by the screen's clock.
+  Duration? _startedAt;
 
   /// How long the ripple spreads, in seconds.
   double _length = 0;
@@ -193,39 +199,53 @@ class _SkyHeaderState extends State<SkyHeader>
           fieldDistance(cornerX - x, cornerY - _from.y),
       ].reduce(max);
       _length = reach * _spreadDelay + _fallSeconds * _slowMotion;
-      _lastFrame = Duration.zero;
-      _frames.start();
+      _startedAt = null;
+      _askForFrame();
     } else {
       _waitForNext(_rippleGap);
     }
   }
 
-  /// Moves the ripple on by a frame, until it has crossed the screen, or
-  /// stops it if it can no longer be seen.
-  void _spreadOn(Duration elapsed) {
+  void _askForFrame() {
+    _frameRequest = SchedulerBinding.instance.scheduleFrameCallback(_spreadOn);
+  }
+
+  /// Moves the ripple on to [now] (the screen's time of this frame),
+  /// until it has crossed the screen, or stops it if it can no longer be
+  /// seen; then asks for the next frame.
+  void _spreadOn(Duration now) {
+    _frameRequest = null;
     if (!mounted) {
       return;
     }
-    final seconds = elapsed.inMicroseconds / 1e6;
+    final startedAt = _startedAt ??= now;
+    final seconds = (now - startedAt).inMicroseconds / 1e6;
     if (seconds >= _length || !_canMove) {
       _calm();
       return;
     }
-    // Less than 10 ms since the last: a refresh of a fast screen, left
-    // out.
-    if (elapsed != Duration.zero &&
-        elapsed - _lastFrame < const Duration(milliseconds: 10)) {
-      return;
-    }
-    _lastFrame = elapsed;
     _ripple.value = (across: _from.across, y: _from.y, seconds: seconds);
+    _frameWait = Timer(_rippleFrameWait, _askForFrame);
   }
+
+  /// Whether a ripple is spreading.
+  bool get _isSpreading => _frameRequest != null || _frameWait != null;
 
   /// Ends the ripple: the land is still until the next one.
   void _calm() {
-    _frames.stop();
+    _stopFrames();
     _ripple.value = null;
     _waitForNext(_rippleGap);
+  }
+
+  void _stopFrames() {
+    final request = _frameRequest;
+    if (request != null) {
+      SchedulerBinding.instance.cancelFrameCallbackWithId(request);
+    }
+    _frameRequest = null;
+    _frameWait?.cancel();
+    _frameWait = null;
   }
 
   @override
@@ -233,7 +253,7 @@ class _SkyHeaderState extends State<SkyHeader>
     super.didChangeDependencies();
     // Hidden mid-ripple (another tab, another page): the land calms at
     // once, and no more frames are made for it.
-    if (_frames.isActive && !_canMove) {
+    if (_isSpreading && !_canMove) {
       _calm();
     }
   }
@@ -241,7 +261,7 @@ class _SkyHeaderState extends State<SkyHeader>
   @override
   void dispose() {
     _next?.cancel();
-    _frames.dispose();
+    _stopFrames();
     _ripple.dispose();
     super.dispose();
   }
@@ -340,9 +360,10 @@ const List<(double, double)> _fallKeys = [
 /// How long one block's fall takes.
 const double _fallSeconds = 1.08;
 
-/// A drop smaller than this (in cells, a fraction of a pixel) is left
-/// out, so blocks nearly still cost nothing.
-const double _leastDrop = 0.01;
+/// A drop smaller than this (in cells: under a pixel, too little to
+/// see) is left out, so blocks nearly still, as at the end of their bob,
+/// are not drawn again.
+const double _leastDrop = 0.05;
 
 /// The height of each picture of the still land, in pixels: well within
 /// the largest image a phone's graphics can hold, even at 4 device
@@ -1130,7 +1151,7 @@ class _RowPainter {
 
   /// The steps the tops of moved blocks are lit in, in cells moved: fine
   /// enough that no step between two shades can be seen.
-  static const double _litStep = 0.05;
+  static const double _litStep = 0.1;
 
   /// Draws the blocks of [row] in columns [firstColumn] to [lastColumn]
   /// (all, if not given), each moved down by its drop in [drops] (in
