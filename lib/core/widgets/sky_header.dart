@@ -518,6 +518,7 @@ class IsoLandPainter extends CustomPainter {
     for (final row in _landFor(size).rows) {
       rows.paint(row);
     }
+    rows.flush();
   }
 
   /// The land's blocks on a page of [size], worked out once and kept:
@@ -789,6 +790,7 @@ class IsoLandPainter extends CustomPainter {
           drops: drops,
         );
       }
+      rowPainter.flush();
       canvas.restore();
     }
     // Ready for the next frame.
@@ -1128,32 +1130,29 @@ class IsoRipplePainter extends CustomPainter {
       old.ripple != ripple || land.shouldRepaint(old.land);
 }
 
-/// Draws rows of blocks, a row at a time: each row's right sides as one
-/// shape, its fronts as one, its tops as one (and the tops of moved
-/// blocks by how far they have moved), rather than three shapes for
-/// each block. Blocks of one row never overlap one another and share
-/// their colors (which depend only on how far down the row lies), so
-/// this draws exactly the same, with a tenth of the drawing calls: the
-/// land is thousands of blocks, drawn again on every frame of a ripple.
+/// Draws rows of blocks as triangles, many at once: each block's right
+/// side, front and top as two triangles each, gathered with their colors
+/// and handed to the graphics in one call ([flush]) rather than as
+/// shapes, which the graphics would first have to cut into triangles
+/// themselves on every frame. The land is thousands of blocks, drawn
+/// again on every frame of a ripple. Blocks are added row by row from
+/// the back, so nearer ones are drawn over farther ones.
 class _RowPainter {
   _RowPainter(this.canvas);
 
   final Canvas canvas;
 
-  final Paint _paint = Paint();
-  final Path _sides = Path();
-  final Path _fronts = Path();
-  final Path _tops = Path();
+  /// The corners of the gathered faces: x, y, four corners each.
+  final List<double> _positions = [];
 
-  /// The tops of moved blocks, by how far they have moved (in steps of
-  /// [_litStep] cells), each step lit (down) or shaded (up) alike.
-  final Map<int, Path> _movedTops = {};
+  /// The color of each corner.
+  final List<int> _colors = [];
 
-  /// The steps the tops of moved blocks are lit in, in cells moved: fine
-  /// enough that no step between two shades can be seen.
-  static const double _litStep = 0.1;
+  /// The most corners one call may hold (its corners are numbered in
+  /// 16 bits).
+  static const int _mostCorners = 65532;
 
-  /// Draws the blocks of [row] in columns [firstColumn] to [lastColumn]
+  /// Adds the blocks of [row] in columns [firstColumn] to [lastColumn]
   /// (all, if not given), each moved down by its drop in [drops] (in
   /// cells, by the block's index), if given.
   void paint(
@@ -1164,7 +1163,6 @@ class _RowPainter {
   }) {
     const cell = isoCell;
     final across = isoCellAcross;
-    _Block? first;
     for (final block in row) {
       if (firstColumn != null && block.column < firstColumn) {
         continue;
@@ -1172,7 +1170,9 @@ class _RowPainter {
       if (lastColumn != null && block.column > lastColumn) {
         break;
       }
-      first ??= block;
+      if (_colors.length + 12 > _mostCorners) {
+        flush();
+      }
       final drop = drops == null ? 0.0 : drops[block.index];
       // The ground corners around the front one (c): left (l), back (b),
       // right (r); and the same raised to the block's height.
@@ -1182,44 +1182,64 @@ class _RowPainter {
       final lx = cx - across, ly = cy - cell / 2;
       final rx = cx + across, ry = cy - cell / 2;
       final by = cy - cell;
-      _sides
-        ..moveTo(rx, ry)
-        ..lineTo(cx, cy)
-        ..lineTo(cx, cy - up)
-        ..lineTo(rx, ry - up)
-        ..close();
-      _fronts
-        ..moveTo(lx, ly)
-        ..lineTo(cx, cy)
-        ..lineTo(cx, cy - up)
-        ..lineTo(lx, ly - up)
-        ..close();
-      final step = (drop / _litStep).round();
-      (step == 0 ? _tops : (_movedTops[step] ??= Path()))
-        ..moveTo(cx, by - up)
-        ..lineTo(rx, ry - up)
-        ..lineTo(cx, cy - up)
-        ..lineTo(lx, ly - up)
-        ..close();
+      // Lit as it goes down, shaded as it bobs up.
+      final top = drop == 0
+          ? block.top
+          : drop > 0
+          ? Color.lerp(block.top, Colors.white, 0.22 * drop)!
+          : Color.lerp(block.top, Colors.black, 0.3 * -drop)!;
+      _face(rx, ry, cx, cy, cx, cy - up, rx, ry - up, block.side);
+      _face(lx, ly, cx, cy, cx, cy - up, lx, ly - up, block.front);
+      _face(cx, by - up, rx, ry - up, cx, cy - up, lx, ly - up, top);
     }
-    if (first == null) {
+  }
+
+  /// Adds a four-cornered face in [color].
+  void _face(
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x3,
+    double y3,
+    double x4,
+    double y4,
+    Color color,
+  ) {
+    _positions.addAll([x1, y1, x2, y2, x3, y3, x4, y4]);
+    final argb = color.toARGB32();
+    _colors.addAll([argb, argb, argb, argb]);
+  }
+
+  /// Draws the faces gathered so far, and starts afresh.
+  void flush() {
+    final corners = _colors.length;
+    if (corners == 0) {
       return;
     }
-    canvas
-      ..drawPath(_sides, _paint..color = first.side)
-      ..drawPath(_fronts, _paint..color = first.front)
-      ..drawPath(_tops, _paint..color = first.top);
-    for (final MapEntry(key: step, value: tops) in _movedTops.entries) {
-      final drop = step * _litStep;
-      // Lit as it goes down, shaded as it bobs up.
-      final color = drop > 0
-          ? Color.lerp(first.top, Colors.white, 0.22 * drop)!
-          : Color.lerp(first.top, Colors.black, 0.3 * -drop)!;
-      canvas.drawPath(tops, _paint..color = color);
+    final faces = corners ~/ 4;
+    final indices = Uint16List(faces * 6);
+    for (var face = 0; face < faces; face++) {
+      final first = face * 4;
+      indices.setAll(face * 6, [
+        first,
+        first + 1,
+        first + 2,
+        first,
+        first + 2,
+        first + 3,
+      ]);
     }
-    _movedTops.clear();
-    _sides.reset();
-    _fronts.reset();
-    _tops.reset();
+    final vertices = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      Float32List.fromList(_positions),
+      colors: Int32List.fromList(_colors),
+      indices: indices,
+    );
+    // The corners' own colors, as they are.
+    canvas.drawVertices(vertices, BlendMode.dst, Paint());
+    vertices.dispose();
+    _positions.clear();
+    _colors.clear();
   }
 }
