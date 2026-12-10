@@ -111,21 +111,26 @@ const Duration _rippleGap = Duration(seconds: 15);
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
 
-class _SkyHeaderState extends State<SkyHeader>
-    with SingleTickerProviderStateMixin {
+/// How often a spreading ripple is drawn again: 60 times a second.
+/// Smooth, and on a screen refreshing 90 or 120 times a second, at most
+/// half the work of drawing on every refresh.
+const Duration _rippleFrame = Duration(microseconds: 16667);
+
+class _SkyHeaderState extends State<SkyHeader> {
   /// The ripple now spreading, or null while the land is calm. Between
   /// ripples nothing is drawn, so no frames are made.
   final ValueNotifier<Ripple?> _ripple = ValueNotifier(null);
 
-  /// Spreads the ripple, smoothly, at the screen's own frame rate.
-  late final AnimationController _spread = AnimationController(vsync: this)
-    ..addListener(_spreadOn)
-    ..addStatusListener((status) {
-      if (status == AnimationStatus.completed) {
-        _ripple.value = null;
-        _waitForNext(_rippleGap);
-      }
-    });
+  /// Moves the ripple on, 60 times a second, while it spreads.
+  Timer? _frames;
+
+  /// How long the ripple has spread, in seconds: one frame's time added
+  /// each frame (counted, so a busy phone slows it a little rather than
+  /// making it jump).
+  double _seconds = 0;
+
+  /// How long the ripple spreads, in seconds.
+  double _length = 0;
 
   /// Where the ripple sets off: across the page (0 to 1), and pixels
   /// down it.
@@ -188,36 +193,50 @@ class _SkyHeaderState extends State<SkyHeader>
         ])
           fieldDistance(cornerX - x, cornerY - _from.y),
       ].reduce(max);
-      final seconds = reach * _spreadDelay + _fallSeconds * _slowMotion;
-      _spread.duration = Duration(milliseconds: (seconds * 1000).ceil());
-      _spread.forward(from: 0);
+      _length = reach * _spreadDelay + _fallSeconds * _slowMotion;
+      _seconds = 0;
+      _frames = Timer.periodic(_rippleFrame, (_) => _spreadOn());
     } else {
       _waitForNext(_rippleGap);
     }
   }
 
-  void _spreadOn() => _ripple.value = (
-    across: _from.across,
-    y: _from.y,
-    seconds: _spread.value * _spread.duration!.inMicroseconds / 1e6,
-  );
+  /// Moves the ripple on by a frame, until it has crossed the screen, or
+  /// stops it if it can no longer be seen.
+  void _spreadOn() {
+    if (!mounted) {
+      return;
+    }
+    _seconds += _rippleFrame.inMicroseconds / 1e6;
+    if (_seconds >= _length || !_canMove) {
+      _calm();
+      return;
+    }
+    _ripple.value = (across: _from.across, y: _from.y, seconds: _seconds);
+  }
+
+  /// Ends the ripple: the land is still until the next one.
+  void _calm() {
+    _frames?.cancel();
+    _frames = null;
+    _ripple.value = null;
+    _waitForNext(_rippleGap);
+  }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     // Hidden mid-ripple (another tab, another page): the land calms at
     // once, and no more frames are made for it.
-    if (_spread.isAnimating && !_canMove) {
-      _spread.stop();
-      _ripple.value = null;
-      _waitForNext(_rippleGap);
+    if (_frames != null && !_canMove) {
+      _calm();
     }
   }
 
   @override
   void dispose() {
     _next?.cancel();
-    _spread.dispose();
+    _frames?.cancel();
     _ripple.dispose();
     super.dispose();
   }
@@ -403,13 +422,9 @@ class IsoLandPainter extends CustomPainter {
   /// The land, under a sky [skyHeight] tall, or with none (null): then
   /// all of it as it lies far below the sky.
   void _paintLand(Canvas canvas, Size size, double? skyHeight) {
-    final land = _landFor(size);
-    final path = Path();
-    final paint = Paint();
-    for (final row in land.rows) {
-      for (final block in row) {
-        _drawBlock(canvas, path, paint, block);
-      }
+    final rows = _RowPainter(canvas);
+    for (final row in _landFor(size).rows) {
+      rows.paint(row);
     }
   }
 
@@ -509,61 +524,6 @@ class IsoLandPainter extends CustomPainter {
       rows.add(row);
     }
     return _Land(field, rows, count);
-  }
-
-  /// Draws [block]: its right side, its front, then its top, moved down
-  /// [drop] cells as a whole, its top in [top] (its own color if null),
-  /// with [path] and [paint] used again for every face, so a frame makes
-  /// nothing new.
-  static void _drawBlock(
-    Canvas canvas,
-    Path path,
-    Paint paint,
-    _Block block, {
-    double drop = 0,
-    Color? top,
-  }) {
-    const cell = isoCell;
-    final across = isoCellAcross;
-    // The ground corners around the front one (c): left (l), back (b),
-    // right (r); and the same raised to the block's height.
-    final cx = block.corner.dx;
-    final cy = block.corner.dy + drop * cell;
-    final up = block.height * cell;
-    final lx = cx - across, ly = cy - cell / 2;
-    final rx = cx + across, ry = cy - cell / 2;
-    final by = cy - cell;
-    canvas
-      ..drawPath(
-        path
-          ..reset()
-          ..moveTo(rx, ry)
-          ..lineTo(cx, cy)
-          ..lineTo(cx, cy - up)
-          ..lineTo(rx, ry - up)
-          ..close(),
-        paint..color = block.side,
-      )
-      ..drawPath(
-        path
-          ..reset()
-          ..moveTo(lx, ly)
-          ..lineTo(cx, cy)
-          ..lineTo(cx, cy - up)
-          ..lineTo(lx, ly - up)
-          ..close(),
-        paint..color = block.front,
-      )
-      ..drawPath(
-        path
-          ..reset()
-          ..moveTo(cx, by - up)
-          ..lineTo(rx, ry - up)
-          ..lineTo(cx, cy - up)
-          ..lineTo(lx, ly - up)
-          ..close(),
-        paint..color = top ?? block.top,
-      );
   }
 
   /// Draws [ripple]: from the block where it starts, a fall passes from
@@ -700,8 +660,7 @@ class IsoLandPainter extends CustomPainter {
     final gridPaint = Paint()
       ..color = grid
       ..strokeWidth = 1;
-    final path = Path();
-    final paint = Paint();
+    final rowPainter = _RowPainter(canvas);
     // Rows (of half a cell) beyond a run whose blocks still reach into
     // it: below it, the tallest block bobbed up; above it, a block's
     // front corner lies two rows below its row, and lower still when it
@@ -731,28 +690,12 @@ class IsoLandPainter extends CustomPainter {
         r <= min(land.rows.length - 1, runLastRow - field.firstRow);
         r++
       ) {
-        for (final block in land.rows[r]) {
-          if (block.column < runFirstColumn) {
-            continue;
-          }
-          if (block.column > runLastColumn) {
-            break;
-          }
-          final drop = drops[block.index];
-          _drawBlock(
-            canvas,
-            path,
-            paint,
-            block,
-            drop: drop,
-            // Lit as it goes down, shaded as it bobs up.
-            top: drop == 0
-                ? null
-                : drop > 0
-                ? Color.lerp(block.top, Colors.white, 0.22 * drop)
-                : Color.lerp(block.top, Colors.black, 0.3 * -drop),
-          );
-        }
+        rowPainter.paint(
+          land.rows[r],
+          firstColumn: runFirstColumn,
+          lastColumn: runLastColumn,
+          drops: drops,
+        );
       }
       canvas.restore();
     }
@@ -1074,4 +1017,100 @@ class IsoRipplePainter extends CustomPainter {
   @override
   bool shouldRepaint(IsoRipplePainter old) =>
       old.ripple != ripple || land.shouldRepaint(old.land);
+}
+
+/// Draws rows of blocks, a row at a time: each row's right sides as one
+/// shape, its fronts as one, its tops as one (and the tops of moved
+/// blocks by how far they have moved), rather than three shapes for
+/// each block. Blocks of one row never overlap one another and share
+/// their colors (which depend only on how far down the row lies), so
+/// this draws exactly the same, with a tenth of the drawing calls: the
+/// land is thousands of blocks, drawn again on every frame of a ripple.
+class _RowPainter {
+  _RowPainter(this.canvas);
+
+  final Canvas canvas;
+
+  final Paint _paint = Paint();
+  final Path _sides = Path();
+  final Path _fronts = Path();
+  final Path _tops = Path();
+
+  /// The tops of moved blocks, by how far they have moved (in steps of
+  /// [_litStep] cells), each step lit (down) or shaded (up) alike.
+  final Map<int, Path> _movedTops = {};
+
+  /// The steps the tops of moved blocks are lit in, in cells moved: fine
+  /// enough that no step between two shades can be seen.
+  static const double _litStep = 0.05;
+
+  /// Draws the blocks of [row] in columns [firstColumn] to [lastColumn]
+  /// (all, if not given), each moved down by its drop in [drops] (in
+  /// cells, by the block's index), if given.
+  void paint(
+    List<_Block> row, {
+    int? firstColumn,
+    int? lastColumn,
+    Float64List? drops,
+  }) {
+    const cell = isoCell;
+    final across = isoCellAcross;
+    _Block? first;
+    for (final block in row) {
+      if (firstColumn != null && block.column < firstColumn) {
+        continue;
+      }
+      if (lastColumn != null && block.column > lastColumn) {
+        break;
+      }
+      first ??= block;
+      final drop = drops == null ? 0.0 : drops[block.index];
+      // The ground corners around the front one (c): left (l), back (b),
+      // right (r); and the same raised to the block's height.
+      final cx = block.corner.dx;
+      final cy = block.corner.dy + drop * cell;
+      final up = block.height * cell;
+      final lx = cx - across, ly = cy - cell / 2;
+      final rx = cx + across, ry = cy - cell / 2;
+      final by = cy - cell;
+      _sides
+        ..moveTo(rx, ry)
+        ..lineTo(cx, cy)
+        ..lineTo(cx, cy - up)
+        ..lineTo(rx, ry - up)
+        ..close();
+      _fronts
+        ..moveTo(lx, ly)
+        ..lineTo(cx, cy)
+        ..lineTo(cx, cy - up)
+        ..lineTo(lx, ly - up)
+        ..close();
+      final step = (drop / _litStep).round();
+      (step == 0 ? _tops : (_movedTops[step] ??= Path()))
+        ..moveTo(cx, by - up)
+        ..lineTo(rx, ry - up)
+        ..lineTo(cx, cy - up)
+        ..lineTo(lx, ly - up)
+        ..close();
+    }
+    if (first == null) {
+      return;
+    }
+    canvas
+      ..drawPath(_sides, _paint..color = first.side)
+      ..drawPath(_fronts, _paint..color = first.front)
+      ..drawPath(_tops, _paint..color = first.top);
+    for (final MapEntry(key: step, value: tops) in _movedTops.entries) {
+      final drop = step * _litStep;
+      // Lit as it goes down, shaded as it bobs up.
+      final color = drop > 0
+          ? Color.lerp(first.top, Colors.white, 0.22 * drop)!
+          : Color.lerp(first.top, Colors.black, 0.3 * -drop)!;
+      canvas.drawPath(tops, _paint..color = color);
+    }
+    _movedTops.clear();
+    _sides.reset();
+    _fronts.reset();
+    _tops.reset();
+  }
 }

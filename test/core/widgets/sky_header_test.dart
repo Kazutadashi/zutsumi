@@ -77,14 +77,19 @@ void main() {
       // has crossed the whole screen.
       await tester.binding.delayed(const Duration(milliseconds: 200));
       expect(tester.binding.hasScheduledFrame, isTrue);
+      // Frames come 60 times a second: each 20 ms brings one.
       var frames = 0;
-      while (tester.binding.hasScheduledFrame && frames < 1000) {
-        await tester.pump(const Duration(milliseconds: 50));
+      while (frames < 1000) {
+        await tester.binding.delayed(const Duration(milliseconds: 20));
+        if (!tester.binding.hasScheduledFrame) {
+          break;
+        }
+        await tester.pump();
         frames++;
       }
       // Long enough to cross the 800 × 600 test screen from anywhere:
       // at least the time to reach its nearest far corner.
-      expect(frames * 50, greaterThan(5000));
+      expect(frames * 20, greaterThan(5000));
       expect(frames, lessThan(1000));
       // Then calm for a while, and the next.
       await tester.binding.delayed(const Duration(seconds: 14));
