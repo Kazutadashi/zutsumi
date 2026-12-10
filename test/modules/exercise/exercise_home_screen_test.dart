@@ -240,8 +240,11 @@ void main() {
       await tester.pumpAndSettle();
       List<ExerciseSet> sets() => currentLog().setsOn(todayDate, ids['Squat']!);
 
-      // Reps over weight, for each of the two planned sets.
+      // Reps over weight, for each of the two planned sets, each row
+      // named at its left.
       expect(setFields(), findsNWidgets(4));
+      expect(find.text('reps'), findsOneWidget);
+      expect(find.text('kg'), findsOneWidget);
       // A weight typed first is kept until the reps are typed, then saved
       // with them.
       await typeAndLeave(tester, setFields().at(1), '60');

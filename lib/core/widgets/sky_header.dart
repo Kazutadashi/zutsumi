@@ -103,14 +103,10 @@ bool landscapeMoves = true;
 @visibleForTesting
 bool landscapeAlwaysStill = false;
 
-/// How long a ripple lasts: one after another, each long enough for the
-/// fall to cross a phone's screen from a start in its middle part (20
-/// cells: (20 × 0.105 + 1.08) × 2.5 seconds is about 8).
-const Duration _rippleDuration = Duration(seconds: 8);
-
-/// How often a ripple sets off: one every 8 seconds, each as the one
-/// before ends.
-const Duration _rippleEvery = Duration(seconds: 8);
+/// How long the land stays calm between two ripples. Each ripple itself
+/// lasts as long as it takes to cross the whole screen (see
+/// [_SkyHeaderState._setOff]).
+const Duration _rippleGap = Duration(seconds: 6);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
@@ -122,15 +118,14 @@ class _SkyHeaderState extends State<SkyHeader>
   final ValueNotifier<Ripple?> _ripple = ValueNotifier(null);
 
   /// Spreads the ripple, smoothly, at the screen's own frame rate.
-  late final AnimationController _spread =
-      AnimationController(vsync: this, duration: _rippleDuration)
-        ..addListener(_spreadOn)
-        ..addStatusListener((status) {
-          if (status == AnimationStatus.completed) {
-            _ripple.value = null;
-            _waitForNext(_rippleEvery - _rippleDuration);
-          }
-        });
+  late final AnimationController _spread = AnimationController(vsync: this)
+    ..addListener(_spreadOn)
+    ..addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        _ripple.value = null;
+        _waitForNext(_rippleGap);
+      }
+    });
 
   /// Where the ripple sets off: across the page (0 to 1), and pixels
   /// down it.
@@ -175,23 +170,36 @@ class _SkyHeaderState extends State<SkyHeader>
     if (_canMove) {
       // Anywhere on the screen, below the open sky at its top: under the
       // content too, for it is all one land.
-      final screen = MediaQuery.sizeOf(context).height;
+      final screen = MediaQuery.sizeOf(context);
       final top = widget.clearTop + isoCell * 2;
       _from = (
-        // In the middle part, so it crosses the screen in time.
-        across: 0.2 + 0.6 * _random.nextDouble(),
-        y: top + max(0.0, screen - top - 40) * _random.nextDouble(),
+        across: 0.1 + 0.8 * _random.nextDouble(),
+        y: top + max(0.0, screen.height - top - 40) * _random.nextDouble(),
       );
+      // Long enough for the fall to reach the farthest corner of the
+      // screen, and the blocks there to settle: it always crosses it all.
+      final x = _from.across * screen.width;
+      final reach = [
+        for (final (cornerX, cornerY) in [
+          (0.0, 0.0),
+          (screen.width, 0.0),
+          (0.0, screen.height),
+          (screen.width, screen.height),
+        ])
+          fieldDistance(cornerX - x, cornerY - _from.y),
+      ].reduce(max);
+      final seconds = reach * _spreadDelay + _fallSeconds * _slowMotion;
+      _spread.duration = Duration(milliseconds: (seconds * 1000).ceil());
       _spread.forward(from: 0);
     } else {
-      _waitForNext(_rippleEvery);
+      _waitForNext(_rippleGap);
     }
   }
 
   void _spreadOn() => _ripple.value = (
     across: _from.across,
     y: _from.y,
-    seconds: _spread.value * _rippleDuration.inMicroseconds / 1e6,
+    seconds: _spread.value * _spread.duration!.inMicroseconds / 1e6,
   );
 
   @override
@@ -202,7 +210,7 @@ class _SkyHeaderState extends State<SkyHeader>
     if (_spread.isAnimating && !_canMove) {
       _spread.stop();
       _ripple.value = null;
-      _waitForNext(_rippleEvery);
+      _waitForNext(_rippleGap);
     }
   }
 
@@ -263,11 +271,15 @@ const double _stepHeight = 0.42;
 /// it sinks, as at the foot of Home.
 const double _farBelow = 420;
 
+/// Where the islands' pattern (0 to 1) is low enough for the void: about
+/// a third of the page is empty space, in wide stretches.
+const double _coast = 0.44;
+
 /// The thickness of the lowest slab of land, in cells.
 const double _baseHeight = 0.25;
 
-/// How much slower than [_fallKeys] and [_rippleDelay] the ripple
-/// moves, for a calm, slow-motion look.
+/// How much slower than [_fallKeys] each block falls, for a calm,
+/// slow-motion look.
 const double _slowMotion = 2.5;
 
 /// How far a block drops at the bottom of its fall, in cells.
@@ -275,8 +287,18 @@ const double _rippleHeight = 0.9;
 
 /// How much later a block starts its fall for each cell it is farther
 /// from where the ripple starts, in seconds: as dominoes, each seeming
-/// to pull its neighbors down after it.
-const double _rippleDelay = 0.105;
+/// to pull its neighbors down after it. Quick enough that a ripple
+/// crosses a whole phone screen, top to bottom, in about ten seconds.
+const double _spreadDelay = 0.13;
+
+/// How many cells apart on the field two points are that lie [dx] and
+/// [dy] apart on the page: what a ripple's spread is measured in, so its
+/// rings are flat ellipses lying on the land.
+double fieldDistance(double dx, double dy) {
+  final across = dx / isoCellAcross;
+  final down = dy / (isoCell / 2);
+  return sqrt((across * across + down * down) / 2);
+}
 
 /// The fall every block makes, as (seconds, how far down): down to the
 /// bottom, up past its place, a smaller bob down and up, and still.
@@ -549,7 +571,7 @@ class IsoLandPainter extends CustomPainter {
   /// neighbors down after it. Every block makes the same fall
   /// ([_fallKeys]): down as a whole, its top lit as it goes, then up
   /// past its place in a small bob, and still. How far a block is from
-  /// the start changes only when its fall begins ([_rippleDelay] for
+  /// the start changes only when its fall begins ([_spreadDelay] for
   /// each cell), so the ripple never loses strength as it spreads.
   ///
   /// Only the squares of the page ([_tile] wide) that the moving blocks
@@ -563,23 +585,20 @@ class IsoLandPainter extends CustomPainter {
     if (skyHeight == null) {
       return;
     }
-    // Its time, slowed down (see [_slowMotion]).
-    final seconds = ripple.seconds / _slowMotion;
+    final seconds = ripple.seconds;
     // The blocks moving now, between [inner] and [outer] cells out: the
     // fall has reached them and they are not still yet.
-    final outer = seconds / _rippleDelay;
-    final inner = max(0.0, (seconds - _fallSeconds) / _rippleDelay);
-    // Only on a screen too wide to cross in time does it fade, in its
-    // last second, so nothing stops short.
-    final ending =
-        1 -
-        _smooth(ripple.seconds - (_rippleDuration.inMicroseconds / 1e6 - 1));
+    final outer = seconds / _spreadDelay;
+    final inner = max(
+      0.0,
+      (seconds - _fallSeconds * _slowMotion) / _spreadDelay,
+    );
     final land = _landFor(size);
     final field = land.field;
     final origin = field.origin;
     final bottom = size.height;
     final start = _struckBlock(land, ripple);
-    if (start == null || ending <= 0) {
+    if (start == null) {
       return;
     }
     final fromX = start.corner.dx;
@@ -620,8 +639,10 @@ class IsoLandPainter extends CustomPainter {
         }
         final drop =
             _rippleHeight *
-            ending *
-            _fall(seconds - sqrt(distanceSquared) * _rippleDelay);
+            // Each block's fall, slowed down (see [_slowMotion]).
+            _fall(
+              (seconds - sqrt(distanceSquared) * _spreadDelay) / _slowMotion,
+            );
         if (drop.abs() < _leastDrop) {
           continue;
         }
@@ -819,28 +840,34 @@ class IsoLandPainter extends CustomPainter {
     return fromDepth + (toDepth - fromDepth) * along;
   }
 
-  /// [x] (0 to 1, clamped) eased in and out: slow at both ends.
-  static double _smooth(double x) {
-    final c = x.clamp(0.0, 1.0);
-    return c * c * (3 - 2 * c);
-  }
-
   /// The height of cell (i, j), whose foot is at [across] (0 at the
-  /// left edge, 1 at the right): broad plateaus, a step higher toward
-  /// the right, their edges wandering with the day's seed, with holes
-  /// and the odd higher block here and there. The same land all the way
-  /// down the page, under the sky and under the content alike.
+  /// left edge, 1 at the right): islands of land floating in the void,
+  /// some large, some small, with wide stretches of empty space between
+  /// them; on each, broad plateaus, a step higher toward the right, their
+  /// edges wandering with the day's seed, and the odd hole or higher
+  /// block. The same land all the way down the page.
   double _heightAt(int i, int j, double across) {
+    // Where the islands are: a smooth pattern of broad shapes (about ten
+    // cells across) with finer ones on their edges, so the coasts are
+    // irregular. Below [_coast] there is no land; just above it, only
+    // the lowest slab, a shore.
+    final island =
+        0.65 * _smoothNoise(i / 10, j / 10, seed * 7 + 1) +
+        0.35 * _smoothNoise(i / 4.5, j / 4.5, seed * 7 + 2);
+    if (island < _coast) {
+      return 0;
+    }
     final wobble = Random(seed * 31 + (i ~/ 3) * 7919 + (j ~/ 3) * 104729)
         .nextDouble();
-    // A finer pattern over the plateaus, in patches of two by two cells
-    // and single cells: holes down to the bare grid, and the odd block
-    // a step higher, so the land is not too even.
-    final patch = Random(seed * 17 + (i ~/ 2) * 6151 + (j ~/ 2) * 92821)
-        .nextDouble();
+    // A finer pattern over the plateaus, in single cells: the odd hole
+    // down to the void, and the odd block a step higher, so the land is
+    // not too even.
     final single = Random(seed * 13 + i * 3571 + j * 49157).nextDouble();
-    if (patch < 0.1 || single < 0.04) {
+    if (single < 0.03) {
       return 0;
+    }
+    if (island < _coast + 0.05) {
+      return _baseHeight;
     }
     var level = (across * 4 + (wobble - 0.5) * 1.8).floor();
     if (single > 0.94 && level >= 0) {
@@ -851,6 +878,22 @@ class IsoLandPainter extends CustomPainter {
     }
     // The lowest slab.
     return _baseHeight;
+  }
+
+  /// A smooth random value from 0 to 1 at ([x], [y]), the same for the
+  /// same [salt]: random values at whole numbers, blended smoothly
+  /// between them (value noise).
+  static double _smoothNoise(double x, double y, int salt) {
+    final x0 = x.floor();
+    final y0 = y.floor();
+    double at(int i, int j) =>
+        Random(salt * 1000003 + i * 7919 + j * 104729).nextDouble();
+    double ease(double t) => t * t * (3 - 2 * t);
+    final tx = ease(x - x0);
+    final ty = ease(y - y0);
+    final top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx;
+    final bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx;
+    return top + (bottom - top) * ty;
   }
 
   // The palette's sky is a new list each time, so it is compared color

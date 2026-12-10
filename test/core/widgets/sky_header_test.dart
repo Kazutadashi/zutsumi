@@ -3,9 +3,12 @@
 /// Tests for the landscape's painter (`sky_header.dart`).
 library;
 
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zutsumi/core/iso_palette.dart';
+import 'package:zutsumi/core/widgets/iso_void.dart';
 import 'package:zutsumi/core/widgets/sky_header.dart';
 
 void main() {
@@ -40,7 +43,10 @@ void main() {
             extensions: [IsoPalette.from(Colors.blueGrey, isDark: true)],
           ),
           home: MediaQuery(
-            data: MediaQueryData(disableAnimations: removeAnimations),
+            data: MediaQueryData(
+              size: const Size(800, 600),
+              disableAnimations: removeAnimations,
+            ),
             child: const SkyHeader(
               phase: SkyPhase.day,
               skyHeight: 200,
@@ -60,22 +66,38 @@ void main() {
       landscapeAlwaysStill = true;
     });
 
-    testWidgets('ripples set off after a moment, one every 8 seconds', (
+    testWidgets('a ripple crosses the screen, then a calm, then the next', (
       tester,
     ) async {
       await pumpLandscape(tester);
       // Calm at first: no frames.
       await tester.binding.delayed(const Duration(milliseconds: 1400));
       expect(tester.binding.hasScheduledFrame, isFalse);
-      // The first ripple sets off, and is drawn frame by frame.
+      // The first ripple sets off, and is drawn frame by frame until it
+      // has crossed the whole screen.
       await tester.binding.delayed(const Duration(milliseconds: 200));
       expect(tester.binding.hasScheduledFrame, isTrue);
-      // One after another: still moving 8 seconds on, in the next.
-      for (var frame = 0; frame < 170; frame++) {
+      var frames = 0;
+      while (tester.binding.hasScheduledFrame && frames < 1000) {
         await tester.pump(const Duration(milliseconds: 50));
+        frames++;
       }
+      // Long enough to cross the 800 × 600 test screen from anywhere:
+      // at least the time to reach its nearest far corner.
+      expect(frames * 50, greaterThan(5000));
+      expect(frames, lessThan(1000));
+      // Then calm for a while, and the next.
+      await tester.binding.delayed(const Duration(seconds: 5));
+      expect(tester.binding.hasScheduledFrame, isFalse);
+      await tester.binding.delayed(const Duration(milliseconds: 1500));
       expect(tester.binding.hasScheduledFrame, isTrue);
       await tester.pumpWidget(const SizedBox());
+    });
+
+    test('distance on the field: twice as far down as across, per pixel', () {
+      // A cell's step across is about 13.9 pixels, down 8.
+      expect(fieldDistance(isoCellAcross * 2, 0), closeTo(sqrt2, 1e-9));
+      expect(fieldDistance(0, isoCell), closeTo(sqrt2, 1e-9));
     });
 
     testWidgets('it is still with the setting off', (tester) async {

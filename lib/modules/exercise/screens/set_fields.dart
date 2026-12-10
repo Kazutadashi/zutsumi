@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_state.dart';
 import '../../../core/number_input.dart';
 import '../../../core/units.dart';
+import '../../../core/widgets/section_card.dart' show Spacing;
 import '../../../core/theme.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
@@ -467,8 +468,8 @@ class _SetFieldsState extends State<SetFields> {
             text: isSaved
                 ? (saved == null ? '' : _showWeight(saved))
                 : (pending == null ? '' : _showWeight(pending)),
-            // The weight last used, faintly, or the unit to type in.
-            hint: weightHint == null ? weightUnit : _showWeight(weightHint),
+            // The weight last used, faintly (the unit is at the left).
+            hint: weightHint == null ? null : _showWeight(weightHint),
             isFilled: isSaved ? saved != null : pending != null,
             allowsDecimals: true,
             isLast: index == sets.length + _emptyCount - 1,
@@ -493,7 +494,7 @@ class _SetFieldsState extends State<SetFields> {
     final sets = widget.sets;
     final total = sets.length + _emptyCount;
     final weighted = widget.exercise.withWeight;
-    return Wrap(
+    final setRow = Wrap(
       spacing: 6,
       runSpacing: 6,
       children: [
@@ -552,6 +553,35 @@ class _SetFieldsState extends State<SetFields> {
                   icon: const Icon(Icons.add),
                 ),
         ),
+      ],
+    );
+    if (!weighted) {
+      return setRow;
+    }
+    // With weight, what each row of fields is, at the left: the reps (or
+    // seconds) above, the weight under them, so a set reads at a glance.
+    final label = Theme.of(context).textTheme.labelMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    Widget rowLabel(String text) => SizedBox(
+      height: _boxHeight,
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Text(text, style: label),
+      ),
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            rowLabel(_unit),
+            const SizedBox(height: 4),
+            rowLabel(weightUnit),
+          ],
+        ),
+        const SizedBox(width: Spacing.small),
+        Expanded(child: setRow),
       ],
     );
   }
