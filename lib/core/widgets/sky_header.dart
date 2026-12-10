@@ -119,10 +119,14 @@ class _SkyHeaderState extends State<SkyHeader>
   /// ripples nothing is drawn, so no frames are made.
   final ValueNotifier<Ripple?> _ripple = ValueNotifier(null);
 
-  /// Moves the ripple on at every refresh of the screen while it
-  /// spreads, in step with it, so every frame lands evenly. (Drawing the
-  /// still land is one picture, so each frame is cheap.)
+  /// Moves the ripple on in step with the screen's refresh while it
+  /// spreads, so frames land evenly: at every refresh up to 90 a second,
+  /// at every other one on faster screens (60 a second on a 120 Hz one),
+  /// which leaves each frame twice the time to be drawn, so none is late.
   late final Ticker _frames = createTicker(_spreadOn);
+
+  /// When the ripple was last moved on, by [_frames]' clock.
+  Duration _lastFrame = Duration.zero;
 
   /// How long the ripple spreads, in seconds.
   double _length = 0;
@@ -189,6 +193,7 @@ class _SkyHeaderState extends State<SkyHeader>
           fieldDistance(cornerX - x, cornerY - _from.y),
       ].reduce(max);
       _length = reach * _spreadDelay + _fallSeconds * _slowMotion;
+      _lastFrame = Duration.zero;
       _frames.start();
     } else {
       _waitForNext(_rippleGap);
@@ -206,6 +211,13 @@ class _SkyHeaderState extends State<SkyHeader>
       _calm();
       return;
     }
+    // Less than 10 ms since the last: a refresh of a fast screen, left
+    // out.
+    if (elapsed != Duration.zero &&
+        elapsed - _lastFrame < const Duration(milliseconds: 10)) {
+      return;
+    }
+    _lastFrame = elapsed;
     _ripple.value = (across: _from.across, y: _from.y, seconds: seconds);
   }
 
