@@ -85,6 +85,24 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
 
   late String _unit = widget.food?.measuredIn ?? 'g';
 
+  /// Whether the values were checked against a source: see
+  /// `Food.verified`. Null while not said.
+  late bool? _verified = widget.food?.verified;
+
+  /// Nutrients the form has no field for (one Zutsumi does not list, from
+  /// a pasted label or another tool), kept so saving never drops them:
+  /// the food's own, per 100 g or ml.
+  late final Map<String, double> _otherPer100 = {
+    for (final MapEntry(:key, :value)
+        in widget.food?.nutrientsPer100.values.entries ??
+            const <MapEntry<String, double>>[])
+      if (key != energyKey && !_nutrientFields.containsKey(key)) key: value,
+  };
+
+  /// The same from a pasted label, as typed: per serving or per 100, as
+  /// the form's fields are.
+  final Map<String, double> _otherAsTyped = {};
+
   /// Whether the nutrition values are per 100 g (or ml) rather than per
   /// serving. Only matters when a serving size is filled in; without one,
   /// values are always per 100.
@@ -204,6 +222,15 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
         _ingredientsField.text = ingredients;
         filled++;
       }
+      _verified = reading.verified ?? _verified;
+      _otherAsTyped
+        ..clear()
+        ..addAll({
+          for (final MapEntry(:key, :value) in reading.nutrients.entries)
+            if (key != energyKey && !_nutrientFields.containsKey(key))
+              key: value,
+        });
+      filled += _otherAsTyped.length;
       _isShowingMore = moreNutrientKeys.any(
         (key) => reading.nutrients.containsKey(key),
       );
@@ -274,6 +301,9 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
         values[entry.key] = value;
       }
     }
+    for (final MapEntry(:key, :value) in _otherAsTyped.entries) {
+      values.putIfAbsent(key, () => value);
+    }
     return _energyProblem == null && _nutrientProblems.isEmpty ? values : null;
   }
 
@@ -286,11 +316,12 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
     if (_nameProblem != null || _servingProblem != null || values == null) {
       return;
     }
-    final per100 = nutrientsPer100From(
+    final converted = nutrientsPer100From(
       values,
       isPer100: !_isPerServing,
       serving: serving,
     )!;
+    final per100 = Nutrients({..._otherPer100, ...converted.values});
 
     final actions = FoodActions(widget.appState);
     final food = widget.food;
@@ -303,6 +334,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
           nutrientsPer100: per100,
           serving: serving,
           ingredients: _ingredientsField.text,
+          verified: _verified,
         );
         newFoodId = event.id;
         return;
@@ -314,6 +346,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
         serving: serving,
         removeServing: serving == null && food.serving != null,
         ingredients: _ingredientsField.text,
+        verified: _verified,
       );
     });
     if (saved && mounted) {
@@ -344,6 +377,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   String _snapshot() => [
     _nameField.text,
     _ingredientsField.text,
+    '$_verified',
     _servingField.text,
     _weightField.text,
     _unit,
@@ -498,6 +532,16 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Ingredients, as on the label',
                   ),
+                ),
+                // Checked against a label or other source (ticked), an
+                // estimate (empty), or not said (a dash). Square, as the
+                // app has no round shapes.
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  tristate: true,
+                  title: const Text('Values verified'),
+                  value: _verified,
+                  onChanged: (value) => setState(() => _verified = value),
                 ),
               ],
             ),

@@ -40,9 +40,11 @@ Potato chips,g,serving,chips,9,28,150,9,1.5,15,1,1,2,170,"Potatoes, sunflower oi
 | `measured_in` | `g` or `ml`. Anything else is taken as `g`. |
 | `per` | `serving` if the values are per serving, `100` if per 100 g or 100 ml. Per serving if left empty. The one column `foods.csv` does not have: it lets the numbers be copied as the label prints them, and Zutsumi, not the assistant, works out the values per 100. |
 | `serving_unit`, `serving_count`, `serving_amount` | `serving_count` pieces of `serving_unit` weigh `serving_amount` (in `measured_in` units). "2/3 cup (55 g)" is `cup`, `0.667`, `55`. |
-| a nutrient, such as `fat_g` | Its value per `per`, in the unit its name ends in. Only the nutrients the label shows need a column. `energy_kj` is turned into kcal if there is no `energy_kcal`; salt is worked out from `sodium_mg` if not given. |
+| a nutrient, such as `fat_g` | Its value per `per`, in the unit its name ends in. Only the nutrients the label shows need a column. `energy_kj` is turned into kcal if there is no `energy_kcal`; salt is worked out from `sodium_mg` if not given. Any column named as a nutrient (lower-case words joined by `_`, then `_g`, `_mg`, `_ug` or `_kcal`) is kept, even one Zutsumi does not list, such as `inositol_mg`. |
+| a % Daily Value, such as `selenium_ug_pct_dv` | For a nutrient the label gives only as a percentage of the Daily Value: the percentage, as a plain number. Zutsumi turns it into the amount with the FDA's Daily Value (for adults and children 4 and older): 25 for selenium is 13.75 µg. If the amount is given too, the amount is used. |
 | a nutrient per 100, such as `fat_g_per_100` | Its value per 100, whatever `per` says: the food list's own columns. So rows copied from a `foods.csv` (yours, or the shared list in `foods/`), with its header line, work as they are. |
 | `ingredients` | The ingredients, as on the label, in double quotes. |
+| `verified` | `1` if the values were checked against a real source (the label, the maker's website, a nutrition database), `0` if any are an estimate. Saved with the food, and shown (and changeable) in its form as "Values verified". |
 
 Details:
 
@@ -54,8 +56,10 @@ Details:
 - With several rows, the first is read (a meal reads them all, below).
 - The food list's bookkeeping columns (`food_id`, `deleted`,
   `created_at`, `updated_at`, `updated_by`) are skipped. Any other
-  column Zutsumi does not know (a `brand`, a misspelled nutrient) is listed
-  under the box as "Not used", so nothing is dropped silently.
+  column that is not a nutrient (a `brand`) is listed under the box as
+  "Not used", so nothing is dropped silently. A misspelled nutrient
+  (`protien_g`) is kept as a nutrient of its own, and shown with the
+  others, so it can be seen and corrected.
 - Text that is not CSV in this shape is read as label text (below).
 
 

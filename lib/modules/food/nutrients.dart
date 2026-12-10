@@ -10,8 +10,15 @@ import '../../core/number_input.dart';
 
 /// One kind of nutrient: its name in the data, on screen, and its unit.
 class NutrientKind {
-  /// Creates a nutrient kind, which is [partOf] another, if given.
-  const NutrientKind(this.key, this.label, this.unit, {this.partOf});
+  /// Creates a nutrient kind, which is [partOf] another, if given, with
+  /// its FDA [dailyValue], if it has one.
+  const NutrientKind(
+    this.key,
+    this.label,
+    this.unit, {
+    this.partOf,
+    this.dailyValue,
+  });
 
   /// The field name in the data, for example `proteins_g`.
   final String key;
@@ -27,6 +34,12 @@ class NutrientKind {
   /// it just under that one, a little indented. In the data it is a
   /// nutrient of its own, with its own column over time.
   final String? partOf;
+
+  /// The FDA's Daily Value, in [unit], for adults and children 4 years
+  /// and older (21 CFR 101.9(c)(8)(iv) and (c)(9), as revised in 2016),
+  /// or null if it has none. A label's "% Daily Value" is a share of
+  /// this, so it turns a percentage into an amount.
+  final double? dailyValue;
 }
 
 /// Energy for people, in whole kilocalories with a thousands separator,
@@ -49,23 +62,31 @@ const String sodiumKey = 'sodium_mg';
 const double saltPerSodium = 2.5;
 
 /// Every nutrient Zutsumi knows, in the order they are shown, as on a
-/// label: energy and the macronutrients first, then fats, minerals and
-/// vitamins. Each field name ends in its unit (`_g`, `_mg`, `_ug` for
-/// micrograms).
+/// label: energy and the macronutrients first, then fats, minerals,
+/// vitamins, and caffeine. Each field name ends in its unit (`_g`,
+/// `_mg`, `_ug` for micrograms). With the minerals and vitamins the FDA
+/// recognizes on labels (all those with a Daily Value, and fluoride).
 const List<NutrientKind> allNutrientKinds = [
   NutrientKind(energyKey, 'Energy', 'kcal'),
-  NutrientKind('proteins_g', 'Protein', 'g'),
-  NutrientKind('carbohydrates_g', 'Carbohydrates', 'g'),
+  NutrientKind('proteins_g', 'Protein', 'g', dailyValue: 50),
+  NutrientKind('carbohydrates_g', 'Carbohydrates', 'g', dailyValue: 275),
   NutrientKind('sugars_g', 'Sugars', 'g', partOf: 'carbohydrates_g'),
   NutrientKind(
     'added_sugars_g',
     'Added sugars',
     'g',
     partOf: 'carbohydrates_g',
+    dailyValue: 50,
   ),
-  NutrientKind('fiber_g', 'Fiber', 'g'),
-  NutrientKind('fat_g', 'Fat', 'g'),
-  NutrientKind('saturated_fat_g', 'Saturated fat', 'g', partOf: 'fat_g'),
+  NutrientKind('fiber_g', 'Fiber', 'g', dailyValue: 28),
+  NutrientKind('fat_g', 'Fat', 'g', dailyValue: 78),
+  NutrientKind(
+    'saturated_fat_g',
+    'Saturated fat',
+    'g',
+    partOf: 'fat_g',
+    dailyValue: 20,
+  ),
   NutrientKind(
     'monounsaturated_fat_g',
     'Monounsaturated fat',
@@ -79,26 +100,43 @@ const List<NutrientKind> allNutrientKinds = [
     partOf: 'fat_g',
   ),
   NutrientKind('trans_fat_g', 'Trans fat', 'g', partOf: 'fat_g'),
-  NutrientKind('cholesterol_mg', 'Cholesterol', 'mg'),
+  NutrientKind('cholesterol_mg', 'Cholesterol', 'mg', dailyValue: 300),
   NutrientKind('salt_g', 'Salt', 'g'),
-  NutrientKind('sodium_mg', 'Sodium', 'mg'),
-  NutrientKind('potassium_mg', 'Potassium', 'mg'),
-  NutrientKind('calcium_mg', 'Calcium', 'mg'),
-  NutrientKind('iron_mg', 'Iron', 'mg'),
-  NutrientKind('magnesium_mg', 'Magnesium', 'mg'),
-  NutrientKind('zinc_mg', 'Zinc', 'mg'),
-  NutrientKind('phosphorus_mg', 'Phosphorus', 'mg'),
-  NutrientKind('vitamin_a_ug', 'Vitamin A', 'µg'),
-  NutrientKind('vitamin_c_mg', 'Vitamin C', 'mg'),
-  NutrientKind('vitamin_d_ug', 'Vitamin D', 'µg'),
-  NutrientKind('vitamin_e_mg', 'Vitamin E', 'mg'),
-  NutrientKind('vitamin_k_ug', 'Vitamin K', 'µg'),
-  NutrientKind('thiamin_mg', 'Thiamin (B1)', 'mg'),
-  NutrientKind('riboflavin_mg', 'Riboflavin (B2)', 'mg'),
-  NutrientKind('niacin_mg', 'Niacin (B3)', 'mg'),
-  NutrientKind('vitamin_b6_mg', 'Vitamin B6', 'mg'),
-  NutrientKind('folate_ug', 'Folate', 'µg'),
-  NutrientKind('vitamin_b12_ug', 'Vitamin B12', 'µg'),
+  NutrientKind('sodium_mg', 'Sodium', 'mg', dailyValue: 2300),
+  NutrientKind('potassium_mg', 'Potassium', 'mg', dailyValue: 4700),
+  NutrientKind('calcium_mg', 'Calcium', 'mg', dailyValue: 1300),
+  NutrientKind('iron_mg', 'Iron', 'mg', dailyValue: 18),
+  NutrientKind('magnesium_mg', 'Magnesium', 'mg', dailyValue: 420),
+  NutrientKind('zinc_mg', 'Zinc', 'mg', dailyValue: 11),
+  NutrientKind('phosphorus_mg', 'Phosphorus', 'mg', dailyValue: 1250),
+  NutrientKind('iodine_ug', 'Iodine', 'µg', dailyValue: 150),
+  NutrientKind('selenium_ug', 'Selenium', 'µg', dailyValue: 55),
+  NutrientKind('copper_mg', 'Copper', 'mg', dailyValue: 0.9),
+  NutrientKind('manganese_mg', 'Manganese', 'mg', dailyValue: 2.3),
+  NutrientKind('chromium_ug', 'Chromium', 'µg', dailyValue: 35),
+  NutrientKind('molybdenum_ug', 'Molybdenum', 'µg', dailyValue: 45),
+  NutrientKind('chloride_mg', 'Chloride', 'mg', dailyValue: 2300),
+  NutrientKind('fluoride_mg', 'Fluoride', 'mg'),
+  NutrientKind('vitamin_a_ug', 'Vitamin A', 'µg', dailyValue: 900),
+  NutrientKind('vitamin_c_mg', 'Vitamin C', 'mg', dailyValue: 90),
+  NutrientKind('vitamin_d_ug', 'Vitamin D', 'µg', dailyValue: 20),
+  NutrientKind('vitamin_e_mg', 'Vitamin E', 'mg', dailyValue: 15),
+  NutrientKind('vitamin_k_ug', 'Vitamin K', 'µg', dailyValue: 120),
+  NutrientKind('thiamin_mg', 'Thiamin (B1)', 'mg', dailyValue: 1.2),
+  NutrientKind('riboflavin_mg', 'Riboflavin (B2)', 'mg', dailyValue: 1.3),
+  NutrientKind('niacin_mg', 'Niacin (B3)', 'mg', dailyValue: 16),
+  NutrientKind(
+    'pantothenic_acid_mg',
+    'Pantothenic acid (B5)',
+    'mg',
+    dailyValue: 5,
+  ),
+  NutrientKind('vitamin_b6_mg', 'Vitamin B6', 'mg', dailyValue: 1.7),
+  NutrientKind('biotin_ug', 'Biotin (B7)', 'µg', dailyValue: 30),
+  NutrientKind('folate_ug', 'Folate', 'µg', dailyValue: 400),
+  NutrientKind('vitamin_b12_ug', 'Vitamin B12', 'µg', dailyValue: 2.4),
+  NutrientKind('choline_mg', 'Choline', 'mg', dailyValue: 550),
+  NutrientKind('caffeine_mg', 'Caffeine', 'mg'),
 ];
 
 /// Matches a nutrient field name: words joined by `_`, ending in a unit

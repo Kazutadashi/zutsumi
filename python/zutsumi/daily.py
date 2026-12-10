@@ -84,7 +84,9 @@ def daily(events):
     habits = entries.groupby("date")
     result["habits_done"] = habits["value"].apply(lambda values: (values == True).sum())  # noqa: E712
     result["habits_marked"] = habits.size()
-    result = result.join(food).join(sleep)
+    # Copied whole after the join, so the columns added next go into one
+    # block rather than many (pandas warns of a fragmented table).
+    result = result.join(food).join(sleep).copy()
     result["exercise_sets"] = exercise.groupby("date").size()
     result["steps"] = walked.set_index("date")["steps"].astype("Int64")
     result["weight_kg"] = weighed.set_index("date")["weight_kg"]

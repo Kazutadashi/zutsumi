@@ -26,6 +26,7 @@ class Food {
     required this.serving,
     required this.isDeleted,
     this.ingredients,
+    this.verified,
   });
 
   /// The food's id.
@@ -45,6 +46,11 @@ class Food {
 
   /// The ingredients as written on the label, if known.
   final String? ingredients;
+
+  /// Whether the values were checked against a source (a label, the
+  /// maker's site, a nutrition database): true, false if they are an
+  /// estimate, or null if not said. The `verified` column, 1 or 0.
+  final bool? verified;
 
   /// Whether the food was deleted. Entries that used it keep their own
   /// copy of its name and nutrients.

@@ -29,6 +29,14 @@ NUTRIENTS = [
     "magnesium_mg",
     "zinc_mg",
     "phosphorus_mg",
+    "iodine_ug",
+    "selenium_ug",
+    "copper_mg",
+    "manganese_mg",
+    "chromium_ug",
+    "molybdenum_ug",
+    "chloride_mg",
+    "fluoride_mg",
     "vitamin_a_ug",
     "vitamin_c_mg",
     "vitamin_d_ug",
@@ -37,9 +45,13 @@ NUTRIENTS = [
     "thiamin_mg",
     "riboflavin_mg",
     "niacin_mg",
+    "pantothenic_acid_mg",
     "vitamin_b6_mg",
+    "biotin_ug",
     "folate_ug",
     "vitamin_b12_ug",
+    "choline_mg",
+    "caffeine_mg",
 ]
 
 
@@ -67,8 +79,10 @@ def foods(food_table=()):
     Columns: ``food_id``, ``name``, ``measured_in`` (``"g"`` or
     ``"ml"``), ``serving_unit``, ``serving_count``, ``serving_amount``
     (for example 9 "chips" weigh 28 g), one ``<nutrient>_per_100``
-    column per nutrient, ``ingredients`` (as on the label), ``deleted``,
-    ``recorded_utc`` (when the food was made).
+    column per nutrient, ``ingredients`` (as on the label), ``verified``
+    (True if the values were checked against a source, False if they are
+    an estimate, empty if not said), ``deleted``, ``recorded_utc`` (when
+    the food was made).
     """
     per_100 = [
         {
@@ -91,13 +105,14 @@ def foods(food_table=()):
             "serving_amount": _from_text(row.get("serving_amount")) if has_serving else float("nan"),
             **{f"{nutrient}_per_100": values.get(nutrient, float("nan")) for nutrient in nutrients_list},
             "ingredients": row.get("ingredients") or None,
+            "verified": {"1": True, "0": False}.get(row.get("verified")),
             "deleted": row.get("deleted") == "true",
             "recorded_utc": pd.to_datetime(row.get("created_at") or None, utc=True, errors="coerce"),
         })
     columns = (
         ["food_id", "name", "measured_in", "serving_unit", "serving_count", "serving_amount"]
         + [f"{nutrient}_per_100" for nutrient in nutrients_list]
-        + ["ingredients", "deleted", "recorded_utc"]
+        + ["ingredients", "verified", "deleted", "recorded_utc"]
     )
     return table(rows, columns)
 

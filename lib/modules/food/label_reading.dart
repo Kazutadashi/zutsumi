@@ -15,6 +15,7 @@ class LabelReading {
     required this.isPer100,
     required this.nutrients,
     this.ingredients,
+    this.verified,
     this.unusedNames = const [],
   });
 
@@ -35,6 +36,11 @@ class LabelReading {
 
   /// The ingredients, as written after "Ingredients:", if given.
   final String? ingredients;
+
+  /// Whether the values were checked against a source (a label, the
+  /// maker's site, a nutrition database), false if they are an estimate,
+  /// or null if not said.
+  final bool? verified;
 
   /// Columns in pasted CSV that Zutsumi does not know, so they were left
   /// out, such as a misspelled nutrient. Shown, so nothing is dropped

@@ -114,11 +114,11 @@ void main() {
         matching: find.byType(TextField),
       ),
       'Here is the label:\n```csv\n'
-      'name,measured_in,per,energy_kcal,proteins_g,protien_g\n'
-      'Rolled oats,g,100,389,13.2,1\n```',
+      'name,measured_in,per,energy_kcal,proteins_g,brnad\n'
+      'Rolled oats,g,100,389,13.2,Oats Co\n```',
     );
     await tester.pump();
-    expect(find.text('Not used (unknown names): protien_g'), findsOneWidget);
+    expect(find.text('Not used (unknown names): brnad'), findsOneWidget);
     await tester.tap(find.text('Fill in 3 values'));
     await tester.pumpAndSettle();
 

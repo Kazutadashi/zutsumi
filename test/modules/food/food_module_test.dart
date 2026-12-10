@@ -247,6 +247,23 @@ Ibuprofen,g,serving,tablets,1,0.233,0,,3
     expect(entry.amount, 0.7);
   });
 
+  test('a pasted food keeps a nutrient not listed, and verified', () async {
+    final meal = readMealCsv('''
+name,measured_in,per,energy_kcal,inositol_mg,selenium_ug_pct_dv,verified,amount
+Energy drink,ml,100,45,20,10,1,250
+''')!;
+    await actions.logMeal(date: day, time: null, items: meal.items);
+
+    final food = (await diaryFromDisk()).foods.values.single;
+    expect(food.verified, isTrue);
+    expect(food.nutrientsPer100.values['inositol_mg'], 20);
+    expect(food.nutrientsPer100.values['selenium_ug'], 5.5);
+    final table = File('${dataFolder.path}/tables/foods.csv')
+        .readAsStringSync();
+    expect(table, contains('inositol_mg_per_100'));
+    expect(table.split('\n').first, contains(',verified,'));
+  });
+
   test('a food named twice in a pasted meal is added once', () async {
     final meal = readMealCsv('''
 name,measured_in,per,serving_unit,serving_count,serving_amount,energy_kcal,amount,unit_count

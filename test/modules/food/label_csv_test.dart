@@ -56,11 +56,34 @@ Hope this helps!
     expect(reading.unusedNames, ['brand']);
   });
 
-  test('an unknown column is shown as not used', () {
+  test('a nutrient not listed is kept; a column of no use is listed', () {
     final reading = readLabelCsv(
-      'name,per,energy_kcal,vitamin_q_mg\nTea,100,1,3\n',
+      'name,per,energy_kcal,inositol_mg,colour\nTea,100,1,3,green\n',
     )!;
-    expect(reading.unusedNames, ['vitamin_q_mg']);
+    expect(reading.nutrients['inositol_mg'], 3);
+    expect(reading.unusedNames, ['colour']);
+  });
+
+  test('a % Daily Value becomes an amount; an amount given wins', () {
+    final reading = readLabelCsv(
+      'name,per,energy_kcal,selenium_ug_pct_dv,vitamin_d_ug,vitamin_d_ug_pct_dv,'
+      'caffeine_pct_dv\nTea,serving,1,25,2,50,10\n',
+    )!;
+    // 25% of selenium's 55 µg.
+    expect(reading.nutrients['selenium_ug'], 13.75);
+    // The label's amount, not 50% of 20 µg.
+    expect(reading.nutrients['vitamin_d_ug'], 2);
+    // Caffeine has no Daily Value: the column is of no use.
+    expect(reading.nutrients.containsKey('caffeine_mg'), isFalse);
+    expect(reading.unusedNames, ['caffeine_pct_dv']);
+  });
+
+  test('verified is read as 1 or 0, empty when not said', () {
+    LabelReading read(String cell) =>
+        readLabelCsv('name,per,energy_kcal,verified\nTea,100,1,$cell\n')!;
+    expect(read('1').verified, isTrue);
+    expect(read('0').verified, isFalse);
+    expect(read('').verified, isNull);
   });
 
   test('text that is not a CSV of foods is left to the other readers', () {

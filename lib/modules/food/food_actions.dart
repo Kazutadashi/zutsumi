@@ -42,6 +42,7 @@ class FoodActions {
     required Nutrients nutrientsPer100,
     FoodServing? serving,
     String? ingredients,
+    bool? verified,
   }) async {
     final text = ingredients?.trim() ?? '';
     final food = Food(
@@ -52,6 +53,7 @@ class FoodActions {
       serving: serving,
       isDeleted: false,
       ingredients: text.isEmpty ? null : text,
+      verified: verified,
     );
     await appState.saveTableRow(foodTableSpec, foodToRow(food));
     return food;
@@ -68,6 +70,7 @@ class FoodActions {
     FoodServing? serving,
     bool removeServing = false,
     String? ingredients,
+    bool? verified,
   }) async {
     final before = FoodDiary.of(appState).foods[foodId];
     if (before == null) {
@@ -84,6 +87,7 @@ class FoodActions {
       ingredients: text == null
           ? before.ingredients
           : (text.isEmpty ? null : text),
+      verified: verified ?? before.verified,
     );
     await appState.saveTableRow(foodTableSpec, foodToRow(food));
     return food;
@@ -256,6 +260,7 @@ class FoodActions {
           serving: item.serving,
           isDeleted: false,
           ingredients: text.isEmpty ? null : text,
+          verified: item.label.verified,
         );
       }
       if (newFoods.isNotEmpty) {

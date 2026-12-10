@@ -15,7 +15,7 @@ void main() {
       'vitamin_b5_mg': 1.5,
       // Not a nutrient name, or not a number: ignored.
       'brand': 'Oats Co',
-      'biotin_ug': 'lots',
+      'vitamin_q_ug': 'lots',
     })!;
 
     expect(nutrients.values, {

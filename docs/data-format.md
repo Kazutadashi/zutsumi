@@ -715,6 +715,7 @@ every table follows):
 | `serving_unit`, `serving_count`, `serving_amount` | The label's serving size, such as 9 `chips` weighing 28 (g): see "Serving size" below. Empty when the label gives none. |
 | `<nutrient>_per_100` | One column per nutrient (the field names under "Nutrients"), per 100 g or 100 ml, such as `proteins_g_per_100`. Empty when the label does not give it. |
 | `ingredients` | The ingredients, as written on the label. |
+| `verified` | `1` if the values were checked against a source (the label itself, the maker's website, a nutrition database), `0` if any of them are an estimate, empty if not said. |
 | `deleted`, `created_at`, `updated_at`, `updated_by` | Kept by the app (see "Object tables"). |
 
 Example (one row, shortened):
@@ -768,6 +769,14 @@ holds the same table and writes it into every export.
 | `magnesium_mg` | magnesium | `mg` | `MG` | 1090 (304) |
 | `zinc_mg` | zinc | `mg` | `ZN` | 1095 (309) |
 | `phosphorus_mg` | phosphorus | `mg` | `P` | 1091 (305) |
+| `iodine_ug` | iodine | `ug` | `ID` | – |
+| `selenium_ug` | selenium | `ug` | `SE` | – |
+| `copper_mg` | copper | `mg` | `CU` (given in µg there) | – |
+| `manganese_mg` | manganese | `mg` | `MN` (given in µg there) | – |
+| `chromium_ug` | chromium | `ug` | `CR` | – |
+| `molybdenum_ug` | molybdenum | `ug` | `MO` | – |
+| `chloride_mg` | chloride | `mg` | `CLD` | – |
+| `fluoride_mg` | fluoride | `mg` | `FD` | – |
 | `vitamin_a_ug` | vitamin A, as on labels | `ug` | – | 1106 (320), as RAE |
 | `vitamin_c_mg` | vitamin C | `mg` | `VITC` | 1162 (401) |
 | `vitamin_d_ug` | vitamin D (D2 + D3) | `ug` | `VITD` | 1114 (328) |
@@ -779,6 +788,15 @@ holds the same table and writes it into every export.
 | `vitamin_b6_mg` | vitamin B6 | `mg` | `VITB6A` | 1175 (415) |
 | `folate_ug` | folate, as on labels (usually dietary folate equivalents) | `ug` | `FOLDFE` | 1190 (435) |
 | `vitamin_b12_ug` | vitamin B12 | `ug` | `VITB12` | 1178 (418) |
+| `pantothenic_acid_mg` | pantothenic acid | `mg` | `PANTAC` | – |
+| `biotin_ug` | biotin | `ug` | `BIOT` | – |
+| `choline_mg` | choline, total | `mg` | `CHOLN` (given in µg there) | – |
+| `caffeine_mg` | caffeine | `mg` | `CAFFN` | – |
+
+The minerals and vitamins are all those the FDA recognizes on US labels
+(every one with a Daily Value, and fluoride). For the ones added in
+2026-12, USDA codes are not given: they could not be confirmed from an
+official USDA source.
 
 Labels do not always say which form of a vitamin they count, so the
 codes for vitamins A, E, K and folate are the closest match, with the

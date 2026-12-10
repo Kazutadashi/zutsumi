@@ -18,7 +18,14 @@
 /// (yours, or the shared list in `foods/`) work too. A meal adds
 /// `amount` (how much was eaten, in g or ml), or `unit_count` (how many
 /// of the food's `serving_unit`, such as 3 pills), and optionally `time`.
-/// See `docs/food-labels.md`.
+///
+/// Any column named as a nutrient (words, then its unit: `_g`, `_mg`,
+/// `_ug`, `_kcal`) is read, listed or not, so a nutrient Zutsumi does not
+/// list yet is kept rather than dropped. A label that gives only a
+/// "% Daily Value" can be copied as `<nutrient>_pct_dv` (such as
+/// `selenium_ug_pct_dv`), which is turned into an amount with the FDA's
+/// Daily Value. `verified` is 1 if the values were checked against a
+/// source, 0 if they are an estimate. See `docs/food-labels.md`.
 library;
 
 import '../../core/clock_time.dart';
@@ -53,6 +60,7 @@ final Set<String> _knownColumns = {
   'amount',
   'unit_count',
   'time',
+  'verified',
   foodTableSpec.idColumn,
   ...rowInfoColumns,
 };
@@ -118,25 +126,35 @@ List<Map<String, String>>? _readRows(String text) {
   ];
 }
 
-/// Whether [column] holds a nutrient Zutsumi lists, with or without the
-/// per-100 ending, or energy in kJ. Others (a misspelled `protien_g`)
-/// are shown as not used, never saved as a nutrient of their own.
+/// The ending of a column holding a nutrient's "% Daily Value".
+const String _percentOfDailyValue = '_pct_dv';
+
+/// Whether [column] holds a nutrient: named as one (see
+/// [isNutrientKey]), listed or not, with or without the per-100 ending;
+/// energy in kJ; or a "% Daily Value" of a nutrient that has one.
 bool _isNutrientColumn(String column) {
+  if (column.endsWith(_percentOfDailyValue)) {
+    return _dailyValueOf(column) != null;
+  }
   final key = column.endsWith(_per100)
       ? column.substring(0, column.length - _per100.length)
       : column;
-  return key == 'energy_kj' || _listedNutrients.contains(key);
+  return key == 'energy_kj' || isNutrientKey(key);
 }
 
-/// The nutrients Zutsumi lists, by field name.
-final Set<String> _listedNutrients = {
-  for (final kind in allNutrientKinds) kind.key,
-};
+/// The nutrient and its Daily Value for a "% Daily Value" [column], or
+/// null if the nutrient has none.
+(String, double)? _dailyValueOf(String column) {
+  final key = column.substring(0, column.length - _percentOfDailyValue.length);
+  final dailyValue = nutrientKindOf(key)?.dailyValue;
+  return dailyValue == null ? null : (key, dailyValue);
+}
 
 /// The label in [row]. Empty cells are not known: nothing is guessed.
 LabelReading _labelFrom(Map<String, String> row) {
   final plain = <String, double>{};
   final per100 = <String, double>{};
+  final fromDailyValues = <String, double>{};
   final unused = <String>[];
   for (final MapEntry(key: column, :value) in row.entries) {
     if (_isNutrientColumn(column)) {
@@ -144,7 +162,15 @@ LabelReading _labelFrom(Map<String, String> row) {
       if (number == null) {
         continue;
       }
-      if (column.endsWith(_per100)) {
+      final dailyValue = column.endsWith(_percentOfDailyValue)
+          ? _dailyValueOf(column)
+          : null;
+      if (dailyValue != null) {
+        // A percentage of the Daily Value, on the same basis (`per`) as
+        // the other values: 25% of selenium's 55 µg is 13.75 µg.
+        final (key, amount) = dailyValue;
+        fromDailyValues[key] = number / 100 * amount;
+      } else if (column.endsWith(_per100)) {
         per100[column.substring(0, column.length - _per100.length)] = number;
       } else {
         plain[column] = number;
@@ -159,6 +185,14 @@ LabelReading _labelFrom(Map<String, String> row) {
   if (per100.isNotEmpty) {
     unused.addAll(plain.keys);
   }
+  // An amount given beside a percentage wins: it is what the label says.
+  for (final MapEntry(:key, :value) in fromDailyValues.entries) {
+    if (per100.isEmpty) {
+      plain.putIfAbsent(key, () => value);
+    } else {
+      unused.add('$key$_percentOfDailyValue');
+    }
+  }
   final name = row['name'] ?? '';
   final ingredients = row['ingredients'] ?? '';
   return LabelReading(
@@ -172,6 +206,11 @@ LabelReading _labelFrom(Map<String, String> row) {
     isPer100: isPer100,
     nutrients: _withWorkedOut(per100.isNotEmpty ? per100 : plain),
     ingredients: ingredients.isEmpty ? null : ingredients,
+    verified: switch ((row['verified'] ?? '').toLowerCase()) {
+      '1' || 'true' || 'yes' => true,
+      '0' || 'false' || 'no' => false,
+      _ => null,
+    },
     unusedNames: unused,
   );
 }
@@ -243,13 +282,15 @@ String _exampleHeader() => [
   'fiber_g',
   'proteins_g',
   'sodium_mg',
+  'selenium_ug_pct_dv',
   'ingredients',
+  'verified',
 ].join(',');
 
 /// The example's food line, matching [_exampleHeader].
 String _exampleRow() =>
-    'Potato chips,g,serving,chips,9,28,150,9,1.5,15,1,1,2,170,'
-    '"Potatoes, sunflower oil, salt."';
+    'Potato chips,g,serving,chips,9,28,150,9,1.5,15,1,1,2,170,4,'
+    '"Potatoes, sunflower oil, salt.",1';
 
 /// The rules for each food, shared by both prompts.
 String _rules() {
@@ -259,11 +300,14 @@ String _rules() {
   return '''
 Rules:
 - Standard CSV: commas between cells; put a cell in double quotes if it has a comma or a quote in it (a quote inside is doubled).
-- The header is: ${_leadingColumns.join(',')}, then one column for each nutrient any of the labels shows (names below), then ingredients. Leave a cell empty if that food's label does not show it.
+- The header is: ${_leadingColumns.join(',')}, then one column for each nutrient any of the labels shows (names below), then ingredients, then verified. Leave a cell empty if that food's label does not show it.
 - measured_in: g for solids, ml for drinks.
 - per: serving if the values are per serving, 100 if they are per 100 g or 100 ml. Use the column the label gives; do not convert.
 - serving_count pieces of serving_unit weigh serving_amount (in measured_in units). "2/3 cup (55 g)" is cup, 0.667, 55. Always give the serving size when the label shows one: it lets Zutsumi show every amount both ways ("3 tablets (0.7 g)"). For serving_unit, use the label's own piece (tablet, capsule, slice, cookie, bottle, can, cup), in the plural if the count is not 1; only with a weight alone, use serving, 1, 30. Leave all three empty if the label has no serving size.
-- Nutrient columns: each name ends in its unit (_g, _mg, _ug, _kcal). Give plain numbers in that unit, with a dot for decimals. If energy is only in kJ, use an energy_kj column instead. Skip % daily values.
-- Nutrient names: $names.
-- ingredients: as written on the label, in double quotes, or empty.''';
+- Nutrient columns: each name ends in its unit (_g, _mg, _ug for micrograms, _kcal). Give plain numbers in that unit, with a dot for decimals. If energy is only in kJ, use an energy_kj column instead.
+- Nutrient names: $names. Use these names. For a nutrient the label shows that is not in this list, make a name the same way: lowercase words joined by _, then its unit (for example inositol_mg). Never leave a nutrient out because it is not listed.
+- % Daily Value: when the label gives a nutrient only as a percentage of the Daily Value (common for vitamins and minerals), put the percentage, as a plain number, in a column named after the nutrient with _pct_dv added (for example selenium_ug_pct_dv for "Selenium 8%"). Zutsumi turns it into the amount with the FDA's Daily Values. When the label gives the amount, give the amount, and no _pct_dv column for that nutrient.
+- Units: give each nutrient in the unit its name ends in, converting if the label uses another (1 mg is 1000 µg). Vitamin D in IU: 40 IU is 1 µg. Vitamin A or E in IU: use the label's % Daily Value instead (a _pct_dv column), or leave it empty.
+- ingredients: as written on the label, in double quotes, or empty.
+- verified: 1 if you took the values from a real source you could check: the label in the photo, the maker's website, or a nutrition database such as USDA FoodData Central. 0 if any of them are your own estimate (for example a dish without a label). Never write 1 for a guess.''';
 }

@@ -31,6 +31,7 @@ final TableSpec foodTableSpec = TableSpec(
     'serving_amount',
     for (final kind in allNutrientKinds) '${kind.key}$_per100',
     'ingredients',
+    'verified',
   ],
 );
 
@@ -73,6 +74,11 @@ Food? foodFromRow(Map<String, String> row) {
     }),
     isDeleted: row['deleted'] == 'true',
     ingredients: ingredients.isEmpty ? null : ingredients,
+    verified: switch (row['verified']) {
+      '1' => true,
+      '0' => false,
+      _ => null,
+    },
   );
 }
 
@@ -93,6 +99,11 @@ Map<String, String> foodToRow(Food food) {
     for (final entry in food.nutrientsPer100.values.entries)
       '${entry.key}$_per100': _number(entry.value),
     'ingredients': food.ingredients ?? '',
+    'verified': switch (food.verified) {
+      true => '1',
+      false => '0',
+      null => '',
+    },
   };
 }
 

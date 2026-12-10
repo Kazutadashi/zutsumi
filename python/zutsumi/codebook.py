@@ -106,6 +106,14 @@ NUTRIENTS = {
     "magnesium_mg": Nutrient("Magnesium", "mg", "MG", 1090, "304"),
     "zinc_mg": Nutrient("Zinc", "mg", "ZN", 1095, "309"),
     "phosphorus_mg": Nutrient("Phosphorus", "mg", "P", 1091, "305"),
+    "iodine_ug": Nutrient("Iodine", "ug", "ID", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "selenium_ug": Nutrient("Selenium", "ug", "SE", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "copper_mg": Nutrient("Copper", "mg", "CU", note="INFOODS CU is in ug. USDA FoodData Central code not confirmed from an official USDA source."),
+    "manganese_mg": Nutrient("Manganese", "mg", "MN", note="INFOODS MN is in ug. USDA FoodData Central code not confirmed from an official USDA source."),
+    "chromium_ug": Nutrient("Chromium", "ug", "CR", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "molybdenum_ug": Nutrient("Molybdenum", "ug", "MO", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "chloride_mg": Nutrient("Chloride", "mg", "CLD", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "fluoride_mg": Nutrient("Fluoride", "mg", "FD", note="USDA FoodData Central code not confirmed from an official USDA source."),
     "vitamin_a_ug": Nutrient(
         "Vitamin A",
         "ug",
@@ -144,6 +152,10 @@ NUTRIENTS = {
         note="As on labels, usually dietary folate equivalents; total folate is INFOODS FOL, USDA 1177.",
     ),
     "vitamin_b12_ug": Nutrient("Vitamin B12", "ug", "VITB12", 1178, "418"),
+    "pantothenic_acid_mg": Nutrient("Pantothenic acid", "mg", "PANTAC", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "biotin_ug": Nutrient("Biotin", "ug", "BIOT", note="USDA FoodData Central code not confirmed from an official USDA source."),
+    "choline_mg": Nutrient("Choline, total", "mg", "CHOLN", note="INFOODS CHOLN is in ug. USDA FoodData Central code not confirmed from an official USDA source."),
+    "caffeine_mg": Nutrient("Caffeine", "mg", "CAFFN", note="USDA FoodData Central code not confirmed from an official USDA source."),
 }
 
 #: A nutrient field name: words joined by ``_``, ending in a unit.
@@ -214,6 +226,12 @@ TABLES = {
         Column("serving_count", "number", "How many pieces make one serving."),
         Column("serving_amount", "number", "How much one serving is, in measured_in units."),
         Column("ingredients", "string", "The ingredients as written on the label."),
+        Column(
+            "verified",
+            "boolean",
+            "True if the values were checked against a source (the label, the maker's site, "
+            "a nutrition database); False if they are an estimate; empty if not said.",
+        ),
         _DELETED,
         _RECORDED,
     ),
