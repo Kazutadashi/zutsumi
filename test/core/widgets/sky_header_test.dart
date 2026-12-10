@@ -87,7 +87,7 @@ void main() {
       expect(frames * 50, greaterThan(5000));
       expect(frames, lessThan(1000));
       // Then calm for a while, and the next.
-      await tester.binding.delayed(const Duration(seconds: 5));
+      await tester.binding.delayed(const Duration(seconds: 14));
       expect(tester.binding.hasScheduledFrame, isFalse);
       await tester.binding.delayed(const Duration(milliseconds: 1500));
       expect(tester.binding.hasScheduledFrame, isTrue);

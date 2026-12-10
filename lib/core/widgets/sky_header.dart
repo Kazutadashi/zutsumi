@@ -106,7 +106,7 @@ bool landscapeAlwaysStill = false;
 /// How long the land stays calm between two ripples. Each ripple itself
 /// lasts as long as it takes to cross the whole screen (see
 /// [_SkyHeaderState._setOff]).
-const Duration _rippleGap = Duration(seconds: 6);
+const Duration _rippleGap = Duration(seconds: 15);
 
 /// How soon after the page appears the first ripple sets off.
 const Duration _firstRipple = Duration(milliseconds: 1500);
