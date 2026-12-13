@@ -346,19 +346,24 @@ double fieldDistance(double dx, double dy) {
 }
 
 /// The fall every block makes, as (seconds, how far down): down to the
-/// bottom, up past its place, a smaller bob down and up, and still.
-/// Between two of these it moves smoothly, slow at each.
+/// bottom, up past its place, down again a little, and settling as a
+/// spring does, each swing smaller. Between two of these it moves
+/// smoothly, slow at each.
+///
+/// The swing down after the bob up must be large enough to see (about
+/// 2 pixels): a smaller one falls under [_leastDrop], is not drawn, and
+/// the block seems to stop dead at the top of its bob.
 const List<(double, double)> _fallKeys = [
   (0, 0),
   (0.205, 1),
-  (0.555, -0.18),
-  (0.75, 0.055),
-  (0.92, -0.012),
-  (1.08, 0),
+  (0.54, -0.24),
+  (0.84, 0.14),
+  (1.12, -0.05),
+  (1.4, 0),
 ];
 
-/// How long one block's fall takes.
-const double _fallSeconds = 1.08;
+/// How long one block's fall takes: the time of the last of [_fallKeys].
+const double _fallSeconds = 1.4;
 
 /// A drop smaller than this (in cells: under a pixel, too little to
 /// see) is left out, so blocks nearly still, as at the end of their bob,
