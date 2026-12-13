@@ -56,6 +56,10 @@ const double tilePadding = 12;
 /// at the same height in every tile.
 const double _markRowHeight = 42;
 
+/// How many rows under the mark every tile has room for, whether it
+/// fills them or not.
+const int _rowCount = 2;
+
 /// A module's tile on Home. Plain information: it never does anything
 /// when tapped.
 ///
@@ -68,9 +72,9 @@ const double _markRowHeight = 42;
 /// 3. the mark: one small picture, such as a dot per habit, in a row of
 ///    fixed height, or a short note in its place when there is nothing
 ///    to draw;
-/// 4. the rows: one or two rows of a gray label and a number, with the
-///    numbers lined up at the right edge, the usual always last ("Daily
-///    avg (7 days)  1326 kcal").
+/// 4. the rows: two lines, filled from the bottom (a blank line above
+///    when there is one row), each a gray label and a number, with the
+///    numbers lined up at the right edge, the usual always last ("Daily avg (7 days)  1326 kcal").
 class HomeTileCard extends StatelessWidget {
   /// Creates the tile.
   const HomeTileCard({
@@ -128,6 +132,7 @@ class HomeTileCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ));
+    final shownRows = rows.take(_rowCount).toList();
     // Screen readers read the whole tile as one item: "Food, 1007 kcal
     // so far, …, 7-day avg 1326 kcal".
     return MergeSemantics(
@@ -189,7 +194,18 @@ class HomeTileCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: Spacing.tight),
-                for (final row in rows.take(2)) _row(row, textTheme, colors),
+                // Always room for two rows, the missing ones blank and
+                // first, so the usual stays on the last line: a row that
+                // comes and goes (such as "Awake for", once the wake-up
+                // is logged) fills a line already there, and nothing
+                // else moves.
+                for (
+                  var index = 0;
+                  index < _rowCount - shownRows.length;
+                  index++
+                )
+                  _row(const TileRow('', ''), textTheme, colors, isBlank: true),
+                for (final row in shownRows) _row(row, textTheme, colors),
               ],
             ),
           ),
@@ -200,8 +216,14 @@ class HomeTileCard extends StatelessWidget {
 
   /// One row: the label in gray at the left, the number at the right
   /// edge, so numbers line up down the tile and across a row of tiles.
-  Widget _row(TileRow row, TextTheme textTheme, ColorScheme colors) {
-    return Padding(
+  /// A blank row ([isBlank]) is as tall, and empty to screen readers.
+  Widget _row(
+    TileRow row,
+    TextTheme textTheme,
+    ColorScheme colors, {
+    bool isBlank = false,
+  }) {
+    final line = Padding(
       padding: const EdgeInsets.only(top: 2),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -228,6 +250,7 @@ class HomeTileCard extends StatelessWidget {
         ],
       ),
     );
+    return isBlank ? ExcludeSemantics(child: line) : line;
   }
 
   /// The value, large, with its note after it on the same baseline.
