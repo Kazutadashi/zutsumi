@@ -80,10 +80,11 @@ in what you actually did, set by set. Links in an exercise's notes, such
 as a video of how it's done, open in your browser. Your daily steps go
 here as well.
 
-**Sleep.** Note when you woke up and when you went to bed, or tap
-"Woke up now" and "Bedtime now". Last night shows up as a bar
-across the clock, next to the hours you slept on each of the last eight
-nights. Naps go here too.
+**Sleep.** Each night is shown as a sleep tracker shows it: a bar
+across the clock, with when you went to bed under its left end and
+when you woke up under its right, both easy to type in the next
+morning (or tap "Woke up now"). Under it are the hours you slept on
+each of the last eight nights. Naps go here too.
 
 **Full days.** The card at the top of Home lights up each of the
 day's goals as you meet it: stay under your calorie limit, do every

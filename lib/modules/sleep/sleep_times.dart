@@ -99,3 +99,19 @@ String? checkDayTimes(DateTime? wokeUp, DateTime? wentToBed) {
   }
   return null;
 }
+
+/// Checks a night: going to bed [wentToBed], the evening before, and
+/// waking up [wokeUp]. Returns null if they make sense, or a message
+/// explaining what is wrong. Either may be missing.
+String? checkNightTimes(DateTime? wentToBed, DateTime? wokeUp) {
+  if (wentToBed == null || wokeUp == null) {
+    return null;
+  }
+  if (!wokeUp.isAfter(wentToBed)) {
+    return 'Woke up must be after going to bed.';
+  }
+  if (wokeUp.difference(wentToBed) >= const Duration(hours: 24)) {
+    return 'Woke up must be within a day of going to bed.';
+  }
+  return null;
+}

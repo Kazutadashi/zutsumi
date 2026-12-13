@@ -102,6 +102,25 @@ void main() {
     });
   });
 
+  group('checkNightTimes', () {
+    final wentToBed = DateTime(2026, 11, 16, 23, 30);
+
+    test('waking up after going to bed, within a day, is fine', () {
+      expect(checkNightTimes(wentToBed, DateTime(2026, 11, 17, 7)), isNull);
+      expect(checkNightTimes(wentToBed, null), isNull);
+      expect(checkNightTimes(null, DateTime(2026, 11, 17, 7)), isNull);
+    });
+
+    test('waking up before going to bed is refused', () {
+      expect(checkNightTimes(wentToBed, DateTime(2026, 11, 16, 23)), isNotNull);
+      expect(checkNightTimes(wentToBed, wentToBed), isNotNull);
+    });
+
+    test('waking up more than a day later is refused', () {
+      expect(checkNightTimes(wentToBed, DateTime(2026, 11, 18, 0)), isNotNull);
+    });
+  });
+
   test('localDateTimeOf reads the time as lived', () {
     expect(
       localDateTimeOf('2026-11-17T01:30:00.000+09:00'),

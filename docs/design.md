@@ -195,7 +195,9 @@ anything today, does not belong on Home.
      "Nothing planned"); last night as one bar from
      bedtime to waking up. With nothing logged, a short note takes its
      place, saying exactly what is missing ("Bedtime not logged");
-  4. **one or two rows** (`TileRow`): a gray label at the left and its
+  4. **two rows** (`TileRow`), always room for both, filled from the
+     bottom, so a row that comes and goes ("Awake for") never moves
+     anything: a gray label at the left and its
      number at the right edge, so numbers line up down a tile and
      across a row of tiles: "Best streak 30 days", "Left today 733
      kcal" (or "Over the limit", in red), "Awake for 8 h 52 min", then
@@ -474,7 +476,10 @@ top right (the module's list or a rare create: **Your foods**,
   shapes and symbols before its words. A single measure of the day
   (steps, weight) is a `MetricCard`: one row with its icon, name and a
   line of context (the goal, the last value), and the value at the
-  right. A value that qualifies a row (an exercise's goal "3 × 50
+  right. It stands apart from the plain cards around it, so it is
+  never missed: the card washed with the accent, its icon on a solid
+  accent square, and, while empty, "Add" and a plus in the accent
+  inside an accent border. A value that qualifies a row (an exercise's goal "3 × 50
   reps") is set like a figure: a small gray label ("Goal") over the
   value in semibold, at the right. **No pill badges**: tinted rounded
   tags look like a web template, not an instrument.
@@ -623,7 +628,7 @@ module: a snack at 01:00 is the new day's (the owner's choice,
 2026-12-05; it was 05:00 before). Anything can still be moved to
 another day by hand. Sleep alone has a night that runs on until 05:00
 (`nightEndHour`): going to bed at 01:00 ends the day before, and
-"Bedtime now" in the small hours is saved there. Use `today()` or
+"Woke up now" is not offered before then. Use `today()` or
 `currentDay(now)`, never the calendar date of `DateTime.now()`. Screens
 that show a day mix in `FollowsToday`, so they move on to the new day
 by themselves unless the user picked another day.

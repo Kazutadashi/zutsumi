@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Checks the sleep screen: woke up on the left, went to bed on the
-/// right, as dates and times, with one Save.
+/// Checks the sleep screen: the night before the day, with going to bed
+/// on the left and waking up on the right, as dates and times, each
+/// saved when picked.
 library;
 
 import 'dart:io';
@@ -50,26 +51,29 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SleepScreen(appState: appState)));
   }
 
-  testWidgets('woke up on the left, went to bed on the right, no Save', (
+  testWidgets('went to bed on the left, woke up on the right, no Save', (
     tester,
   ) async {
     await openSleepScreen(tester);
 
-    final wokeUpLeft = tester.getTopLeft(find.text('Woke up')).dx;
     final wentToBedLeft = tester.getTopLeft(find.text('Went to bed')).dx;
-    expect(wokeUpLeft, lessThan(wentToBedLeft));
+    final wokeUpLeft = tester.getTopLeft(find.text('Woke up')).dx;
+    expect(wentToBedLeft, lessThan(wokeUpLeft));
     expect(find.text('Save'), findsNothing);
     // Nothing is filled in before it is saved: no made-up times.
     expect(find.text('07:00'), findsNothing);
     expect(find.text('Not set'), findsNWidgets(2));
-    expect(find.byTooltip('Clear this day'), findsNothing);
+    expect(find.byTooltip('Clear this night'), findsNothing);
+    // Going to bed is no longer a one-tap button: the time asleep is
+    // typed in afterwards.
+    expect(find.text('Bedtime now'), findsNothing);
   });
 
   testWidgets('a picked wake-up is saved at once, and alone', (tester) async {
     await openSleepScreen(tester);
 
     // The clock opens at the usual time; accept it.
-    await tester.tap(find.text('Not set').first);
+    await tester.tap(find.text('Not set').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     // The save starts as the picker closes. Real file access needs real
@@ -84,35 +88,40 @@ void main() {
     final date = formatDate(today());
     final log = SleepLog.fromEvents(appState.eventLog!.events);
     expect(log.wakeUpOn(date)!.clock, const ClockTime(7, 0));
-    expect(log.bedtimeOf(date), isNull);
-    // The header's one action: Clear, or in the evening "Going to bed
-    // now", which comes first.
-    expect(
-      find.byTooltip('Clear this day').evaluate().length +
-          find.text('Bedtime now').evaluate().length,
-      1,
-    );
+    expect(log.bedtimeOf(formatDate(addDays(today(), -1))), isNull);
+    expect(find.byTooltip('Clear this night'), findsOneWidget);
   });
 
-  testWidgets('one tap saves waking up now; going to bed in the evening', (
-    tester,
-  ) async {
+  testWidgets('a picked bedtime belongs to the day before', (tester) async {
     await openSleepScreen(tester);
 
-    // In the small hours, going to bed comes first, for the day before:
-    // you have not slept yet.
-    if (DateTime.now().hour < nightEndHour) {
-      await tester.runAsync(() async {
-        await tester.tap(find.text('Bedtime now'));
-        await Future<void>.delayed(const Duration(milliseconds: 300));
-      });
+    // The clock opens at the usual bedtime, 23:00; accept it.
+    await tester.tap(find.text('Not set').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    for (var step = 0; step < 10; step++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
       await tester.pump();
-      final dayBefore = formatDate(addDays(today(), -1));
-      final log = SleepLog.fromEvents(appState.eventLog!.events);
-      expect(log.bedtimeOf(dayBefore), isNotNull);
-      expect(log.bedtimeOf(formatDate(today())), isNull);
     }
 
+    final dayBefore = addDays(today(), -1);
+    final log = SleepLog.fromEvents(appState.eventLog!.events);
+    final bedtime = log.bedtimeOf(formatDate(dayBefore))!;
+    expect(bedtime.clock, const ClockTime(23, 0));
+    expect(localDateTimeOf(bedtime.at).day, dayBefore.day);
+    expect(log.wakeUpOn(formatDate(today())), isNull);
+  });
+
+  testWidgets('one tap saves waking up now', (tester) async {
+    await openSleepScreen(tester);
+
+    // In the small hours the night is not over: no button yet.
+    if (DateTime.now().hour < nightEndHour) {
+      expect(find.text('Woke up now'), findsNothing);
+      return;
+    }
     final before = DateTime.now();
     await tester.runAsync(() async {
       await tester.tap(find.text('Woke up now'));
@@ -121,69 +130,62 @@ void main() {
     await tester.pump();
 
     final date = formatDate(today());
-    var log = SleepLog.fromEvents(appState.eventLog!.events);
+    final log = SleepLog.fromEvents(appState.eventLog!.events);
     final wakeUp = log.wakeUpOn(date)!;
     expect(wakeUp.clock, ClockTime(before.hour, before.minute));
     expect(find.text('Woke up now'), findsNothing);
-    // Next comes the bedtime, also in one tap, but only in the evening:
-    // in the morning it would make no sense.
-    final hour = DateTime.now().hour;
-    if (hour < 18) {
-      expect(find.text('Bedtime now'), findsNothing);
-      return;
-    }
-    expect(find.text('Bedtime now'), findsOneWidget);
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Bedtime now'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
-    log = SleepLog.fromEvents(appState.eventLog!.events);
-    expect(log.bedtimeOf(date), isNotNull);
-    expect(find.text('Bedtime now'), findsNothing);
   });
 
-  testWidgets('saved times are shown, and can be cleared', (tester) async {
+  testWidgets('the night\'s times are shown, and can be cleared', (
+    tester,
+  ) async {
     await openSleepScreen(tester);
     final day = today();
+    final dayBefore = addDays(day, -1);
     await tester.runAsync(() async {
       final actions = SleepActions(appState);
-      // The night before too, so in the small hours the header offers
-      // Clear, not "Bedtime now" for the day before.
+      // Bed after midnight: on the day's own calendar date.
       await actions.recordMoment(
         kind: MomentKind.wentToBed,
-        day: addDays(day, -1),
-        at: bedtimeMoment(addDays(day, -1), const ClockTime(23, 0), null),
+        day: dayBefore,
+        at: bedtimeMoment(
+          dayBefore,
+          const ClockTime(0, 40),
+          const ClockTime(6, 15),
+        ),
       );
       await actions.recordMoment(
         kind: MomentKind.wokeUp,
         day: day,
         at: wakeUpMoment(day, const ClockTime(6, 15)),
       );
+      // The day's own bedtime, tonight: not this night's, so not shown
+      // and not cleared.
       await actions.recordMoment(
         kind: MomentKind.wentToBed,
         day: day,
-        at: bedtimeMoment(day, const ClockTime(1, 30), const ClockTime(6, 15)),
+        at: bedtimeMoment(day, const ClockTime(23, 30), const ClockTime(6, 15)),
       );
     });
     await tester.pump();
 
-    // 06:15 also labels last night's bar.
-    expect(find.text('06:15'), findsWidgets);
-    expect(find.text('01:30'), findsOneWidget);
-    // The bedtime is after midnight: the next calendar day is shown.
-    expect(find.text(formatShortDate(addDays(day, 1))), findsOneWidget);
+    // Each time on the bar's end and in its field.
+    expect(find.text('00:40'), findsNWidgets(2));
+    expect(find.text('06:15'), findsNWidgets(2));
+    expect(find.text('23:30'), findsNothing);
+    // Both on the day's own date.
+    expect(find.text(formatShortDate(day)), findsNWidgets(2));
 
     await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Clear this day'));
+      await tester.tap(find.byTooltip('Clear this night'));
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();
 
-    final date = formatDate(day);
     final log = SleepLog.fromEvents(appState.eventLog!.events);
-    expect(log.wakeUpOn(date), isNull);
-    expect(log.bedtimeOf(date), isNull);
+    expect(log.wakeUpOn(formatDate(day)), isNull);
+    expect(log.bedtimeOf(formatDate(dayBefore)), isNull);
+    expect(log.bedtimeOf(formatDate(day)), isNotNull);
   });
 
   testWidgets('the layout fits a narrow phone screen', (tester) async {

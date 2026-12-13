@@ -226,10 +226,15 @@ class DateTimeField extends StatelessWidget {
     required this.suggestion,
     required this.momentFor,
     required this.onChanged,
+    this.icon,
   });
 
   /// What the moment is, for example `Went to bed`.
   final String label;
+
+  /// A small icon before [label], if any, such as an alarm clock for
+  /// waking up.
+  final IconData? icon;
 
   /// The chosen moment, or null if none yet.
   final DateTime? value;
@@ -287,7 +292,19 @@ class DateTimeField extends StatelessWidget {
       borderRadius: BorderRadius.zero,
       child: InputDecorator(
         decoration: InputDecoration(
-          labelText: label,
+          labelText: icon == null ? label : null,
+          label: icon == null
+              ? null
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(label, overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
           suffixIcon: IconButton(
             tooltip: 'Change date',
             icon: const Icon(Icons.event),
