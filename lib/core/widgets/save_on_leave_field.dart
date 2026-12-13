@@ -129,10 +129,15 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
         widget.savedText.isNotEmpty &&
         _controller.text.trim() == widget.savedText;
     // A compact field with nothing in it, not being typed in: it says
-    // "Not logged" in gray, and no unit, which alone after a placeholder
-    // ("– kg") reads as a broken value.
+    // "Add" and a plus in the accent, inside an accent border, so it is
+    // plain where the day's value goes in; and no unit, which alone
+    // after a placeholder ("– kg") reads as a broken value.
     final isEmptyAtRest =
         widget.isCompact && !_focus.hasFocus && _controller.text.isEmpty;
+    final accentBorder = OutlineInputBorder(
+      borderRadius: BorderRadius.zero,
+      borderSide: BorderSide(color: colors.primary, width: 1.5),
+    );
     return TextField(
       controller: _controller,
       focusNode: _focus,
@@ -146,7 +151,12 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
       style: widget.isCompact ? Theme.of(context).textTheme.titleMedium : null,
       decoration: InputDecoration(
         labelText: widget.isCompact ? null : widget.label,
-        hintText: isEmptyAtRest ? 'Not logged' : null,
+        hintText: isEmptyAtRest ? 'Add' : null,
+        hintStyle: isEmptyAtRest
+            ? Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(color: colors.primary)
+            : null,
+        enabledBorder: isEmptyAtRest ? accentBorder : null,
         suffixText: isEmptyAtRest ? null : widget.suffixText,
         helperText: _problem == null ? widget.helperText : null,
         errorText: _problem,
@@ -158,14 +168,16 @@ class _SaveOnLeaveFieldState extends State<SaveOnLeaveField> {
                 label: 'Saved',
                 child: Icon(Icons.check, color: colors.primary, size: 20),
               )
+            : isEmptyAtRest
+            ? Icon(Icons.add, color: colors.primary, size: 20)
             : null,
       ),
     );
   }
 }
 
-/// One measure of the day as a single, easy-to-spot row: its icon on a
-/// tinted square, its name and a line of context (such as the goal, or
+/// One measure of the day as a single, easy-to-spot row on a card washed
+/// with the accent: its icon on a solid accent square, its name and a line of context (such as the goal, or
 /// the last value), and at the right the value itself in a compact
 /// [SaveOnLeaveField]. Used for the steps and the weight.
 class MetricCard extends StatelessWidget {
@@ -193,9 +205,14 @@ class MetricCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
     final subtitle = this.subtitle;
+    final card = Theme.of(context).cardTheme.color ?? colors.surfaceContainer;
     return Card(
       margin: const EdgeInsets.only(top: Spacing.medium),
+      // Washed with the accent, so the day's one number to type in
+      // stands apart from the plain cards around it.
+      color: Color.alphaBlend(colors.primary.withValues(alpha: 0.14), card),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
           Spacing.medium,
@@ -205,7 +222,14 @@ class MetricCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconBadge(size: 36, child: Icon(icon)),
+            // The icon on a solid accent square, as on Home's tiles.
+            Container(
+              width: 36,
+              height: 36,
+              color: colors.primary,
+              alignment: Alignment.center,
+              child: Icon(icon, size: 22, color: colors.onPrimary),
+            ),
             const SizedBox(width: Spacing.medium),
             Expanded(
               child: Column(

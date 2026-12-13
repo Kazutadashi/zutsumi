@@ -6,6 +6,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zutsumi/core/widgets/buttons.dart';
 import 'package:zutsumi/core/widgets/tab_app_bar.dart';
 import 'package:zutsumi/core/app_state.dart';
 import 'package:zutsumi/core/dates.dart';
@@ -79,7 +80,8 @@ void main() {
     // bottom right.
     expect(find.text('Quick food'), findsOneWidget);
     expect(find.text('Add food'), findsOneWidget);
-    expect(find.text('Add'), findsNothing);
+    // (The weight field's own "Add" hint is not a button.)
+    expect(find.widgetWithText(ActionButton, 'Add'), findsNothing);
     expect(find.text('Breakfast'), findsNothing);
     // Each row: the name, "Quick entry" below it, its energy on the right.
     expect(find.text('Quick entry'), findsNWidgets(2));
