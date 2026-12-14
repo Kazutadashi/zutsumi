@@ -25,7 +25,7 @@ class SleepActions {
   /// The app state that writes the events.
   final AppState appState;
 
-  /// Records that you woke up, or went to bed, at the moment [at], for
+  /// Records that you woke up, or fell asleep, at the moment [at], for
   /// the day [day] (a day runs from waking up to going to bed).
   Future<Event> recordMoment({
     required MomentKind kind,
@@ -91,16 +91,16 @@ class SleepActions {
   Future<Event> restoreNap(String napId) =>
       _write('nap_restored', {'target_id': napId});
 
-  /// Sets the sleep goal from [date] on: in bed by [bedBy] and up by
+  /// Sets the sleep goal from [date] on: asleep by [asleepBy] and up by
   /// [upBy]; either may be null for none, and both null removes it.
   Future<Event> setGoal({
     required String date,
-    required ClockTime? bedBy,
+    required ClockTime? asleepBy,
     required ClockTime? upBy,
   }) {
     return _write('sleep_goal_recorded', {
       'date': date,
-      if (bedBy != null) 'bed_by': '$bedBy',
+      if (asleepBy != null) 'asleep_by': '$asleepBy',
       if (upBy != null) 'up_by': '$upBy',
     });
   }

@@ -244,7 +244,7 @@ void main() {
     Future<void> sleep(DateTime bedtime, DateTime wakeUp) async {
       final actions = SleepActions(appState);
       await actions.recordMoment(
-        kind: MomentKind.wentToBed,
+        kind: MomentKind.fellAsleep,
         day: addDays(monday, -1),
         at: bedtime,
       );
@@ -255,30 +255,31 @@ void main() {
       );
     }
 
-    test('in bed by and up by, each half the goal', () async {
+    test('asleep by and up by, each half the goal', () async {
       expect(sleepGoal().counts, isFalse);
       await SleepActions(appState).setGoal(
         date: goalDate,
-        bedBy: const ClockTime(23, 0),
+        asleepBy: const ClockTime(23, 0),
         upBy: const ClockTime(7, 0),
       );
       expect(lastWrittenEvent()['data'], {
         'date': goalDate,
-        'bed_by': '23:00',
+        'asleep_by': '23:00',
         'up_by': '07:00',
       });
       // Not logged is not met.
       expect(sleepGoal().progress, 0);
 
-      // In bed after midnight is late; up at 06:30 is on time.
+      // Asleep after midnight is late; up at 06:30 is on time.
       await sleep(DateTime(2026, 11, 16, 0, 30), DateTime(2026, 11, 16, 6, 30));
       expect(sleepGoal().progress, 0.5);
       expect(sleepGoal().status, '00:30 to 06:30');
     });
 
     test('a bedtime before midnight is on time', () async {
-      await SleepActions(appState)
-          .setGoal(date: goalDate, bedBy: const ClockTime(23, 0), upBy: null);
+      await SleepActions(
+        appState,
+      ).setGoal(date: goalDate, asleepBy: const ClockTime(23, 0), upBy: null);
       await sleep(
         DateTime(2026, 11, 15, 22, 45),
         DateTime(2026, 11, 16, 7, 30),

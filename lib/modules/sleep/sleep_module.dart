@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The sleep module: when you woke up and went to bed each day, and
+/// The sleep module: when you woke up and fell asleep each day, and
 /// naps.
 library;
 
@@ -43,7 +43,7 @@ class SleepModule extends ZutsumiModule {
   @override
   Widget buildOutlinedIcon() => const MoonIcon(isOutlined: true);
 
-  /// In bed by a time the night before, and up by a time that morning,
+  /// Asleep by a time the night before, and up by a time that morning,
   /// when a goal is set: each half done is half the goal.
   @override
   List<DayGoal> dayGoals(AppState appState, DateTime day) {
@@ -54,13 +54,13 @@ class SleepModule extends ZutsumiModule {
     if (goal == null) {
       return [DayGoal(title: 'Sleep', icon: buildIcon(), editor: editor)];
     }
-    final bedtime = log.bedtimeOf(formatDate(addDays(day, -1)))?.clock;
+    final bedtime = log.fellAsleepOf(formatDate(addDays(day, -1)))?.clock;
     final wakeUp = log.wakeUpOn(date)?.clock;
-    final bedBy = goal.bedBy;
+    final asleepBy = goal.asleepBy;
     final upBy = goal.upBy;
     // Each part of the goal: whether it was met (not logged is not met).
     final parts = [
-      if (bedBy != null) bedtime != null && isNoLaterThan(bedtime, bedBy),
+      if (asleepBy != null) bedtime != null && isNoLaterThan(bedtime, asleepBy),
       if (upBy != null) wakeUp != null && isNoLaterThan(wakeUp, upBy),
     ];
     final met = parts.where((isMet) => isMet).length;
@@ -83,7 +83,7 @@ class SleepModule extends ZutsumiModule {
     final log = SleepLog.of(appState);
     final date = formatDate(day);
     final sleptBefore = log.sleepBefore(date);
-    final bedtimeBefore = log.bedtimeOf(formatDate(addDays(day, -1)));
+    final bedtimeBefore = log.fellAsleepOf(formatDate(addDays(day, -1)));
     final wakeUp = log.wakeUpOn(date);
     final average = log.averageSleepBefore(day);
     final averageRow = average == null
@@ -94,7 +94,7 @@ class SleepModule extends ZutsumiModule {
         value: HomeTile.unknownValue,
         // Say exactly what is missing, so it is easy to fill in.
         note: wakeUp != null
-            ? 'Bedtime not logged'
+            ? 'Fell asleep not logged'
             : bedtimeBefore != null
             ? 'Wake-up not logged'
             : 'Not logged yet',
@@ -196,7 +196,7 @@ TileRow? _dayRow(
   DateTime now, {
   required bool isToday,
 }) {
-  final bedtime = log.bedtimeOf(date);
+  final bedtime = log.fellAsleepOf(date);
   final awake = now.toUtc().difference(wakeUp.atUtc);
   if (isToday && bedtime == null && !awake.isNegative) {
     return TileRow('Awake for', formatDuration(awake));
@@ -234,7 +234,7 @@ class _SleepBar extends StatelessWidget {
       startLabel: bedtime.clock.shown,
       endLabel: wakeUp.clock.shown,
       description:
-          'Bed at ${bedtime.clock.shown}, woke at ${wakeUp.clock.shown}',
+          'Asleep at ${bedtime.clock.shown}, woke at ${wakeUp.clock.shown}',
     );
   }
 }
@@ -246,7 +246,7 @@ String _sleepStatus(ClockTime? bedtime, ClockTime? wakeUp) {
     return 'Not logged yet';
   }
   if (bedtime == null) {
-    return 'Bedtime not logged';
+    return 'Fell asleep not logged';
   }
   if (wakeUp == null) {
     return 'Wake-up not logged';

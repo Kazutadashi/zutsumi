@@ -147,7 +147,7 @@ class ChartSpec {
   /// Spans to draw, one per day, such as bedtime to waking up.
   final List<DayRange> ranges;
 
-  /// The spans' name in the legend, such as `In bed`.
+  /// The spans' name in the legend, such as `Asleep`.
   final String? rangeLabel;
 
   /// A limit that can change from day to day, such as the calorie limit,

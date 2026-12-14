@@ -35,7 +35,7 @@ other people can use and extend. It is built from modules:
 3. Exercise: exercises in reps or seconds, sets logged with one tap
    next to the last session, and daily steps. (Exercise ladders and
    progressions were removed at the owner's request.)
-4. Sleep: wake-up and bedtime for each day, plus naps.
+4. Sleep: wake-up and falling asleep for each day, plus naps.
 5. Charts (in the core): every measure over time, from each module's
    `charts`.
 

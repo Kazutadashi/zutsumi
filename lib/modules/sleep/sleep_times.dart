@@ -14,7 +14,7 @@ class SleepPeriod {
   /// Creates a period from [start] to [end].
   const SleepPeriod(this.start, this.end);
 
-  /// When the sleep started (went to bed).
+  /// When the sleep started (fell asleep).
   final DateTime start;
 
   /// When it ended (woke up).
@@ -54,13 +54,13 @@ String? checkSleepPeriod(SleepPeriod period) {
 /// The moment you woke up at [time] on [day].
 DateTime wakeUpMoment(DateTime day, ClockTime time) => _at(day, time);
 
-/// The moment you went to bed at [bed], ending [day].
+/// The moment you fell asleep at [bed], ending [day].
 ///
 /// Going to bed comes after waking up. So if [bed] is earlier on the
 /// clock than [wokeUp] (for example bed at 01:00, woke up at 07:00), it
 /// is after midnight, on the next calendar day. Without a wake-up time,
 /// a bedtime before noon counts as after midnight.
-DateTime bedtimeMoment(DateTime day, ClockTime bed, ClockTime? wokeUp) {
+DateTime fellAsleepMoment(DateTime day, ClockTime bed, ClockTime? wokeUp) {
   final reference = wokeUp?.minutesSinceMidnight ?? 12 * 60;
   final isAfterMidnight = bed.minutesSinceMidnight < reference;
   return _at(isAfterMidnight ? addDays(day, 1) : day, bed);
@@ -87,31 +87,31 @@ DateTime localDateTimeOf(String timestamp) {
 
 /// Checks a day's wake-up and bedtime. Returns null if they make sense,
 /// or a message explaining what is wrong. Either may be missing.
-String? checkDayTimes(DateTime? wokeUp, DateTime? wentToBed) {
-  if (wokeUp == null || wentToBed == null) {
+String? checkDayTimes(DateTime? wokeUp, DateTime? fellAsleep) {
+  if (wokeUp == null || fellAsleep == null) {
     return null;
   }
-  if (!wentToBed.isAfter(wokeUp)) {
-    return 'Went to bed must be after waking up.';
+  if (!fellAsleep.isAfter(wokeUp)) {
+    return 'Fell asleep must be after waking up.';
   }
-  if (wentToBed.difference(wokeUp) >= const Duration(hours: 24)) {
-    return 'Went to bed must be within a day of waking up.';
+  if (fellAsleep.difference(wokeUp) >= const Duration(hours: 24)) {
+    return 'Fell asleep must be within a day of waking up.';
   }
   return null;
 }
 
-/// Checks a night: going to bed [wentToBed], the evening before, and
+/// Checks a night: going to bed [fellAsleep], the evening before, and
 /// waking up [wokeUp]. Returns null if they make sense, or a message
 /// explaining what is wrong. Either may be missing.
-String? checkNightTimes(DateTime? wentToBed, DateTime? wokeUp) {
-  if (wentToBed == null || wokeUp == null) {
+String? checkNightTimes(DateTime? fellAsleep, DateTime? wokeUp) {
+  if (fellAsleep == null || wokeUp == null) {
     return null;
   }
-  if (!wokeUp.isAfter(wentToBed)) {
-    return 'Woke up must be after going to bed.';
+  if (!wokeUp.isAfter(fellAsleep)) {
+    return 'Woke up must be after falling asleep.';
   }
-  if (wokeUp.difference(wentToBed) >= const Duration(hours: 24)) {
-    return 'Woke up must be within a day of going to bed.';
+  if (wokeUp.difference(fellAsleep) >= const Duration(hours: 24)) {
+    return 'Woke up must be within a day of falling asleep.';
   }
   return null;
 }

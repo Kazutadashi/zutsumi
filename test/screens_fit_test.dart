@@ -82,9 +82,9 @@ void main() {
       at: wakeUpMoment(sleepDay, const ClockTime(9, 0)),
     );
     await SleepActions(appState).recordMoment(
-      kind: MomentKind.wentToBed,
+      kind: MomentKind.fellAsleep,
       day: sleepDay,
-      at: bedtimeMoment(
+      at: fellAsleepMoment(
         sleepDay,
         const ClockTime(1, 45),
         const ClockTime(9, 0),

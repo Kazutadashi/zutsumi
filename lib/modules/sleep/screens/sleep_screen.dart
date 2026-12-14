@@ -86,7 +86,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
               final date = formatDate(shownDay);
               final dayBefore = formatDate(addDays(shownDay, -1));
               final wakeUp = log.wakeUpOn(date);
-              final bedtime = log.bedtimeOf(dayBefore);
+              final bedtime = log.fellAsleepOf(dayBefore);
               return ListView(
                 // Pull to refresh works even when the content is short.
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -210,7 +210,7 @@ class _NightCard extends StatefulWidget {
 class _NightCardState extends State<_NightCard> {
   // Nothing is shown before it is saved: both fields say "Not set", and
   // their pickers open at the usual times.
-  late DateTime? _wentToBed = _localOf(widget.bedtime);
+  late DateTime? _fellAsleep = _localOf(widget.bedtime);
   late DateTime? _wokeUp = _localOf(widget.wakeUp);
   String? _problem;
 
@@ -233,19 +233,19 @@ class _NightCardState extends State<_NightCard> {
   /// the day before, or after midnight if it is earlier on the clock
   /// than waking up (bed at 00:30, up at 07:30).
   DateTime _bedtimeAt(ClockTime time) =>
-      bedtimeMoment(_dayBefore, time, _wakeClock);
+      fellAsleepMoment(_dayBefore, time, _wakeClock);
 
   /// What is wrong with the night if [kind] is set to [moment], or null.
   /// The bedtime is checked against the day before's wake-up too, and
   /// the wake-up against the day's own bedtime.
   String? _check(MomentKind kind, DateTime moment) {
     final log = widget.log;
-    if (kind == MomentKind.wentToBed) {
+    if (kind == MomentKind.fellAsleep) {
       final wakeBefore = log.wakeUpOn(formatDate(_dayBefore));
       return checkNightTimes(moment, _localOf(widget.wakeUp)) ??
           checkDayTimes(_localOf(wakeBefore), moment);
     }
-    final bedAfter = log.bedtimeOf(formatDate(widget.day));
+    final bedAfter = log.fellAsleepOf(formatDate(widget.day));
     return checkNightTimes(_localOf(widget.bedtime), moment) ??
         checkDayTimes(moment, _localOf(bedAfter));
   }
@@ -259,7 +259,7 @@ class _NightCardState extends State<_NightCard> {
       if (isWake) {
         _wokeUp = moment;
       } else {
-        _wentToBed = moment;
+        _fellAsleep = moment;
       }
       _problem = problem;
     });
@@ -374,7 +374,7 @@ class _NightCardState extends State<_NightCard> {
     final bedtime = widget.bedtime;
     final wakeUp = widget.wakeUp;
     final usualBed =
-        widget.log.latest(MomentKind.wentToBed)?.clock ?? _firstBedGuess;
+        widget.log.latest(MomentKind.fellAsleep)?.clock ?? _firstBedGuess;
     return SectionCard(
       children: [
         CardHeader(
@@ -393,7 +393,7 @@ class _NightCardState extends State<_NightCard> {
             startLabel: bedtime.clock.shown,
             endLabel: wakeUp.clock.shown,
             description:
-                'Bed at ${bedtime.clock.shown}, woke at '
+                'Asleep at ${bedtime.clock.shown}, woke at '
                 '${wakeUp.clock.shown}',
           ),
         ],
@@ -405,12 +405,12 @@ class _NightCardState extends State<_NightCard> {
           children: [
             Expanded(
               child: DateTimeField(
-                label: MomentKind.wentToBed.label,
+                label: MomentKind.fellAsleep.label,
                 icon: Icons.bedtime_outlined,
-                value: _wentToBed,
+                value: _fellAsleep,
                 suggestion: _bedtimeAt(usualBed),
                 momentFor: _bedtimeAt,
-                onChanged: (moment) => _pick(MomentKind.wentToBed, moment),
+                onChanged: (moment) => _pick(MomentKind.fellAsleep, moment),
               ),
             ),
             const SizedBox(width: 12),

@@ -157,7 +157,7 @@ for day in range(DAYS):
         write(PHONE, woke + timedelta(minutes=random.randint(2, 40)), "sleep", "woke_up_recorded",
               {"date": day_text(day), "at": stamp(woke)})
     if random.random() > 0.08:
-        write(PHONE, bedtime + timedelta(minutes=random.randint(0, 10)), "sleep", "went_to_bed_recorded",
+        write(PHONE, bedtime + timedelta(minutes=random.randint(0, 10)), "sleep", "fell_asleep_recorded",
               {"date": day_text(day), "at": stamp(bedtime)})
     last_bedtime = bedtime
     if weekend and random.random() < 0.1:

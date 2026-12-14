@@ -74,9 +74,9 @@ figure.tight_layout()
 figure.savefig(out / "1_trends.png", dpi=110)
 
 # 2. Bed and wake-up times on the local clock ---------------------------------
-# went_to_bed_h counts past midnight (01:00 is 25), so it averages sensibly.
+# fell_asleep_h counts past midnight (01:00 is 25), so it averages sensibly.
 figure, axis = plt.subplots(figsize=(11, 4))
-for column, label in [("went_to_bed_h", "went to bed"), ("woke_up_h", "woke up (drawn 24 h later)")]:
+for column, label in [("fell_asleep_h", "fell asleep"), ("woke_up_h", "woke up (drawn 24 h later)")]:
     hours = daily[column] + (24 if column == "woke_up_h" else 0)
     axis.scatter(daily.index, hours, s=3, alpha=0.3)
     axis.plot(daily.index, monthly(hours), linewidth=2, label=label)

@@ -18,7 +18,7 @@ value without asking anyone.
 
 ## 1. Record observations, not judgments
 
-Store what happened ("went to bed at 23:40", "8 reps"), never a verdict
+Store what happened ("fell asleep at 23:40", "8 reps"), never a verdict
 ("on time", "good workout"). Goals, targets and scores are kept apart
 and worked out when shown, so changing a goal never changes history.
 
@@ -58,7 +58,7 @@ package), and leaves the judgment to the analysis.
   travel can be told apart.
 - Each entry says which day it is about (`date`), separately from when
   it was typed (`recorded_at`). A day starts at midnight, in every
-  module; a bedtime before 05:00 belongs to the day before. (Until
+  module; falling asleep before 05:00 belongs to the day before. (Until
   2026-12-05 the app filed anything made before 05:00 under the day
   before; those entries keep the date they were given.)
 

@@ -61,7 +61,7 @@ daily["sleep_before_h"].rolling(28).mean().plot()
 | `profile()` | one row | The latest sex, year of birth and height. |
 | `energy_targets()` | limit set | The daily energy limit, from its `date` on (empty `energy_kcal`: no limit). |
 | `nutrient_targets()` | goal set | The user's own amount a day of a nutrient (`nutrient`, `amount`, `kind`: `at_most` or `at_least`), from its `date` on, in place of the reference amount. |
-| `sleep_days()` | day | Wake-up and bedtime (exact, local, and as hours), sleep before the day, time zone changes, naps. |
+| `sleep_days()` | day | Wake-up and falling asleep (exact, local, and as hours), sleep before the day, time zone changes, naps. |
 | `naps()` | nap | |
 | `logging_activity()` | day and module | How many events were written about the day, when the first and last were written, and how many days later the first came (`first_logged_days_after`). For studying how the data was logged. |
 | `devices()` | device | When each device's data was last seen. |
@@ -102,8 +102,8 @@ the results how many days were used out of how many in the period.
 Times come in two forms. `..._utc` columns are exact moments, right for
 durations and ordering. `..._local` columns are the clock time where you
 were, right for "what time do I go to bed?" across trips and daylight
-saving. Hour columns such as `went_to_bed_h` count from that day's
-midnight, so a bedtime of 01:00 the next morning is `25.0`.
+saving. Hour columns such as `fell_asleep_h` count from that day's
+midnight, so falling asleep at 01:00 the next morning is `25.0`.
 
 Each docstring explains its table in detail: `help(zutsumi.food.food_days)`.
 
@@ -167,7 +167,7 @@ python examples/overview.py /tmp/zutsumi-sample /tmp/zutsumi-charts
 The format is described in full in `docs/data-format.md`. The folder
 `example-data/` at the top of the repository is a small data folder
 that holds every awkward case (conflict copies, a cut-off line, changes,
-deletions, a bedtime after midnight, a time zone change). The tests in
+deletions, falling asleep after midnight, a time zone change). The tests in
 `tests/` say exactly what a correct reader gets from it, so they double
 as a checklist for a reader in another language.
 

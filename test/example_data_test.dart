@@ -142,7 +142,7 @@ void main() {
 
   test('sleep: after midnight, a changed wake-up, a time zone change', () {
     final log = SleepLog.fromEvents(eventLog.events);
-    expect(log.bedtimeOf('2026-03-01')!.isAfterMidnight, isTrue);
+    expect(log.fellAsleepOf('2026-03-01')!.isAfterMidnight, isTrue);
     expect(
       log.sleepBefore('2026-03-02'),
       const Duration(hours: 6, minutes: 45),
@@ -171,12 +171,12 @@ void main() {
 
     final sleep = SleepLog.fromEvents(eventLog.events);
     final goal = sleep.goalOn('2026-03-02')!;
-    expect(('${goal.bedBy}', '${goal.upBy}'), ('23:00', '07:30'));
+    expect(('${goal.asleepBy}', '${goal.upBy}'), ('23:00', '07:30'));
     // The night before 2 March: in bed at 00:30, after midnight, so
     // late; up at 07:15 (changed from 07:30), on time.
-    final bedtime = sleep.bedtimeOf('2026-03-01')!.clock;
+    final bedtime = sleep.fellAsleepOf('2026-03-01')!.clock;
     final wakeUp = sleep.wakeUpOn('2026-03-02')!.clock;
-    expect(isNoLaterThan(bedtime, goal.bedBy!), isFalse);
+    expect(isNoLaterThan(bedtime, goal.asleepBy!), isFalse);
     expect(isNoLaterThan(wakeUp, goal.upBy!), isTrue);
     expect(sleep.goalOn('2026-03-03')!.upBy, isNull);
     expect(sleep.goalOn('2026-03-04'), isNull);

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// A moment of a day's sleep: when you woke up, or when you went to bed.
+/// A moment of a day's sleep: when you woke up, or when you fell asleep.
 library;
 
 import '../../core/dates.dart';
@@ -9,14 +9,14 @@ import '../../core/events/timestamp.dart';
 import 'sleep_times.dart';
 
 /// The two kinds of moment. [eventName] is used in the event types
-/// (`woke_up_recorded`, `went_to_bed_changed`, ...) and must never
+/// (`woke_up_recorded`, `fell_asleep_changed`, ...) and must never
 /// change.
 enum MomentKind {
   /// Woke up: the start of a day.
   wokeUp('woke_up', 'Woke up'),
 
-  /// Went to bed: the end of a day, possibly after midnight.
-  wentToBed('went_to_bed', 'Went to bed');
+  /// Fell asleep: the end of a day, possibly after midnight.
+  fellAsleep('fell_asleep', 'Fell asleep');
 
   const MomentKind(this.eventName, this.label);
 
@@ -27,7 +27,7 @@ enum MomentKind {
   final String label;
 }
 
-/// When you woke up or went to bed, and the day it belongs to.
+/// When you woke up or fell asleep, and the day it belongs to.
 ///
 /// A "day" runs from waking up to going to bed. Going to bed at 01:00
 /// still belongs to the day before, because you had not slept yet. See
@@ -68,7 +68,7 @@ class SleepMoment {
   /// The moment's id: the id of the event that recorded it.
   final String id;
 
-  /// Woke up or went to bed.
+  /// Woke up or fell asleep.
   final MomentKind kind;
 
   /// The day it belongs to, `YYYY-MM-DD`.

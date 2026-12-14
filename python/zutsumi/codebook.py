@@ -173,7 +173,7 @@ _RECORDED = Column("recorded_utc", "datetime", "When the row's latest event was 
 _DATE = Column(
     "date", "date", "The day the row is about, as chosen in the app: the calendar day, from "
     "midnight (until 2026-12-05 the app filed entries made before 05:00 under the day "
-    "before; those rows keep that date). A bedtime before 05:00 belongs to the day "
+    "before; those rows keep that date). Falling asleep before 05:00 belongs to the day "
     "before.",
 )
 _DELETED = Column(
@@ -341,19 +341,19 @@ TABLES = {
         Column("woke_up_utc", "datetime", "When the day began: waking up, in UTC."),
         Column("woke_up_local", "datetime", "The same moment on the local clock where the user was."),
         Column("woke_up_h", "number", "Local wake-up time as hours after midnight (7.5 is 07:30).", "h"),
-        Column("went_to_bed_utc", "datetime", "When the day ended: going to bed, in UTC."),
-        Column("went_to_bed_local", "datetime", "The same moment on the local clock."),
+        Column("fell_asleep_utc", "datetime", "When the day ended: falling asleep (not getting into bed), in UTC."),
+        Column("fell_asleep_local", "datetime", "The same moment on the local clock."),
         Column(
-            "went_to_bed_h",
+            "fell_asleep_h",
             "number",
-            "Local bedtime as hours after the day's midnight (25.0 is 01:00 next day).",
+            "Local time of falling asleep as hours after the day's midnight (25.0 is 01:00 next day).",
             "h",
         ),
-        Column("sleep_before_h", "number", "Hours from the previous day's bedtime to this wake-up.", "h"),
+        Column("sleep_before_h", "number", "Hours from falling asleep the day before to this wake-up.", "h"),
         Column(
-            "time_zone_changed", "boolean", "True if that night's bedtime and wake-up had different offsets."
+            "time_zone_changed", "boolean", "True if that night's falling asleep and wake-up had different offsets."
         ),
-        Column("awake_h", "number", "Hours from wake-up to bedtime.", "h"),
+        Column("awake_h", "number", "Hours from wake-up to falling asleep.", "h"),
         Column("naps", "integer", "How many naps."),
         Column("nap_h", "number", "Hours napped in total.", "h"),
     ),
@@ -369,9 +369,9 @@ TABLES = {
     "sleep_goals": _columns(
         Column("date", "date", "The first day this goal applies to (until the next one)."),
         Column(
-            "bed_by",
+            "asleep_by",
             "string",
-            "The latest bedtime the night before a day, local clock HH:MM; empty for "
+            "The latest time to fall asleep the night before a day, local clock HH:MM; empty for "
             "none. Compared on a day running 05:00 to 05:00, so 00:30 is later than 23:00.",
         ),
         Column("up_by", "string", "The latest wake-up, local clock HH:MM; empty for none."),
@@ -425,11 +425,11 @@ TABLES = {
                "cannot be known."),
         Column("exercise_logged", "boolean", "Whether any exercise set was logged on this day (steps are "
                "counted in steps)."),
-        Column("sleep_logged", "boolean", "Whether a wake-up, bedtime or nap was logged for this day."),
+        Column("sleep_logged", "boolean", "Whether a wake-up, falling asleep or nap was logged for this day."),
         Column("habits_done", "integer", "Yes/no habits marked done; empty if no habit was marked."),
         Column("habits_marked", "integer", "Habits with any value recorded; empty if none."),
         Column("woke_up_h", "number", "See sleep_days.", "h"),
-        Column("went_to_bed_h", "number", "See sleep_days.", "h"),
+        Column("fell_asleep_h", "number", "See sleep_days.", "h"),
         Column("sleep_before_h", "number", "See sleep_days.", "h"),
         Column("time_zone_changed", "boolean", "See sleep_days."),
         Column("awake_h", "number", "See sleep_days.", "h"),

@@ -48,7 +48,7 @@ This has a few useful effects:
 Four rules guide every module:
 
 1. **Record what happened, not a judgment.** Store "lights out at
-   23:40", not "went to bed on time: yes". Goals live separately and
+   23:40", not "fell asleep on time: yes". Goals live separately and
    can change without changing history.
 2. **Everything has a stable id.** Entries point to the id of a habit,
    exercise, food or activity, never to its name. Renaming something
@@ -897,45 +897,58 @@ entries means nothing was eaten that day.
 
 `module` is `"sleep"`.
 
-This module records when you woke up and went to bed each day, and
-naps, and keeps an optional sleep goal: in bed by a time, up by a time.
+This module records when you woke up and when you fell asleep each
+day, and naps, and keeps an optional sleep goal: asleep by a time, up
+by a time.
 
-A **day** runs from waking up to going to bed. Going to bed at 01:00
-still ends the day before, because you have not slept yet. So every
-wake-up and bedtime has a `date`: the day it belongs to, which for a
-bedtime after midnight is the calendar day before the timestamp. The
-sleep *before* a day is the time from the previous day's bedtime to
-that day's wake-up; it is worked out, never stored.
+**Fell asleep** is the moment sleep began, as the user judged it or as
+a sleep tracker reported it, not the moment they got into bed: time
+lying awake in bed is not counted as sleep. It is usually typed in the
+next morning.
+
+A **day** runs from waking up to falling asleep. Falling asleep at
+01:00 still ends the day before, because you have not slept yet. So
+every wake-up and falling asleep has a `date`: the day it belongs to,
+which for falling asleep after midnight is the calendar day before the
+timestamp. The sleep *before* a day is the time from the previous
+day's falling asleep to that day's wake-up; it is worked out, never
+stored.
+
+Before 2026-12-13 the falling-asleep events were named
+`went_to_bed_recorded` (and `_changed`, `_deleted`, `_restored`), with
+the goal field `bed_by`. Files from then may still hold them; the app
+no longer reads them. They were mostly entered as the time the user
+fell asleep too, but the name did not say so.
 
 ### Things in this module
 
 | Thing | Created by | `_changed` | `_deleted` / `_restored` |
 | --- | --- | --- | --- |
 | woke up | `woke_up_recorded` | yes | yes |
-| went to bed | `went_to_bed_recorded` | yes | yes |
+| fell asleep | `fell_asleep_recorded` | yes | yes |
 | nap | `nap_recorded` | yes | yes |
 | sleep goal | `sleep_goal_recorded` | no (record again instead) | no (record one without either time) |
 
-### `woke_up_recorded` and `went_to_bed_recorded`
+### `woke_up_recorded` and `fell_asleep_recorded`
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `date` | date | The day this belongs to (see above). |
-| `at` | timestamp | When you woke up, or went to bed. |
+| `at` | timestamp | When you woke up, or fell asleep. |
 
 Example: a day from 07:00 to 01:00 the next calendar day.
 
 ```json
 "type":"woke_up_recorded",     "data":{"date":"2026-11-18","at":"2026-11-18T07:00:00.000+09:00"}
-"type":"went_to_bed_recorded", "data":{"date":"2026-11-18","at":"2026-11-19T01:00:00.000+09:00"}
+"type":"fell_asleep_recorded", "data":{"date":"2026-11-18","at":"2026-11-19T01:00:00.000+09:00"}
 ```
 
-To change the time, `woke_up_changed` or `went_to_bed_changed` gives a
+To change the time, `woke_up_changed` or `fell_asleep_changed` gives a
 new `at`. If more than one is recorded for the same `date`, the latest
 one counts.
 
 How long you slept before 2026-11-19 is that day's `woke_up` `at` minus
-2026-11-18's `went_to_bed` `at`. Exact timestamps keep this right across
+2026-11-18's `fell_asleep` `at`. Exact timestamps keep this right across
 midnight and daylight saving changes, and the offsets keep the local
 clock times for analysis.
 
@@ -956,34 +969,34 @@ To change the times, `nap_changed` gives new `started_at` and
 ### `sleep_goal_recorded`
 
 The sleep goal of a full day (see "A full day" under "Module:
-exercise"), from a day on: in bed by a time the night before a day, and
+exercise"), from a day on: asleep by a time the night before a day, and
 up by a time that morning.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `date` | date | The first day it applies to. |
-| `bed_by` | time of day, optional | The latest bedtime, such as `"23:00"`. |
+| `asleep_by` | time of day, optional | The latest time to fall asleep, such as `"23:00"`. |
 | `up_by` | time of day, optional | The latest wake-up, such as `"07:00"`. |
 
-Without either, the goal was removed. A day meets the goal when the
-bedtime of the day before (`went_to_bed_recorded`) is no later than
-`bed_by`, and its wake-up no later than `up_by`, by the clock time in
+Without either, the goal was removed. A day meets the goal when
+falling asleep on the day before (`fell_asleep_recorded`) is no later than
+`asleep_by`, and its wake-up no later than `up_by`, by the clock time in
 their timestamps. Times compare as a day runs, from 05:00 to 05:00:
-a bedtime of 00:30 is later than 23:00. A time not logged has not met
+falling asleep at 00:30 is later than 23:00. A time not logged has not met
 it. As with the other goals, the goal on a day is the one with the
 latest `date` on or before it; of two with the same `date`, the one
 recorded last.
 
-Example: in bed by 23:00 and up by 07:00 from 1 November 2026.
+Example: asleep by 23:00 and up by 07:00 from 1 November 2026.
 
 ```json
-"type":"sleep_goal_recorded", "data":{"date":"2026-11-01","bed_by":"23:00","up_by":"07:00"}
+"type":"sleep_goal_recorded", "data":{"date":"2026-11-01","asleep_by":"23:00","up_by":"07:00"}
 ```
 
 ### Time zones
 
 Each timestamp keeps the offset of the place you were. Across a flight,
-the bedtime and the next wake-up have different offsets, and the sleep
+falling asleep and the next wake-up have different offsets, and the sleep
 worked out from exact moments is real elapsed time: perhaps 2 hours
 flying east, or 14 flying west. That is correct, but it is not a normal
 night, so analyses usually flag or leave out such nights. Clock times

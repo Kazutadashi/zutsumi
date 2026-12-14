@@ -200,7 +200,7 @@ class SleepTest(unittest.TestCase):
         self.days = zutsumi.load(EXAMPLE, now=NOW).sleep_days()
 
     def test_a_bedtime_after_midnight_counts_past_24(self):
-        self.assertEqual(self.days.loc["2026-03-01", "went_to_bed_h"], 24.5)
+        self.assertEqual(self.days.loc["2026-03-01", "fell_asleep_h"], 24.5)
         self.assertEqual(self.days.loc["2026-03-01", "awake_h"], 17.5)
 
     def test_sleep_before_a_day_uses_the_changed_wake_up(self):
@@ -237,9 +237,9 @@ class StepsAndBodyTest(unittest.TestCase):
         self.assertEqual(list(rules["rule"].fillna("")), ["at_least", ""])
         self.assertEqual(rules.loc[0, "sets"], 1)
         sleep = self.data.sleep_goals()
-        self.assertEqual((sleep.loc[0, "bed_by"], sleep.loc[0, "up_by"]), ("23:00", "07:30"))
+        self.assertEqual((sleep.loc[0, "asleep_by"], sleep.loc[0, "up_by"]), ("23:00", "07:30"))
         self.assertTrue(pd.isna(sleep.loc[1, "up_by"]))
-        self.assertTrue(pd.isna(sleep.loc[2, "bed_by"]))
+        self.assertTrue(pd.isna(sleep.loc[2, "asleep_by"]))
 
     def test_profile_fields_are_replaced_one_by_one(self):
         profile = self.data.profile().iloc[0]

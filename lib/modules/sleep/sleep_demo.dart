@@ -11,7 +11,7 @@ import 'sleep_log.dart';
 
 /// Getting up around 07:00 and to bed around 23:15, a little later at
 /// weekends and later this week, with a nap on Saturday afternoons; a
-/// sleep goal of in bed by 23:30 and up by 07:30, kept on every full
+/// sleep goal of asleep by 23:30 and up by 07:30, kept on every full
 /// day (see `DemoPlan.isFullDay`).
 List<DemoEvent> sleepDemoEvents(DemoPlan plan) {
   final events = <DemoEvent>[
@@ -19,7 +19,11 @@ List<DemoEvent> sleepDemoEvents(DemoPlan plan) {
       plan.at(plan.firstDay, 9),
       sleepModuleName,
       'sleep_goal_recorded',
-      {'date': formatDate(plan.firstDay), 'bed_by': '23:30', 'up_by': '07:30'},
+      {
+        'date': formatDate(plan.firstDay),
+        'asleep_by': '23:30',
+        'up_by': '07:30',
+      },
     ),
   ];
   for (final day in plan.days) {
@@ -57,7 +61,7 @@ List<DemoEvent> sleepDemoEvents(DemoPlan plan) {
       plan.event(
         bedtime.add(const Duration(minutes: 1)),
         sleepModuleName,
-        'went_to_bed_recorded',
+        'fell_asleep_recorded',
         {'date': date, 'at': formatTimestamp(bedtime)},
       ),
     );

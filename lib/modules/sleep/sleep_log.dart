@@ -117,15 +117,16 @@ class SleepLog {
   /// When you woke up on [date] (`YYYY-MM-DD`), or null if not known.
   SleepMoment? wakeUpOn(String date) => _momentOn(date, MomentKind.wokeUp);
 
-  /// When you went to bed at the end of [date], or null if not known.
+  /// When you fell asleep at the end of [date], or null if not known.
   /// It may be after midnight, on the next calendar day.
-  SleepMoment? bedtimeOf(String date) => _momentOn(date, MomentKind.wentToBed);
+  SleepMoment? fellAsleepOf(String date) =>
+      _momentOn(date, MomentKind.fellAsleep);
 
   /// How long you slept before [date]: from the previous day's bedtime to
   /// this day's wake-up. Null if either is not known.
   Duration? sleepBefore(String date) {
     final previousDay = formatDate(addDays(parseDate(date)!, -1));
-    final bedtime = bedtimeOf(previousDay);
+    final bedtime = fellAsleepOf(previousDay);
     final wakeUp = wakeUpOn(date);
     if (bedtime == null || wakeUp == null) {
       return null;

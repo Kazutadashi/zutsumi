@@ -51,14 +51,14 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SleepScreen(appState: appState)));
   }
 
-  testWidgets('went to bed on the left, woke up on the right, no Save', (
+  testWidgets('fell asleep on the left, woke up on the right, no Save', (
     tester,
   ) async {
     await openSleepScreen(tester);
 
-    final wentToBedLeft = tester.getTopLeft(find.text('Went to bed')).dx;
+    final fellAsleepLeft = tester.getTopLeft(find.text('Fell asleep')).dx;
     final wokeUpLeft = tester.getTopLeft(find.text('Woke up')).dx;
-    expect(wentToBedLeft, lessThan(wokeUpLeft));
+    expect(fellAsleepLeft, lessThan(wokeUpLeft));
     expect(find.text('Save'), findsNothing);
     // Nothing is filled in before it is saved: no made-up times.
     expect(find.text('07:00'), findsNothing);
@@ -88,7 +88,7 @@ void main() {
     final date = formatDate(today());
     final log = SleepLog.fromEvents(appState.eventLog!.events);
     expect(log.wakeUpOn(date)!.clock, const ClockTime(7, 0));
-    expect(log.bedtimeOf(formatDate(addDays(today(), -1))), isNull);
+    expect(log.fellAsleepOf(formatDate(addDays(today(), -1))), isNull);
     expect(find.byTooltip('Clear this night'), findsOneWidget);
   });
 
@@ -108,7 +108,7 @@ void main() {
 
     final dayBefore = addDays(today(), -1);
     final log = SleepLog.fromEvents(appState.eventLog!.events);
-    final bedtime = log.bedtimeOf(formatDate(dayBefore))!;
+    final bedtime = log.fellAsleepOf(formatDate(dayBefore))!;
     expect(bedtime.clock, const ClockTime(23, 0));
     expect(localDateTimeOf(bedtime.at).day, dayBefore.day);
     expect(log.wakeUpOn(formatDate(today())), isNull);
@@ -146,9 +146,9 @@ void main() {
       final actions = SleepActions(appState);
       // Bed after midnight: on the day's own calendar date.
       await actions.recordMoment(
-        kind: MomentKind.wentToBed,
+        kind: MomentKind.fellAsleep,
         day: dayBefore,
-        at: bedtimeMoment(
+        at: fellAsleepMoment(
           dayBefore,
           const ClockTime(0, 40),
           const ClockTime(6, 15),
@@ -162,9 +162,13 @@ void main() {
       // The day's own bedtime, tonight: not this night's, so not shown
       // and not cleared.
       await actions.recordMoment(
-        kind: MomentKind.wentToBed,
+        kind: MomentKind.fellAsleep,
         day: day,
-        at: bedtimeMoment(day, const ClockTime(23, 30), const ClockTime(6, 15)),
+        at: fellAsleepMoment(
+          day,
+          const ClockTime(23, 30),
+          const ClockTime(6, 15),
+        ),
       );
     });
     await tester.pump();
@@ -184,8 +188,8 @@ void main() {
 
     final log = SleepLog.fromEvents(appState.eventLog!.events);
     expect(log.wakeUpOn(formatDate(day)), isNull);
-    expect(log.bedtimeOf(formatDate(dayBefore)), isNull);
-    expect(log.bedtimeOf(formatDate(day)), isNotNull);
+    expect(log.fellAsleepOf(formatDate(dayBefore)), isNull);
+    expect(log.fellAsleepOf(formatDate(day)), isNotNull);
   });
 
   testWidgets('the layout fits a narrow phone screen', (tester) async {

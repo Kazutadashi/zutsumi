@@ -14,7 +14,7 @@ from .food import food_days, food_entries
 from .habits import habit_entries
 from .sleep import sleep_days
 
-_SLEEP_COLUMNS = ["woke_up_h", "went_to_bed_h", "sleep_before_h", "time_zone_changed", "awake_h", "nap_h"]
+_SLEEP_COLUMNS = ["woke_up_h", "fell_asleep_h", "sleep_before_h", "time_zone_changed", "awake_h", "nap_h"]
 
 
 def daily(events):
@@ -33,7 +33,7 @@ def daily(events):
       ``habits_marked``: habits with any value that day.
     - ``food_entries`` and every column of :func:`zutsumi.food.food_days`
       (nutrient totals, and whether each total is complete).
-    - ``woke_up_h``, ``went_to_bed_h``, ``sleep_before_h``,
+    - ``woke_up_h``, ``fell_asleep_h``, ``sleep_before_h``,
       ``time_zone_changed``, ``awake_h``, ``nap_h`` from
       :func:`zutsumi.sleep.sleep_days`.
     - ``exercise_sets``: how many sets were logged; ``steps``: the

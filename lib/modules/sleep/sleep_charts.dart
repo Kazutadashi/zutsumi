@@ -69,7 +69,7 @@ ChartSpec _timingChart(SleepLog log, Set<String> wakeDates) {
     valueLabel: 'Mid-sleep',
     countLabel: 'Nights',
     ranges: nights,
-    rangeLabel: 'Bed to wake-up',
+    rangeLabel: 'Asleep to wake-up',
     tickSteps: const [1, 2, 3, 6],
   );
 }
@@ -84,7 +84,7 @@ DayRange? _nightBefore(SleepLog log, String date) {
   if (day == null || wakeUp == null || log.sleepBefore(date) == null) {
     return null;
   }
-  final bedtime = log.bedtimeOf(formatDate(addDays(day, -1)));
+  final bedtime = log.fellAsleepOf(formatDate(addDays(day, -1)));
   if (bedtime == null || wakeUp.isAfterMidnight) {
     return null;
   }

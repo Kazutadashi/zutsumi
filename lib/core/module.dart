@@ -143,7 +143,7 @@ class HomeTile {
   final Widget? mark;
 
   /// A short note in the mark's place when there is nothing to draw,
-  /// saying exactly what is missing, such as `Bedtime not logged`.
+  /// saying exactly what is missing, such as `Fell asleep not logged`.
   final String? note;
 
   /// Up to two rows of a label and a number, the numbers lined up at the

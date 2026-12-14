@@ -44,11 +44,11 @@ void main() {
     );
   }
 
-  Future<void> wentToBed(DateTime day, ClockTime time, ClockTime? woke) {
+  Future<void> fellAsleep(DateTime day, ClockTime time, ClockTime? woke) {
     return actions.recordMoment(
-      kind: MomentKind.wentToBed,
+      kind: MomentKind.fellAsleep,
       day: day,
-      at: bedtimeMoment(day, time, woke),
+      at: fellAsleepMoment(day, time, woke),
     );
   }
 
@@ -72,19 +72,19 @@ void main() {
 
   test('a bedtime after midnight is saved for the day before', () async {
     await wokeUp(monday, const ClockTime(7, 0));
-    await wentToBed(monday, const ClockTime(1, 0), const ClockTime(7, 0));
+    await fellAsleep(monday, const ClockTime(1, 0), const ClockTime(7, 0));
 
     final file = File('${dataFolder.path}/events/events.jsonl');
     final event =
         jsonDecode(file.readAsLinesSync().last) as Map<String, Object?>;
     expect(event['module'], 'sleep');
-    expect(event['type'], 'went_to_bed_recorded');
+    expect(event['type'], 'fell_asleep_recorded');
     final data = event['data'] as Map<String, Object?>;
     expect(data['date'], mondayText);
     // The moment itself is on the next calendar day.
     expect(data['at'] as String, startsWith('2026-11-17T01:00:00'));
 
-    final bedtime = (await logFromDisk()).bedtimeOf(mondayText)!;
+    final bedtime = (await logFromDisk()).fellAsleepOf(mondayText)!;
     expect(bedtime.clock, const ClockTime(1, 0));
     expect(bedtime.isAfterMidnight, isTrue);
     expect(bedtime.calendarDate, tuesdayText);
@@ -92,14 +92,14 @@ void main() {
 
   test('a bedtime before midnight stays on the same day', () async {
     await wokeUp(monday, const ClockTime(7, 0));
-    await wentToBed(monday, const ClockTime(23, 15), const ClockTime(7, 0));
+    await fellAsleep(monday, const ClockTime(23, 15), const ClockTime(7, 0));
 
-    final bedtime = (await logFromDisk()).bedtimeOf(mondayText)!;
+    final bedtime = (await logFromDisk()).fellAsleepOf(mondayText)!;
     expect(bedtime.isAfterMidnight, isFalse);
   });
 
   test('sleep before a day: last bedtime to this wake-up', () async {
-    await wentToBed(monday, const ClockTime(23, 30), const ClockTime(7, 0));
+    await fellAsleep(monday, const ClockTime(23, 30), const ClockTime(7, 0));
     await wokeUp(tuesday, const ClockTime(6, 45));
 
     final log = await logFromDisk();
@@ -133,7 +133,7 @@ void main() {
 
     final log = await logFromDisk();
     expect(log.latest(MomentKind.wokeUp)!.clock, const ClockTime(6, 15));
-    expect(log.latest(MomentKind.wentToBed), isNull);
+    expect(log.latest(MomentKind.fellAsleep), isNull);
   });
 
   test('naps are listed earliest first', () async {
@@ -167,13 +167,13 @@ void main() {
     });
 
     test('the night before, awake since, and the usual', () async {
-      await wentToBed(
+      await fellAsleep(
         DateTime(2026, 11, 15),
         const ClockTime(22, 0),
         const ClockTime(6, 0),
       );
       await wokeUp(monday, const ClockTime(6, 0));
-      await wentToBed(monday, const ClockTime(23, 0), const ClockTime(7, 0));
+      await fellAsleep(monday, const ClockTime(23, 0), const ClockTime(7, 0));
       await wokeUp(tuesday, const ClockTime(6, 30));
 
       final morning = DateTime(2026, 11, 17, 9, 15);
@@ -190,7 +190,7 @@ void main() {
     });
 
     test('at 01:00 it is the new day, whose night is not over', () async {
-      await wentToBed(
+      await fellAsleep(
         DateTime(2026, 11, 15),
         const ClockTime(23, 0),
         const ClockTime(7, 0),
@@ -207,13 +207,13 @@ void main() {
     });
 
     test('a bedtime after midnight is the day before\'s', () async {
-      await wentToBed(
+      await fellAsleep(
         DateTime(2026, 11, 15),
         const ClockTime(23, 0),
         const ClockTime(7, 0),
       );
       await wokeUp(monday, const ClockTime(7, 0));
-      await wentToBed(monday, const ClockTime(1, 0), const ClockTime(7, 0));
+      await fellAsleep(monday, const ClockTime(1, 0), const ClockTime(7, 0));
       final lateNight = DateTime(2026, 11, 17, 2, 0);
 
       expect(
@@ -250,11 +250,11 @@ void main() {
   test('clock times are shown as lived, in any time zone', () async {
     await appState.writeEvent(
       module: 'sleep',
-      type: 'went_to_bed_recorded',
+      type: 'fell_asleep_recorded',
       data: {'date': mondayText, 'at': '2026-11-17T00:30:00.000+09:00'},
     );
 
-    final bedtime = (await logFromDisk()).bedtimeOf(mondayText)!;
+    final bedtime = (await logFromDisk()).fellAsleepOf(mondayText)!;
     expect(bedtime.clock, const ClockTime(0, 30));
     expect(bedtime.calendarDate, tuesdayText);
   });

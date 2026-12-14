@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The sleep goal of a full day: in bed by a time, and up by a time.
+/// The sleep goal of a full day: asleep by a time, and up by a time.
 library;
 
 import '../../core/clock_time.dart';
 import '../../core/dates.dart';
 
-/// A sleep goal from [date] on: in bed by [bedBy] the night before a
+/// A sleep goal from [date] on: asleep by [asleepBy] the night before a
 /// day, and up by [upBy] that morning. Recorded by
 /// `sleep_goal_recorded`; see "Module: sleep" in `docs/data-format.md`.
 class SleepGoal {
   /// Creates a goal.
-  const SleepGoal({required this.date, this.bedBy, this.upBy});
+  const SleepGoal({required this.date, this.asleepBy, this.upBy});
 
   /// Reads one from a `sleep_goal_recorded` event's [data]; null if it
   /// is not valid.
@@ -20,27 +20,27 @@ class SleepGoal {
     if (date is! String || !isValidDate(date)) {
       return null;
     }
-    final bedBy = ClockTime.tryParse(data['bed_by']);
+    final asleepBy = ClockTime.tryParse(data['asleep_by']);
     final upBy = ClockTime.tryParse(data['up_by']);
     // A field given but not a time is a mistake, not "no goal".
-    if ((data['bed_by'] != null && bedBy == null) ||
+    if ((data['asleep_by'] != null && asleepBy == null) ||
         (data['up_by'] != null && upBy == null)) {
       return null;
     }
-    return SleepGoal(date: date, bedBy: bedBy, upBy: upBy);
+    return SleepGoal(date: date, asleepBy: asleepBy, upBy: upBy);
   }
 
   /// The first day it applies to, `YYYY-MM-DD`.
   final String date;
 
   /// The latest bedtime, or null for none.
-  final ClockTime? bedBy;
+  final ClockTime? asleepBy;
 
   /// The latest wake-up, or null for none.
   final ClockTime? upBy;
 
   /// Whether there is any goal at all.
-  bool get isSet => bedBy != null || upBy != null;
+  bool get isSet => asleepBy != null || upBy != null;
 }
 
 /// The hour a night ends, for sleep: until then you are still in the

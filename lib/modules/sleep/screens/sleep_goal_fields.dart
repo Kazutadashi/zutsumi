@@ -14,7 +14,7 @@ import '../../../core/widgets/time_fields.dart';
 import '../sleep_actions.dart';
 import '../sleep_log.dart';
 
-/// "In bed by" and "Up by", side by side, each clearable from inside
+/// "Asleep by" and "Up by", side by side, each clearable from inside
 /// the field. A change saves at once, from today on.
 class SleepGoalFields extends StatelessWidget {
   /// Creates the fields.
@@ -27,21 +27,20 @@ class SleepGoalFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final todayDate = formatDate(today());
     final goal = SleepLog.of(appState).goalOn(todayDate);
-    final bedBy = goal?.bedBy;
+    final asleepBy = goal?.asleepBy;
     final upBy = goal?.upBy;
-    Future<void> save(ClockTime? newBedBy, ClockTime? newUpBy) =>
+    Future<void> save(ClockTime? newAsleepBy, ClockTime? newUpBy) =>
         saveOrShowError(
           context,
-          () =>
-              SleepActions(appState)
-                  .setGoal(date: todayDate, bedBy: newBedBy, upBy: newUpBy),
+          () => SleepActions(appState)
+              .setGoal(date: todayDate, asleepBy: newAsleepBy, upBy: newUpBy),
         );
     return Row(
       children: [
         Expanded(
           child: _ClearableTime(
-            label: 'In bed by',
-            time: bedBy,
+            label: 'Asleep by',
+            time: asleepBy,
             suggestion: const ClockTime(23, 0),
             onChanged: (time) => save(time, upBy),
           ),
@@ -52,7 +51,7 @@ class SleepGoalFields extends StatelessWidget {
             label: 'Up by',
             time: upBy,
             suggestion: const ClockTime(7, 0),
-            onChanged: (time) => save(bedBy, time),
+            onChanged: (time) => save(asleepBy, time),
           ),
         ),
       ],

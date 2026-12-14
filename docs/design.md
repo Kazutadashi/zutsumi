@@ -194,7 +194,7 @@ anything today, does not belong on Home.
      amounts (red past them); one thin bar of the planned sets done (or
      "Nothing planned"); last night as one bar from
      bedtime to waking up. With nothing logged, a short note takes its
-     place, saying exactly what is missing ("Bedtime not logged");
+     place, saying exactly what is missing ("Fell asleep not logged");
   4. **two rows** (`TileRow`), always room for both, filled from the
      bottom, so a row that comes and goes ("Awake for") never moves
      anything: a gray label at the left and its
@@ -425,7 +425,7 @@ Rules:
 - Tapping a `DateTimeField` opens the **clock** straight away and works
   out the date; its calendar button changes the date, which is rarely
   needed.
-- A field's label says what goes in it ("Went to bed", "Reps"). Add a
+- A field's label says what goes in it ("Fell asleep", "Reps"). Add a
   unit as a suffix inside the field ("kg", "g"). Labels always sit on
   the border, so units and examples show before anything is typed.
 - Mark nothing as "(optional)". When most fields are optional, the one
@@ -562,9 +562,9 @@ only open another screen.
   analyze), in the app, the docs and the code. The only exceptions are
   words read from real labels ("Fibre" on an EU label), quoted titles,
   and values already saved in people's files.
-- **Sentence case** everywhere: "Went to bed", "New exercise", not "Went
+- **Sentence case** everywhere: "Fell asleep", "New exercise", not "Went
   To Bed".
-- **Plain, everyday words.** "Went to bed", not "sleep onset"; "Nothing
+- **Plain, everyday words.** "Fell asleep", not "sleep onset"; "Nothing
   logged today", not "No data".
 - **Buttons say what they do**, with a verb when it helps: "Save night",
   "Add", "Choose folder", "Delete this entry".
@@ -773,7 +773,7 @@ guidance).
   `VisualDensity.standard`, so every button keeps its 48 × 48 tap area
   (compact density shrank them to 40). Do not change this per screen.
 - Put things that belong together **on one row** when they fit:
-  a set's reps and weight; Protein, Carbs and Fat; Woke up and Went to bed.
+  a set's reps and weight; Protein, Carbs and Fat; Woke up and Fell asleep.
 - Leave out lines that only repeat what the screen already shows (no
   "No sets yet" above empty fields that obviously take sets).
 

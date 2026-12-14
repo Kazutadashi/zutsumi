@@ -229,7 +229,7 @@ class DateTimeField extends StatelessWidget {
     this.icon,
   });
 
-  /// What the moment is, for example `Went to bed`.
+  /// What the moment is, for example `Fell asleep`.
   final String label;
 
   /// A small icon before [label], if any, such as an alarm clock for
