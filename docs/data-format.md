@@ -897,14 +897,15 @@ entries means nothing was eaten that day.
 
 `module` is `"sleep"`.
 
-This module records when you woke up and when you fell asleep each
-day, and naps, and keeps an optional sleep goal: asleep by a time, up
+This module records, each day, when you woke up, when you went to bed
+and when you fell asleep, and naps, and keeps an optional sleep goal: asleep by a time, up
 by a time.
 
-**Fell asleep** is the moment sleep began, as the user judged it or as
-a sleep tracker reported it, not the moment they got into bed: time
-lying awake in bed is not counted as sleep. It is usually typed in the
-next morning.
+**Went to bed** is the moment the user got into bed; **fell asleep**
+is the moment sleep began, as the user judged it or as a sleep tracker
+reported it. Time lying awake in bed between the two is not counted as
+sleep. All three times of a night are usually typed in the next
+morning; any may be missing.
 
 A **day** runs from waking up to falling asleep. Falling asleep at
 01:00 still ends the day before, because you have not slept yet. So
@@ -914,36 +915,43 @@ timestamp. The sleep *before* a day is the time from the previous
 day's falling asleep to that day's wake-up; it is worked out, never
 stored.
 
-Before 2026-12-13 the falling-asleep events were named
-`went_to_bed_recorded` (and `_changed`, `_deleted`, `_restored`), with
-the goal field `bed_by`. Files from then may still hold them; the app
-no longer reads them. They were mostly entered as the time the user
-fell asleep too, but the name did not say so.
+Before 2026-12-13 there was no falling asleep: `went_to_bed_recorded`
+was the only time at night, and was mostly entered as the time the user
+fell asleep, though its name did not say so. Those events are now read
+as going to bed. The goal field `bed_by` of that time is no longer
+read.
 
 ### Things in this module
 
 | Thing | Created by | `_changed` | `_deleted` / `_restored` |
 | --- | --- | --- | --- |
 | woke up | `woke_up_recorded` | yes | yes |
+| went to bed | `went_to_bed_recorded` | yes | yes |
 | fell asleep | `fell_asleep_recorded` | yes | yes |
 | nap | `nap_recorded` | yes | yes |
 | sleep goal | `sleep_goal_recorded` | no (record again instead) | no (record one without either time) |
 
-### `woke_up_recorded` and `fell_asleep_recorded`
+### `woke_up_recorded`, `went_to_bed_recorded` and `fell_asleep_recorded`
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `date` | date | The day this belongs to (see above). |
-| `at` | timestamp | When you woke up, or fell asleep. |
+| `at` | timestamp | When you woke up, went to bed, or fell asleep. |
 
-Example: a day from 07:00 to 01:00 the next calendar day.
+Example: a day from 07:00, in bed at 23:40, asleep at 01:00 the next
+calendar day.
 
 ```json
 "type":"woke_up_recorded",     "data":{"date":"2026-11-18","at":"2026-11-18T07:00:00.000+09:00"}
+"type":"went_to_bed_recorded", "data":{"date":"2026-11-18","at":"2026-11-18T23:40:00.000+09:00"}
 "type":"fell_asleep_recorded", "data":{"date":"2026-11-18","at":"2026-11-19T01:00:00.000+09:00"}
 ```
 
-To change the time, `woke_up_changed` or `fell_asleep_changed` gives a
+Going to bed is never after falling asleep, and both are before the
+next wake-up.
+
+To change the time, `woke_up_changed`, `went_to_bed_changed` or
+`fell_asleep_changed` gives a
 new `at`. If more than one is recorded for the same `date`, the latest
 one counts.
 

@@ -562,7 +562,7 @@ only open another screen.
   analyze), in the app, the docs and the code. The only exceptions are
   words read from real labels ("Fibre" on an EU label), quoted titles,
   and values already saved in people's files.
-- **Sentence case** everywhere: "Fell asleep", "New exercise", not "Went
+- **Sentence case** everywhere: "Went to bed", "New exercise", not "Went
   To Bed".
 - **Plain, everyday words.** "Fell asleep", not "sleep onset"; "Nothing
   logged today", not "No data".
@@ -773,7 +773,7 @@ guidance).
   `VisualDensity.standard`, so every button keeps its 48 × 48 tap area
   (compact density shrank them to 40). Do not change this per screen.
 - Put things that belong together **on one row** when they fit:
-  a set's reps and weight; Protein, Carbs and Fat; Woke up and Fell asleep.
+  a set's reps and weight; Protein, Carbs and Fat; Went to bed, Fell asleep and Woke up.
 - Leave out lines that only repeat what the screen already shows (no
   "No sets yet" above empty fields that obviously take sets).
 

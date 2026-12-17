@@ -51,21 +51,19 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SleepScreen(appState: appState)));
   }
 
-  testWidgets('fell asleep on the left, woke up on the right, no Save', (
-    tester,
-  ) async {
+  testWidgets('the night\'s three times, in order, no Save', (tester) async {
     await openSleepScreen(tester);
 
-    final fellAsleepLeft = tester.getTopLeft(find.text('Fell asleep')).dx;
-    final wokeUpLeft = tester.getTopLeft(find.text('Woke up')).dx;
-    expect(fellAsleepLeft, lessThan(wokeUpLeft));
+    final wentToBedTop = tester.getTopLeft(find.text('Went to bed')).dy;
+    final fellAsleepTop = tester.getTopLeft(find.text('Fell asleep')).dy;
+    final wokeUpTop = tester.getTopLeft(find.text('Woke up')).dy;
+    expect(wentToBedTop, lessThan(fellAsleepTop));
+    expect(fellAsleepTop, lessThan(wokeUpTop));
     expect(find.text('Save'), findsNothing);
     // Nothing is filled in before it is saved: no made-up times.
     expect(find.text('07:00'), findsNothing);
-    expect(find.text('Not set'), findsNWidgets(2));
+    expect(find.text('Not set'), findsNWidgets(3));
     expect(find.byTooltip('Clear this night'), findsNothing);
-    // Going to bed is no longer a one-tap button: the time asleep is
-    // typed in afterwards.
     expect(find.text('Bedtime now'), findsNothing);
   });
 
@@ -92,7 +90,9 @@ void main() {
     expect(find.byTooltip('Clear this night'), findsOneWidget);
   });
 
-  testWidgets('a picked bedtime belongs to the day before', (tester) async {
+  testWidgets('going to bed, picked, belongs to the day before', (
+    tester,
+  ) async {
     await openSleepScreen(tester);
 
     // The clock opens at the usual bedtime, 23:00; accept it.
@@ -108,8 +108,9 @@ void main() {
 
     final dayBefore = addDays(today(), -1);
     final log = SleepLog.fromEvents(appState.eventLog!.events);
-    final bedtime = log.fellAsleepOf(formatDate(dayBefore))!;
+    final bedtime = log.wentToBedOf(formatDate(dayBefore))!;
     expect(bedtime.clock, const ClockTime(23, 0));
+    expect(log.fellAsleepOf(formatDate(dayBefore)), isNull);
     expect(localDateTimeOf(bedtime.at).day, dayBefore.day);
     expect(log.wakeUpOn(formatDate(today())), isNull);
   });

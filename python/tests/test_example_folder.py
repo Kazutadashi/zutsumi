@@ -35,7 +35,7 @@ class ReadingTest(unittest.TestCase):
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
         # copy only repeats events, and the hidden file is not read.
-        self.assertEqual(len(self.data.events), 69)
+        self.assertEqual(len(self.data.events), 70)
         self.assertTrue(self.data.events["id"].is_unique)
         self.assertNotIn("019cffff-0000-7000-8000-00000000ffff", set(self.data.events["id"]))
 
@@ -55,7 +55,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_devices(self):
         devices = self.data.devices().set_index("device_name")
-        self.assertEqual(devices.loc["my-phone", "events"], 66)
+        self.assertEqual(devices.loc["my-phone", "events"], 67)
         self.assertEqual(devices.loc["my-desktop", "events"], 3)
 
     def test_a_folder_without_events_is_explained(self):
@@ -203,6 +203,13 @@ class SleepTest(unittest.TestCase):
         self.assertEqual(self.days.loc["2026-03-01", "fell_asleep_h"], 24.5)
         self.assertEqual(self.days.loc["2026-03-01", "awake_h"], 17.5)
 
+    def test_going_to_bed_before_falling_asleep(self):
+        self.assertEqual(self.days.loc["2026-03-01", "went_to_bed_h"], 23.75)
+        # In bed at 23:45, asleep at 00:30, up at 07:15 (changed).
+        self.assertEqual(self.days.loc["2026-03-02", "in_bed_before_h"], 7.5)
+        self.assertEqual(self.days.loc["2026-03-02", "sleep_before_h"], 6.75)
+        self.assertTrue(pd.isna(self.days.loc["2026-03-03", "in_bed_before_h"]))
+
     def test_sleep_before_a_day_uses_the_changed_wake_up(self):
         self.assertEqual(self.days.loc["2026-03-02", "woke_up_h"], 7.25)
         self.assertEqual(self.days.loc["2026-03-02", "sleep_before_h"], 6.75)
@@ -306,7 +313,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(sleep.loc[0, "woke_up_utc"], "2026-03-01T06:00:00.000+00:00")
             self.assertEqual(sleep.loc[0, "woke_up_local"], "2026-03-01T07:00:00.000")
             events = pd.read_csv(Path(out) / "events.csv")
-            self.assertEqual(len(events), 69)
+            self.assertEqual(len(events), 70)
 
     def test_data_package_describes_every_column_of_every_file(self):
         with tempfile.TemporaryDirectory() as out:

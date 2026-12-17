@@ -124,6 +124,20 @@ void main() {
     });
   });
 
+  group('checkInBedTimes', () {
+    final wentToBed = DateTime(2026, 11, 16, 23, 30);
+
+    test('asleep after going to bed, or the same moment, is fine', () {
+      expect(checkInBedTimes(wentToBed, DateTime(2026, 11, 17, 0, 10)), isNull);
+      expect(checkInBedTimes(wentToBed, wentToBed), isNull);
+      expect(checkInBedTimes(wentToBed, null), isNull);
+    });
+
+    test('asleep before going to bed is refused', () {
+      expect(checkInBedTimes(wentToBed, DateTime(2026, 11, 16, 23)), isNotNull);
+    });
+  });
+
   test('localDateTimeOf reads the time as lived', () {
     expect(
       localDateTimeOf('2026-11-17T01:30:00.000+09:00'),

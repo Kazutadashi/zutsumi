@@ -13,13 +13,17 @@ from .things import as_dates, collect_things, latest_per, table
 
 
 def sleep_days(events):
-    """One row per day with a wake-up, a falling asleep or a nap, indexed by date.
+    """One row per day with a wake-up, a going to bed, a falling asleep
+    or a nap, indexed by date.
 
     Times are given three ways, for different questions:
 
-    - ``woke_up_utc``, ``fell_asleep_utc``: exact moments.
-    - ``woke_up_local``, ``fell_asleep_local``: the clock where you were.
-    - ``woke_up_h``, ``fell_asleep_h``: hours after the day's midnight,
+    - ``woke_up_utc``, ``went_to_bed_utc``, ``fell_asleep_utc``: exact
+      moments.
+    - ``woke_up_local``, ``went_to_bed_local``, ``fell_asleep_local``:
+      the clock where you were.
+    - ``woke_up_h``, ``went_to_bed_h``, ``fell_asleep_h``: hours after
+      the day's midnight,
       ready to average and plot. Falling asleep at 01:00 the next morning is
       ``25.0``, so it sorts after 23:00 rather than before 07:00.
 
@@ -27,29 +31,39 @@ def sleep_days(events):
 
     - ``sleep_before_h``: hours from falling asleep the day before to this
       wake-up (empty if either is missing).
+    - ``in_bed_before_h``: hours from going to bed the day before to
+      this wake-up (empty if either is missing). Minus ``sleep_before_h``
+      it is the time lying awake before sleep.
     - ``time_zone_changed``: ``True`` if that falling asleep and this wake-up
       were in different time zones, for example after a flight. Then
       ``sleep_before_h`` is real elapsed time, which may look odd.
-    - ``awake_h``: hours from waking up to going to bed.
+    - ``awake_h``: hours from waking up to falling asleep.
     - ``naps``, ``nap_h``: how many naps, and their total hours.
     """
     woke = _moments(events, "woke_up")
     bed = _moments(events, "fell_asleep")
+    in_bed = _moments(events, "went_to_bed")
     nap_table = naps(events)
     nap_totals = nap_table.groupby("date")["hours"].agg(naps="count", nap_h="sum")
 
-    dates = sorted(set(woke) | set(bed) | set(nap_totals.index))
+    dates = sorted(set(woke) | set(bed) | set(in_bed) | set(nap_totals.index))
     rows = []
     for date in dates:
         woke_up = woke.get(date)
         fell_asleep = bed.get(date)
+        went_to_bed = in_bed.get(date)
         bed_before = bed.get(date - pd.Timedelta(days=1))
+        in_bed_before = in_bed.get(date - pd.Timedelta(days=1))
         midnight = date.to_pydatetime()
         row = {"date": date}
         if woke_up:
             row["woke_up_utc"] = woke_up.utc
             row["woke_up_local"] = woke_up.local
             row["woke_up_h"] = _hours(woke_up.local - midnight)
+        if went_to_bed:
+            row["went_to_bed_utc"] = went_to_bed.utc
+            row["went_to_bed_local"] = went_to_bed.local
+            row["went_to_bed_h"] = _hours(went_to_bed.local - midnight)
         if fell_asleep:
             row["fell_asleep_utc"] = fell_asleep.utc
             row["fell_asleep_local"] = fell_asleep.local
@@ -63,15 +77,20 @@ def sleep_days(events):
             if slept > 0:
                 row["sleep_before_h"] = slept
             row["time_zone_changed"] = _offset(woke_up) != _offset(bed_before)
+        if woke_up and in_bed_before:
+            in_bed_h = _hours(woke_up.utc - in_bed_before.utc)
+            if in_bed_h > 0:
+                row["in_bed_before_h"] = in_bed_h
         rows.append(row)
 
     columns = ["date", "woke_up_utc", "woke_up_local", "woke_up_h",
+               "went_to_bed_utc", "went_to_bed_local", "went_to_bed_h",
                "fell_asleep_utc", "fell_asleep_local", "fell_asleep_h",
-               "sleep_before_h", "time_zone_changed", "awake_h"]
+               "in_bed_before_h", "sleep_before_h", "time_zone_changed", "awake_h"]
     result = pd.DataFrame(rows, columns=columns).set_index("date")
-    for name in ("woke_up_utc", "fell_asleep_utc"):
+    for name in ("woke_up_utc", "went_to_bed_utc", "fell_asleep_utc"):
         result[name] = pd.to_datetime(result[name], utc=True)
-    for name in ("woke_up_local", "fell_asleep_local"):
+    for name in ("woke_up_local", "went_to_bed_local", "fell_asleep_local"):
         result[name] = pd.to_datetime(result[name])
     # True, False, or empty when there is nothing to compare.
     result["time_zone_changed"] = result["time_zone_changed"].astype("boolean")
@@ -140,8 +159,8 @@ def sleep_goals(events):
 
 
 def _moments(events, kind):
-    """The wake-ups (``kind`` ``"woke_up"``) or fallings asleep
-    (``"fell_asleep"``) by day, as :class:`zutsumi.reading.Moment`. If
+    """The wake-ups (``kind`` ``"woke_up"``), goings to bed
+    (``"went_to_bed"``) or fallings asleep (``"fell_asleep"``) by day, as :class:`zutsumi.reading.Moment`. If
     several were recorded for one day, the latest counts."""
     records = collect_things(events, "sleep", f"{kind}_recorded", kind)
     records = [record for record in records if not record["deleted"]]

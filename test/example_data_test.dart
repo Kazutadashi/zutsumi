@@ -13,6 +13,7 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zutsumi/core/clock_time.dart';
 import 'package:zutsumi/core/events/event_log.dart';
 import 'package:zutsumi/core/events/event_log_reader.dart';
 import 'package:zutsumi/core/storage/local_data_folder.dart';
@@ -39,7 +40,7 @@ void main() {
   });
 
   test('every event is read once; the cut-off line is reported', () {
-    expect(eventLog.events, hasLength(69));
+    expect(eventLog.events, hasLength(70));
     expect(eventLog.problems, hasLength(1));
     expect(eventLog.problems.single.reason, 'not valid JSON');
     expect(eventLog.newerVersionEventCount, 1);
@@ -143,6 +144,9 @@ void main() {
   test('sleep: after midnight, a changed wake-up, a time zone change', () {
     final log = SleepLog.fromEvents(eventLog.events);
     expect(log.fellAsleepOf('2026-03-01')!.isAfterMidnight, isTrue);
+    // In bed before midnight, asleep after it.
+    expect(log.wentToBedOf('2026-03-01')!.clock, const ClockTime(23, 45));
+    expect(log.wentToBedOf('2026-03-01')!.isAfterMidnight, isFalse);
     expect(
       log.sleepBefore('2026-03-02'),
       const Duration(hours: 6, minutes: 45),

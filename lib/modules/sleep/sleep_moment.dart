@@ -15,7 +15,12 @@ enum MomentKind {
   /// Woke up: the start of a day.
   wokeUp('woke_up', 'Woke up'),
 
-  /// Fell asleep: the end of a day, possibly after midnight.
+  /// Went to bed: got into bed, at the end of a day, possibly after
+  /// midnight. Not yet asleep: see [fellAsleep].
+  wentToBed('went_to_bed', 'Went to bed'),
+
+  /// Fell asleep: the end of a day, when sleep began, possibly after
+  /// midnight.
   fellAsleep('fell_asleep', 'Fell asleep');
 
   const MomentKind(this.eventName, this.label);
@@ -68,7 +73,7 @@ class SleepMoment {
   /// The moment's id: the id of the event that recorded it.
   final String id;
 
-  /// Woke up or fell asleep.
+  /// Woke up, went to bed or fell asleep.
   final MomentKind kind;
 
   /// The day it belongs to, `YYYY-MM-DD`.

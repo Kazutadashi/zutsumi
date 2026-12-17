@@ -115,3 +115,20 @@ String? checkNightTimes(DateTime? fellAsleep, DateTime? wokeUp) {
   }
   return null;
 }
+
+/// Checks going to bed [wentToBed] against falling asleep [fellAsleep]
+/// the same night. Returns null if they make sense (asleep the moment
+/// you lie down is fine), or a message explaining what is wrong. Either
+/// may be missing.
+String? checkInBedTimes(DateTime? wentToBed, DateTime? fellAsleep) {
+  if (wentToBed == null || fellAsleep == null) {
+    return null;
+  }
+  if (fellAsleep.isBefore(wentToBed)) {
+    return 'Fell asleep must be after going to bed.';
+  }
+  if (fellAsleep.difference(wentToBed) >= const Duration(hours: 24)) {
+    return 'Fell asleep must be within a day of going to bed.';
+  }
+  return null;
+}
