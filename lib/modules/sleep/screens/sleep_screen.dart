@@ -211,12 +211,12 @@ class _NightCard extends StatefulWidget {
   State<_NightCard> createState() => _NightCardState();
 }
 
-/// The night's fields, top to bottom, in the order they happen, with
-/// their icons.
+/// The night's fields, top to bottom, in the order they happen, each
+/// with its own large mark (see [_MomentMark]).
 const List<(MomentKind, IconData)> _nightFields = [
-  (MomentKind.wentToBed, Icons.bed_outlined),
-  (MomentKind.fellAsleep, Icons.bedtime_outlined),
-  (MomentKind.wokeUp, Icons.alarm),
+  (MomentKind.wentToBed, Icons.bed),
+  (MomentKind.fellAsleep, Icons.bedtime),
+  (MomentKind.wokeUp, Icons.wb_sunny),
 ];
 
 class _NightCardState extends State<_NightCard> {
@@ -431,15 +431,24 @@ class _NightCardState extends State<_NightCard> {
           ),
         ],
         // The three times, in the order they happen.
+        // Each with a large mark of its own at the left, so the three
+        // are told apart at a glance, not by reading their labels.
         for (final (kind, icon) in _nightFields) ...[
           const SizedBox(height: Spacing.medium),
-          DateTimeField(
-            label: kind.label,
-            icon: icon,
-            value: _values[kind],
-            suggestion: _suggestion(kind),
-            momentFor: (time) => _momentAt(kind, time),
-            onChanged: (moment) => _pick(kind, moment),
+          Row(
+            children: [
+              _MomentMark(kind: kind, icon: icon),
+              const SizedBox(width: Spacing.medium),
+              Expanded(
+                child: DateTimeField(
+                  label: kind.label,
+                  value: _values[kind],
+                  suggestion: _suggestion(kind),
+                  momentFor: (time) => _momentAt(kind, time),
+                  onChanged: (moment) => _pick(kind, moment),
+                ),
+              ),
+            ],
           ),
         ],
         if (_problem != null) ...[
@@ -450,6 +459,44 @@ class _NightCardState extends State<_NightCard> {
         const SizedBox(height: Spacing.screen),
         NightBars(log: widget.log, day: widget.day),
       ],
+    );
+  }
+}
+
+/// A night's moment as a large square mark, each kind in its own shape
+/// and shade of the accent, darkening into the night and lightening at
+/// the end: going to bed a bed on a light wash, falling asleep a moon on
+/// the solid accent, waking up a sun in an accent outline.
+class _MomentMark extends StatelessWidget {
+  const _MomentMark({required this.kind, required this.icon});
+
+  final MomentKind kind;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final (background, foreground, border) = switch (kind) {
+      MomentKind.wentToBed => (
+        colors.primary.withValues(alpha: 0.18),
+        colors.primary,
+        null,
+      ),
+      MomentKind.fellAsleep => (colors.primary, colors.onPrimary, null),
+      MomentKind.wokeUp => (
+        Colors.transparent,
+        colors.primary,
+        Border.all(color: colors.primary, width: 2),
+      ),
+    };
+    return ExcludeSemantics(
+      child: Container(
+        width: 52,
+        height: 52,
+        decoration: BoxDecoration(color: background, border: border),
+        alignment: Alignment.center,
+        child: Icon(icon, size: 30, color: foreground),
+      ),
     );
   }
 }

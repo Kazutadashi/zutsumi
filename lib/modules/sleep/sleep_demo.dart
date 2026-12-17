@@ -57,6 +57,17 @@ List<DemoEvent> sleepDemoEvents(DemoPlan plan) {
         ? 22.9 + plan.wobble(0.35)
         : (isWeekend ? 23.8 : 23.2) + later + plan.wobble(0.5);
     final bedtime = plan.at(day, bedHours);
+    // In bed a little before sleep comes: 10 to 25 minutes, by the date
+    // (not from the random numbers, so the other demo values stay put).
+    final inBed = bedtime.subtract(Duration(minutes: 10 + day.day % 4 * 5));
+    events.add(
+      plan.event(
+        bedtime.add(const Duration(minutes: 1)),
+        sleepModuleName,
+        'went_to_bed_recorded',
+        {'date': date, 'at': formatTimestamp(inBed)},
+      ),
+    );
     events.add(
       plan.event(
         bedtime.add(const Duration(minutes: 1)),
