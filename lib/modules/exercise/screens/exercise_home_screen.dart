@@ -210,12 +210,14 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
       // A key per exercise and day, so typed numbers stay with the right
       // exercise and a new day starts clean.
       key: ValueKey('${exercise.id}/$date'),
-      margin: EdgeInsets.only(top: isFirst ? Spacing.tight : Spacing.small),
+      margin: EdgeInsets.only(top: isFirst ? 0 : Spacing.small),
+      // Tight above and below: the name's row is already a full tap
+      // target tall, and the sets under it are the block's bulk.
       padding: const EdgeInsets.fromLTRB(
         Spacing.medium,
+        0,
         Spacing.tight,
-        Spacing.tight,
-        Spacing.medium,
+        Spacing.small + Spacing.tight,
       ),
       // A small block in the card, on the void's color.
       decoration: isoBlock(context, color: colors.surface, depth: 3),
@@ -231,52 +233,48 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             ),
             child: Row(
               children: [
-                // The name, two lines if it is long (never cut
-                // short). The goal (or the unit) is at the right.
+                // The name, two lines if it is long (never cut short),
+                // then the goal (or the unit) on the same line at the
+                // right: one row, so the block is mostly its sets.
                 Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          exercise.name,
-                          style: textTheme.titleMedium,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ),
+                  child: Text(
+                    exercise.name,
+                    style: textTheme.titleMedium,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: Spacing.small),
-                // The goal, set like a value: a small gray "Goal" over
-                // "3 × 13 reps" in semibold, at the right, as a figure
-                // of the exercise. At most about half the row, so with
-                // very large text it gives way rather than run off.
+                // At most about half the row, so with very large text
+                // it gives way rather than run off.
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.45,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        sameUnit ? 'Goal' : 'No goal',
-                        style: textTheme.labelSmall?.copyWith(color: muted),
-                      ),
-                      Text(
-                        sameUnit
-                            ? goal.describe()
-                            : (exercise.measuredIn == MeasuredIn.reps
-                                  ? 'reps'
-                                  : 'seconds'),
-                        style: sameUnit
-                            ? textTheme.titleSmall
-                            : textTheme.bodyMedium?.copyWith(color: muted),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        if (sameUnit)
+                          TextSpan(
+                            text: 'Goal ',
+                            style: textTheme.labelMedium?.copyWith(
+                              color: muted,
+                            ),
+                          ),
+                        TextSpan(
+                          text: sameUnit
+                              ? goal.describe()
+                              : (exercise.measuredIn == MeasuredIn.reps
+                                    ? 'reps'
+                                    : 'seconds'),
+                          style: sameUnit
+                              ? textTheme.titleSmall
+                              : textTheme.bodyMedium?.copyWith(color: muted),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Tooltip(
@@ -294,7 +292,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
           // going into the exercise.
           if (links.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: Spacing.small),
+              padding: const EdgeInsets.only(bottom: Spacing.tight),
               child: LinkButtons(links: links),
             ),
           SetFields(

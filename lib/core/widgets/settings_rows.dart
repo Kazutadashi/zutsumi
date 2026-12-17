@@ -40,7 +40,7 @@ class SettingsGroup extends StatelessWidget {
         ),
         Card(
           margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
+          // Not clipped: a clip would cut off the block's edge.
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

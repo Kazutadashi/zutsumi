@@ -483,9 +483,10 @@ top right (the module's list or a rare create: **Your foods**,
   right. It stands apart from the plain cards around it, so it is
   never missed: the card washed with the accent, its icon on a solid
   accent square, and, while empty, "Add" and a plus in the accent
-  inside an accent border. A value that qualifies a row (an exercise's goal "3 × 50
-  reps") is set like a figure: a small gray label ("Goal") over the
-  value in semibold, at the right. **No pill badges**: tinted rounded
+  inside an accent border. A value that qualifies a row (an exercise's
+  goal "3 × 50 reps") is set like a figure: a small gray label ("Goal")
+  before the value in semibold, on the row's own line at the right, so
+  the row stays one line tall. **No pill badges**: tinted rounded
   tags look like a web template, not an instrument.
 - The day shown is one contained bar under a tab's title (`DayRow`):
   the calendar and date on the left (another day than today in the

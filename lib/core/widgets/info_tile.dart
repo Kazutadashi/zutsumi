@@ -138,7 +138,8 @@ class HomeTileCard extends StatelessWidget {
     return MergeSemantics(
       child: Card(
         margin: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
+        // Not clipped: a clip would cut off the block's edge, and the
+        // tile would look flat beside the other cards.
         // Tapping the tile opens its tab, when it can.
         child: InkWell(
           onTap: onTap,
@@ -152,34 +153,7 @@ class HomeTileCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    // The module's icon on a solid accent disc: the tile's
-                    // one spot of strong color.
-                    Container(
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: colors.primary,
-                        shape: BoxShape.rectangle,
-                      ),
-                      alignment: Alignment.center,
-                      child: IconTheme(
-                        data: IconThemeData(size: 14, color: colors.onPrimary),
-                        child: icon,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        title,
-                        style: textTheme.labelMedium?.copyWith(color: muted),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
+                TileHeader(icon: icon, title: title),
                 const SizedBox(height: 4),
                 _valueLine(textTheme, muted),
                 const SizedBox(height: Spacing.tight),
@@ -398,6 +372,49 @@ class _Badge extends StatelessWidget {
         text,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(color: tone),
       ),
+    );
+  }
+}
+
+/// A tile's header: its icon on a small solid accent square, the
+/// tile's one spot of strong color, and its title, small and gray. The
+/// same on every Home card that has one, so they read as one set.
+class TileHeader extends StatelessWidget {
+  /// Creates the header.
+  const TileHeader({super.key, required this.icon, required this.title});
+
+  /// The icon, such as a module's own.
+  final Widget icon;
+
+  /// The title, such as `Food`.
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          color: colors.primary,
+          alignment: Alignment.center,
+          child: IconTheme(
+            data: IconThemeData(size: 14, color: colors.onPrimary),
+            child: icon,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            title,
+            style: Theme.of(context).textTheme.labelMedium
+                ?.copyWith(color: colors.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
     );
   }
 }

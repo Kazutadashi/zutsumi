@@ -31,6 +31,7 @@ class WeekGrid extends StatelessWidget {
     required this.day,
     required this.rows,
     required this.onDaySelected,
+    this.corner,
   });
 
   /// The last of the seven days, in the right-hand column.
@@ -44,6 +45,10 @@ class WeekGrid extends StatelessWidget {
 
   /// Called with a day when its column is tapped, to show that day.
   final ValueChanged<DateTime> onDaySelected;
+
+  /// What goes in the top-left corner, over the row names and beside
+  /// the days, such as a card's title; empty if null.
+  final Widget? corner;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +91,7 @@ class WeekGrid extends StatelessWidget {
                       // The days, over their columns.
                       Row(
                         children: [
-                          const SizedBox(width: _nameWidth),
+                          SizedBox(width: _nameWidth, child: corner),
                           for (final column in days)
                             Expanded(
                               child: Text(

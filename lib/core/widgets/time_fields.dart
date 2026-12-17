@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../clock_time.dart';
 import '../dates.dart';
+import 'section_card.dart';
 
 /// A time the user can change. It looks like a text field (outline and
 /// label), and tapping it opens the system clock picker.
@@ -226,7 +227,12 @@ class DateTimeField extends StatelessWidget {
     required this.suggestion,
     required this.momentFor,
     required this.onChanged,
+    this.isCompact = false,
   });
+
+  /// One line instead of two: the time large and its date small after
+  /// it, for a screen with several such fields one above another.
+  final bool isCompact;
 
   /// What the moment is, for example `Fell asleep`.
   final String label;
@@ -295,28 +301,60 @@ class DateTimeField extends StatelessWidget {
           ),
         ),
         // Two lines either way, so a field that is not set is as tall as
-        // one that is, and side-by-side fields line up.
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              value == null ? ' ' : formatShortDate(value),
-              style: textTheme.bodyMedium,
-            ),
-            // "Not set" smaller than a time, so it does not read as one,
-            // but on a line of the same height.
-            Text(
-              value == null ? 'Not set' : showTimeOfDay(value),
-              style: value == null
-                  ? textTheme.bodyLarge?.copyWith(color: muted)
-                  : textTheme.titleLarge,
-              strutStyle: StrutStyle.fromTextStyle(
-                textTheme.titleLarge!,
-                forceStrutHeight: true,
+        // one that is, and side-by-side fields line up. Compact: one line
+        // either way, the date after the time.
+        child: isCompact
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  // Shrinks rather than overflow with very large text.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: _time(textTheme, muted),
+                    ),
+                  ),
+                  if (value != null) ...[
+                    const SizedBox(width: Spacing.small),
+                    Flexible(
+                      child: Text(
+                        formatShortDate(value),
+                        style: textTheme.bodyMedium?.copyWith(color: muted),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    value == null ? ' ' : formatShortDate(value),
+                    style: textTheme.bodyMedium,
+                  ),
+                  _time(textTheme, muted),
+                ],
               ),
-            ),
-          ],
-        ),
+      ),
+    );
+  }
+
+  /// The time, large; or "Not set", smaller so it does not read as a
+  /// time, but on a line of the same height.
+  Widget _time(TextTheme textTheme, Color muted) {
+    final value = this.value;
+    return Text(
+      value == null ? 'Not set' : showTimeOfDay(value),
+      style: value == null
+          ? textTheme.bodyLarge?.copyWith(color: muted)
+          : textTheme.titleLarge,
+      strutStyle: StrutStyle.fromTextStyle(
+        textTheme.titleLarge!,
+        forceStrutHeight: true,
       ),
     );
   }

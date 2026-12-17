@@ -18,7 +18,9 @@ import '../iso_palette.dart';
 ///
 /// The faces are drawn outside the card's own rectangle, so leave at
 /// least [depth] of room below and to the right of it (the gap between
-/// cards is enough).
+/// cards is enough), and do not clip a card of this shape
+/// (`clipBehavior`): the clip is the card's face alone, and would cut
+/// the faces off, leaving the card flat beside the others.
 class IsoBlockBorder extends OutlinedBorder {
   /// Creates the border.
   const IsoBlockBorder({

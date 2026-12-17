@@ -146,7 +146,7 @@ void main() {
 
       expect(find.text('Planned'), findsOneWidget);
       expect(find.text('Other exercises'), findsOneWidget);
-      expect(find.text('3 × 12 reps'), findsOneWidget);
+      expect(find.text('Goal 3 × 12 reps', findRichText: true), findsOneWidget);
       // Only the plan at first: Push-up and Plank wait behind "Show 2".
       expect(find.text('Push-up'), findsNothing);
       expect(setFields(), findsNWidgets(3));

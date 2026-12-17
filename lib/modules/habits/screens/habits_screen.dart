@@ -125,7 +125,9 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
                   else
                     Card(
                       margin: const EdgeInsets.only(top: Spacing.medium),
-                      clipBehavior: Clip.antiAlias,
+                      // Not clipped: a clip would cut off the block's
+                      // edge, and the grid would look flat under the
+                      // date bar.
                       // Room above the dates and below the last habit, so
                       // today's column ends inside the card, not at its edge.
                       child: Padding(

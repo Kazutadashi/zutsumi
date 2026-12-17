@@ -141,6 +141,12 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                       ],
                     ],
                   ),
+                  // The week behind the night, so one night is seen
+                  // against the others; last, under the naps, so the
+                  // day's own entries all show without scrolling.
+                  SectionCard(
+                    children: [NightBars(log: log, day: shownDay)],
+                  ),
                 ],
               );
             },
@@ -181,7 +187,8 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
 /// The night before [day]: the hours slept, large, in the header; the
 /// night as a bar from falling asleep to waking up; the night's three
 /// times, in order (went to bed, fell asleep, woke up), each a field that
-/// saves as soon as a time is picked; and the nights of the week before.
+/// saves as soon as a time is picked. The week's nights are a card of
+/// their own, under the naps.
 ///
 /// All three are usually filled in the morning. Going to bed and falling
 /// asleep belong to the day before (a day runs from waking up to the
@@ -420,7 +427,7 @@ class _NightCardState extends State<_NightCard> {
         // Each with a large mark of its own at the left, so the three
         // are told apart at a glance, not by reading their labels.
         for (final (kind, icon) in _nightFields) ...[
-          const SizedBox(height: Spacing.medium),
+          const SizedBox(height: Spacing.small),
           Row(
             children: [
               _MomentMark(kind: kind, icon: icon),
@@ -432,14 +439,14 @@ class _NightCardState extends State<_NightCard> {
                   suggestion: _suggestion(kind),
                   momentFor: (time) => _momentAt(kind, time),
                   onChanged: (moment) => _pick(kind, moment),
+                  // One line each, so the night card stays short enough
+                  // for the naps under it to show.
+                  isCompact: true,
                 ),
               ),
             ],
           ),
         ],
-        // The week behind it, so one night is seen against the others.
-        const SizedBox(height: Spacing.screen),
-        NightBars(log: widget.log, day: widget.day),
       ],
     );
   }
@@ -473,11 +480,11 @@ class _MomentMark extends StatelessWidget {
     };
     return ExcludeSemantics(
       child: Container(
-        width: 52,
-        height: 52,
+        width: 44,
+        height: 44,
         decoration: BoxDecoration(color: background, border: border),
         alignment: Alignment.center,
-        child: Icon(icon, size: 30, color: foreground),
+        child: Icon(icon, size: 26, color: foreground),
       ),
     );
   }

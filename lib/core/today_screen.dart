@@ -216,20 +216,28 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                                       // Then the wider view: the week.
                                       if (weekRows.isNotEmpty) ...[
                                         const SizedBox(height: tileGap),
+                                        // Built as a tile is: the same
+                                        // padding, and its title in the
+                                        // corner over the row names, in
+                                        // the tiles' header style.
                                         Card(
                                           margin: EdgeInsets.zero,
                                           child: Padding(
                                             padding: const EdgeInsets.fromLTRB(
-                                              4,
-                                              Spacing.small,
-                                              4,
-                                              Spacing.small,
+                                              tilePadding - 4,
+                                              10,
+                                              tilePadding - 4,
+                                              tilePadding,
                                             ),
                                             child: WeekGrid(
                                               end: gridEnd,
                                               day: day,
                                               rows: weekRows,
                                               onDaySelected: showDay,
+                                              corner: const TileHeader(
+                                                icon: Icon(Icons.date_range),
+                                                title: 'Week',
+                                              ),
                                             ),
                                           ),
                                         ),
