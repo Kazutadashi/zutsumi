@@ -14,11 +14,11 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_state.dart';
 import 'core/dates.dart';
 import 'core/home_screen.dart';
-import 'core/iso_palette.dart';
 import 'core/storage/data_folder.dart';
 import 'core/storage/settings_file.dart';
 import 'core/system_colors.dart';
 import 'core/theme.dart';
+import 'core/ui/app_theme.dart';
 import 'core/units.dart';
 import 'core/widgets/sky_header.dart' show landscapeMoves;
 
@@ -94,25 +94,14 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
   }
 
   void _updateThemes() {
-    final saved = widget.appState.settings?.accentColor;
-    final system = widget.appState.systemAccentColor;
-    final accent = chooseAccentColor(saved, system);
     final trueBlack = widget.appState.settings?.usesTrueBlack ?? false;
-    final secondary =
-        parseHexColor(widget.appState.settings?.secondaryColor) ??
-        defaultSecondaryColor;
-    final key = '${accent.toARGB32()} ${secondary.toARGB32()} $trueBlack';
+    final key = '$trueBlack';
     if (key == _themeKey) {
       return;
     }
     _themeKey = key;
-    _lightTheme = buildTheme(accent, Brightness.light, secondary: secondary);
-    _darkTheme = buildTheme(
-      accent,
-      Brightness.dark,
-      secondary: secondary,
-      trueBlack: trueBlack,
-    );
+    _lightTheme = buildAppTheme(Brightness.light);
+    _darkTheme = buildAppTheme(Brightness.dark, trueBlack: trueBlack);
   }
 
   @override
