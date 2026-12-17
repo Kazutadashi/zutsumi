@@ -98,6 +98,12 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                       '${log.invalidCount} entries in the data could not be '
                       'read and are not shown.',
                     ),
+                  // The stats first: the week's nights, so last night is
+                  // seen against the others, then the night itself with
+                  // its bar; the naps, entries only, last.
+                  SectionCard(
+                    children: [NightBars(log: log, day: shownDay)],
+                  ),
                   _NightCard(
                     // A new card whenever the day or its saved times
                     // change, so the fields start from what is saved.
@@ -141,12 +147,6 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                       ],
                     ],
                   ),
-                  // The week behind the night, so one night is seen
-                  // against the others; last, under the naps, so the
-                  // day's own entries all show without scrolling.
-                  SectionCard(
-                    children: [NightBars(log: log, day: shownDay)],
-                  ),
                 ],
               );
             },
@@ -188,7 +188,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
 /// night as a bar from falling asleep to waking up; the night's three
 /// times, in order (went to bed, fell asleep, woke up), each a field that
 /// saves as soon as a time is picked. The week's nights are a card of
-/// their own, under the naps.
+/// their own, above it.
 ///
 /// All three are usually filled in the morning. Going to bed and falling
 /// asleep belong to the day before (a day runs from waking up to the
