@@ -30,15 +30,20 @@ class TimeSpanBar extends StatelessWidget {
     required this.startLabel,
     required this.endLabel,
     required this.description,
-  });
+  }) : emptyLabel = null;
 
   /// The bar with nothing on it yet, just its scale: as tall as a filled
   /// one, so the page does not move when the stretch is filled in.
+  ///
+  /// It looks unfilled on purpose, not like a thin bar of nothing: its
+  /// track a dashed outline, with [emptyLabel] (such as "Not logged
+  /// yet") where the times would be, if given.
   const TimeSpanBar.empty({
     super.key,
     required this.trackStartHour,
     required this.trackHours,
     required this.description,
+    this.emptyLabel,
   }) : start = null,
        end = null,
        startLabel = '',
@@ -70,6 +75,10 @@ class TimeSpanBar extends StatelessWidget {
   /// The text under the end, such as `7:00 am` or `now`.
   final String endLabel;
 
+  /// For an empty bar, a word or two where the times would be, or null
+  /// for none.
+  final String? emptyLabel;
+
   /// What a screen reader says, such as "Bed at 11:20 pm, woke at
   /// 7:00 am".
   final String description;
@@ -96,7 +105,7 @@ class TimeSpanBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             // The times, above the two ends of the filled part.
-            _labels(style),
+            _labels(style, Theme.of(context).colorScheme.onSurfaceVariant),
             const SizedBox(height: 3),
             // The bar as three parts side by side, sized in proportion:
             // before the stretch, the stretch, and after it. (Flex parts
@@ -109,14 +118,25 @@ class TimeSpanBar extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  Container(
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.zero,
+                  if (start == null || end == null)
+                    // Empty: a dashed outline of the track, a slot
+                    // waiting to be filled.
+                    CustomPaint(
+                      size: const Size(double.infinity, 8),
+                      painter: _DashedBoxPainter(
+                        Theme.of(context).colorScheme.onSurfaceVariant
+                            .withValues(alpha: 0.6),
+                      ),
+                    )
+                  else
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.zero,
+                      ),
+                      child: _stretch(color),
                     ),
-                    child: _stretch(color),
-                  ),
                   if (_midnight != null)
                     Align(
                       alignment: Alignment(-1 + 2 * _midnight!, 0),
@@ -167,10 +187,15 @@ class TimeSpanBar extends StatelessWidget {
   /// sleep in it. The space around them is shared out as
   /// the bar is, so they sit close to the stretch's ends, and never run
   /// off the edge.
-  Widget _labels(TextStyle? style) {
+  Widget _labels(TextStyle? style, Color muted) {
     if (start == null || end == null) {
-      // An empty line, as tall as the times would be.
-      return Text('', style: style);
+      // A line as tall as the times would be: the empty label in the
+      // middle, quietly, or nothing.
+      return Text(
+        emptyLabel ?? '',
+        textAlign: TextAlign.center,
+        style: style?.copyWith(color: muted),
+      );
     }
     final (before, filled, after) = _parts();
     return Row(
@@ -275,5 +300,39 @@ class _DashedLinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashedLinePainter oldDelegate) =>
+      oldDelegate.color != color;
+}
+
+/// A rectangle's outline in short dashes, filling its size: the track of
+/// an empty bar.
+class _DashedBoxPainter extends CustomPainter {
+  _DashedBoxPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const dash = 4.0;
+    const gap = 3.0;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    // Top and bottom edges, then the two ends.
+    for (final y in [0.5, size.height - 0.5]) {
+      for (var x = 0.0; x < size.width; x += dash + gap) {
+        canvas.drawLine(
+          Offset(x, y),
+          Offset((x + dash).clamp(0, size.width), y),
+          paint,
+        );
+      }
+    }
+    for (final x in [0.5, size.width - 0.5]) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBoxPainter oldDelegate) =>
       oldDelegate.color != color;
 }

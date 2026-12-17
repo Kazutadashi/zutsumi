@@ -105,14 +105,18 @@ card, a day in the week grid, and a tile (which opens its tab) can be
 pressed. Looking back at an earlier day, "Looking back" replaces the
 greeting, and times since become clock times.
 
-At the top, a landscape (`SkyHeader`) under a sky that follows the time
+Behind the whole page, a landscape (`SkyHeader`) under a sky that follows the time
 of day (dawn, day, dusk and night, each with its own sky and land
 colors). It is not a header that ends: it is drawn behind the whole
 page, scrolling with it. The page's faint grid runs on up into the sky,
 the terraces stand on its lines (one 16-point cell), and below the sky
 the land sinks: its lowest slab thins into the bare grid, the plateaus
 draw back toward the right edge, and their colors fade toward the
-page's, so the table and tiles over them stay easy to read.
+page's, so the cards over them stay easy to read. At the page's foot,
+under the last card, the land comes out of that shadow again: the
+**open ground** (`openFoot`), the land in full, filling whatever the
+screen leaves below the cards (at least a strip), so the landscape is
+enjoyed at the end of the page rather than taking the top of it.
 The land is a field of isometric
 terraces in the flat, faceted style of the launcher icon: square blocks
 stepping up in broad plateaus toward the right, running past both edges
@@ -122,8 +126,7 @@ a little different every day, and the same all day long. The greeting,
 the date and the icons sit on its sky, which is kept clear above the
 field. The drawing itself is decoration: screen readers skip it.
 
-The landscape carries **everything about the day**, so the page under
-it is only data: the greeting ("Good afternoon", or "Looking back" on
+The sky at the top carries only the **header**: the greeting ("Good afternoon", or "Looking back" on
 an earlier day), under it the date with a small arrow (pressed, it
 opens the calendar to look back; "Back to today" follows it while
 looking back), and at the right the Charts and Settings icons, white.
@@ -133,8 +136,10 @@ when, and what to do: open Zutsumi there with the sync app running, or,
 if it is no longer used, **No longer in use**, which stops the warning
 for that device (a setting of this device only; Settings › Devices
 offers **Still in use** to undo it). Its data is never touched. There is no day bar on Home: pressing a day
-in the week table shows that day. Along the landscape's foot, where it fades into the page, a small
-**goals card** (`DayGoalsBar`): one ring per goal that counts that day
+in the week table shows that day.
+
+Under the header, one even stack of cards, the same gap between each,
+the same side margins: first the **goals card** (`DayGoalsBar`): one ring per goal that counts that day
 (the calorie limit, every habit due, the exercise, steps, sleep; see
 `ZutsumiModule.dayGoals`), the goal's icon inside, filling as it gets
 done and solid once met; then "3 of 5" and a chevron, so it plainly
@@ -147,11 +152,10 @@ done", every
 accent on the page turns gold and the cards get a thin gold edge
 (`fullDayTheme`). The first time a day becomes full, sparkles fly across the card, once
 (not with reduced motion).
-On a tall phone the landscape grows (up to 160 more) to take
-the room the page would leave empty, so Home ends at the tab bar; it
-is measured after layout. Then the **week grid**, and under it **one tile per module** in a grid,
+Then **one tile per module** in a grid,
 two per row (one per row with large text, up to four on a wide
-window), each row as tall as its tallest tile. Everything fits on one
+window), each row as tall as its tallest tile; then the **week grid** in a card
+of its own; then the open ground. Everything fits on one
 phone screen, so Home is a glance, not a scroll. Two notes appear only
 when needed: for someone who has logged nothing yet ("Log things in
 the tabs below."), and when another device has not synced for more
@@ -170,7 +174,7 @@ row with its unit), and nothing is shown just because it can
 be. A number that needs explaining, or that does not help decide
 anything today, does not belong on Home.
 
-- **The week grid** (`WeekGrid`): a table on the page, not in a card,
+- **The week grid** (`WeekGrid`): a table in a plain card,
   with no title of its own (its day letters head it). The days across
   the
   top, the day shown in the accent color with a soft column behind
@@ -467,7 +471,7 @@ top right (the module's list or a rare create: **Your foods**,
   bar or a header, so these are plainly buttons and the same everywhere.
   Plain text buttons only for small things (Show/Hide, Clear this day,
   dialog buttons). **No solid accent buttons on a tab**: the page's main
-  action (Add food, Woke up now) is tinted too (`tintedButtonStyle`),
+  action (Add food) is tinted too (`tintedButtonStyle`),
   so a button never outshouts the content. A tab's top bar button has
   the same width on every tab (`tabAppBar`), and nothing else in the
   bar, so switching tabs moves nothing.
@@ -627,8 +631,7 @@ the clock has 24 hours.
 module: a snack at 01:00 is the new day's (the owner's choice,
 2026-12-05; it was 05:00 before). Anything can still be moved to
 another day by hand. Sleep alone has a night that runs on until 05:00
-(`nightEndHour`): going to bed at 01:00 ends the day before, and
-"Woke up now" is not offered before then. Use `today()` or
+(`nightEndHour`): going to bed at 01:00 ends the day before. Use `today()` or
 `currentDay(now)`, never the calendar date of `DateTime.now()`. Screens
 that show a day mix in `FollowsToday`, so they move on to the new day
 by themselves unless the user picked another day.

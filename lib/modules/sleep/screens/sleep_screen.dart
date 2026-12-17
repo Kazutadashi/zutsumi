@@ -15,7 +15,6 @@ import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
 import '../sleep_actions.dart';
 import '../nap.dart';
-import '../sleep_goal.dart';
 import '../sleep_log.dart';
 import '../sleep_moment.dart';
 import '../sleep_times.dart';
@@ -321,18 +320,6 @@ class _NightCardState extends State<_NightCard> {
     });
   }
 
-  /// Saves waking up now, to the minute, in one tap: no time to pick.
-  Future<void> _wokeUpNow() async {
-    final now = DateTime.now();
-    final moment = DateTime(now.year, now.month, now.day, now.hour, now.minute);
-    HapticFeedback.selectionClick();
-    await saveOrShowError(
-      context,
-      () => SleepActions(widget.appState)
-          .recordMoment(kind: MomentKind.wokeUp, day: widget.day, at: moment),
-    );
-  }
-
   /// Deletes the night's saved times, with Undo.
   Future<void> _clearNight() async {
     final saved = widget.saved.values.toList();
@@ -357,20 +344,10 @@ class _NightCardState extends State<_NightCard> {
     );
   }
 
-  /// The header's right side: "Woke up now" this morning until the
-  /// wake-up is saved (not in the small hours: the night is not over),
-  /// else the hours slept, large, with a quiet Clear after them when
-  /// anything is saved.
+  /// The header's right side, once anything is saved: the hours slept,
+  /// large, with a quiet Clear after them. (No one-tap "now" button:
+  /// every time is entered the same way, in its field.)
   Widget? _headerAction(BuildContext context) {
-    if (widget.isToday &&
-        widget.saved[MomentKind.wokeUp] == null &&
-        DateTime.now().hour >= nightEndHour) {
-      return ActionButton(
-        icon: Icons.alarm,
-        label: 'Woke up now',
-        onPressed: _wokeUpNow,
-      );
-    }
     if (widget.saved.isEmpty) {
       return null;
     }
@@ -438,6 +415,7 @@ class _NightCardState extends State<_NightCard> {
             trackStartHour: TimeSpanBar.nightStartHour,
             trackHours: TimeSpanBar.nightHours,
             description: 'Not logged yet',
+            emptyLabel: 'Not logged yet',
           ),
         // Each with a large mark of its own at the left, so the three
         // are told apart at a glance, not by reading their labels.

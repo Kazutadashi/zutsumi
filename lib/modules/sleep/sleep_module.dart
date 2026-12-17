@@ -90,14 +90,23 @@ class SleepModule extends ZutsumiModule {
         ? null
         : TileRow('Avg (7 nights)', formatDuration(average));
     if (sleptBefore == null || bedtimeBefore == null || wakeUp == null) {
+      // Say exactly what is missing, so it is easy to fill in.
+      final missing = wakeUp != null
+          ? 'Fell asleep not logged'
+          : bedtimeBefore != null
+          ? 'Wake-up not logged'
+          : 'Not logged yet';
       return HomeTile(
         value: HomeTile.unknownValue,
-        // Say exactly what is missing, so it is easy to fill in.
-        note: wakeUp != null
-            ? 'Fell asleep not logged'
-            : bedtimeBefore != null
-            ? 'Wake-up not logged'
-            : 'Not logged yet',
+        // The empty bar in the mark's place, saying what is missing
+        // where the times would be: the tile looks the same as on a
+        // night that was logged, only waiting to be filled.
+        mark: TimeSpanBar.empty(
+          trackStartHour: TimeSpanBar.nightStartHour,
+          trackHours: TimeSpanBar.nightHours,
+          description: missing,
+          emptyLabel: missing,
+        ),
         rows: [if (averageRow != null) averageRow],
       );
     }

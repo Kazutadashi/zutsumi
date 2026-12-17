@@ -72,27 +72,30 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     super.dispose();
   }
 
-  /// Everything under the landscape, measured after each layout to
-  /// work out [_landscapeGrowth].
-  final GlobalKey _belowLandscape = GlobalKey();
+  /// Everything above the open ground, measured after each layout to
+  /// work out [_footGrowth].
+  final GlobalKey _content = GlobalKey();
 
-  /// How much taller than [_landscapeHeight] the landscape is drawn: on
-  /// a tall phone, the room the page would otherwise leave empty at the
-  /// bottom (up to [_mostGrowth]), so Home ends at the tab bar.
-  double _landscapeGrowth = 0;
+  /// How much taller than [_leastFoot] the open ground is: on a tall
+  /// phone, the room the page would otherwise leave empty at the bottom,
+  /// so the land fills the screen down to the tab bar.
+  double _footGrowth = 0;
 
-  /// After a layout: makes the landscape fill what the page leaves empty
-  /// of the [viewport] height. The page's height does not depend on the
-  /// landscape's, so this settles after one more frame.
-  void _fitLandscape(double viewport, double topInset, double landscapeHeight) {
-    final below = _belowLandscape.currentContext?.findRenderObject();
-    if (!mounted || below is! RenderBox || !below.hasSize) {
+  /// After a layout: makes the open ground fill what the content leaves
+  /// of the [viewport] height. The content's height does not depend on
+  /// the ground's, so this settles after one more frame; and the ground
+  /// is under the content, so nothing above it moves.
+  void _fitFoot(double viewport) {
+    final content = _content.currentContext?.findRenderObject();
+    if (!mounted || content is! RenderBox || !content.hasSize) {
       return;
     }
-    final free = viewport - topInset - landscapeHeight - below.size.height;
-    final growth = free.clamp(0.0, _mostGrowth);
-    if ((growth - _landscapeGrowth).abs() > 0.5) {
-      setState(() => _landscapeGrowth = growth);
+    final growth = (viewport - content.size.height - _leastFoot).clamp(
+      0.0,
+      double.infinity,
+    );
+    if ((growth - _footGrowth).abs() > 0.5) {
+      setState(() => _footGrowth = growth);
     }
   }
 
@@ -140,24 +143,18 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
       for (final module in allModules) ...module.dayGoals(appState, day),
     ];
     final isFull = isFullDay(goals);
-    final staleDevice = _staleDevice(appState, now);
     final topInset = MediaQuery.paddingOf(context).top;
-    // On a short screen (a phone on its side) a lower landscape, so the
-    // tiles come into view.
-    final landscapeHeight = _landscapeHeightFor(MediaQuery.sizeOf(context));
+    final foot = _leastFoot + _footGrowth;
     return Scaffold(
       body: IsoVoid(
         scroll: _scroll,
         // The tab floats in the isometric void (see iso_void.dart).
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // Measured after this frame, to fit the landscape to the screen.
+            // Measured after this frame, to fit the open ground to the
+            // screen.
             WidgetsBinding.instance.addPostFrameCallback(
-              (_) => _fitLandscape(
-                constraints.maxHeight,
-                topInset,
-                landscapeHeight,
-              ),
+              (_) => _fitFoot(constraints.maxHeight),
             );
             return RefreshIndicator(
               // Pull down to read the data folder again, for example after a
@@ -169,141 +166,87 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.zero,
                 children: [
-                  // The landscape behind the whole page, at least a
-                  // screen tall: it runs up behind the status bar, with
-                  // the greeting and the gear on its sky, and on down
-                  // under everything else, sinking into the page's grid.
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      minHeight: constraints.maxHeight,
-                    ),
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          // The same as the tabs', so switching moves
-                          // nothing.
-                          child: SkyHeader.forPage(context),
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Stack(
-                              children: [
-                                SizedBox(
-                                  height:
-                                      topInset +
-                                      landscapeHeight +
-                                      _landscapeGrowth,
-                                ),
-                                // How much of the day's goals is done: a thin bar along
-                                // the landscape's foot, where it fades into the page, so
-                                // it takes no room of its own. It opens the Day goals.
-                                // The same side margins as the table and tiles under
-                                // it, so their edges line up.
-                                Positioned(
-                                  left: _pageMargin,
-                                  right: _pageMargin,
-                                  bottom: 0,
-                                  child: DayGoalsBar(
-                                    goals: goals,
-                                    date: formatDate(day),
-                                    onPressed: () => _openDayGoals(day),
+                  // The landscape behind the whole page, as on every tab:
+                  // the sky at the top with the greeting on it, the land
+                  // in shadow under the cards, and at the foot the open
+                  // ground, the land in full, under everything.
+                  Stack(
+                    children: [
+                      Positioned.fill(
+                        child: SkyHeader.forPage(context, openFoot: foot),
+                      ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Column(
+                            key: _content,
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              SizedBox(height: topInset),
+                              _header(context, day, now, appState),
+                              // On a full day the page itself changes:
+                              // every accent fades to gold and the cards
+                              // get a gold edge.
+                              AnimatedTheme(
+                                duration: const Duration(milliseconds: 900),
+                                data: isFull
+                                    ? fullDayTheme(Theme.of(context))
+                                    : Theme.of(context),
+                                child: Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    _pageMargin,
+                                    Spacing.small,
+                                    _pageMargin,
+                                    0,
                                   ),
-                                ),
-                                // Everything about the day sits on the sky: the
-                                // greeting, the date (pressed, it picks another day),
-                                // and the app's places, Charts and Settings.
-                                Positioned(
-                                  top: topInset + 2,
-                                  left: Spacing.screen,
-                                  right: Spacing.tight,
-                                  child: Row(
+                                  child: Column(
                                     crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                                        CrossAxisAlignment.stretch,
                                     children: [
-                                      Expanded(
-                                        child: DayHeading(
-                                          heading: showsToday
-                                              ? greetingFor(now)
-                                              : 'Looking back',
-                                          day: day,
-                                          showsToday: showsToday,
-                                          onDayChanged: showDay,
-                                        ),
+                                      // How much of the day's goals is
+                                      // done; it opens the Day goals.
+                                      DayGoalsBar(
+                                        goals: goals,
+                                        date: formatDate(day),
+                                        onPressed: () => _openDayGoals(day),
                                       ),
-                                      // Only when another device has not been heard
-                                      // from in a while, so missing entries are not a
-                                      // surprise: a small warning that says what to do.
-                                      if (staleDevice != null)
-                                        IconButton(
-                                          tooltip:
-                                              '${staleDevice.device.deviceName} is '
-                                              '${staleDevice.days} days behind',
-                                          color: Colors.white,
-                                          icon: const Icon(Icons.sync_problem),
-                                          onPressed: () => _explainStaleDevice(
-                                            context,
-                                            appState,
-                                            staleDevice,
+                                      const SizedBox(height: tileGap),
+                                      // The day, module by module.
+                                      _TileGrid(tiles: tiles),
+                                      // Then the wider view: the week.
+                                      if (weekRows.isNotEmpty) ...[
+                                        const SizedBox(height: tileGap),
+                                        Card(
+                                          margin: EdgeInsets.zero,
+                                          child: Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              4,
+                                              Spacing.small,
+                                              4,
+                                              Spacing.small,
+                                            ),
+                                            child: WeekGrid(
+                                              end: gridEnd,
+                                              day: day,
+                                              rows: weekRows,
+                                              onDaySelected: showDay,
+                                            ),
                                           ),
                                         ),
-                                      IconButton(
-                                        tooltip: 'Charts',
-                                        color: Colors.white,
-                                        icon: const Icon(Icons.insights),
-                                        onPressed: widget.onOpenCharts,
-                                      ),
-                                      IconButton(
-                                        tooltip: 'Settings',
-                                        color: Colors.white,
-                                        icon: const Icon(
-                                          Icons.settings_outlined,
-                                        ),
-                                        onPressed: widget.onOpenSettings,
-                                      ),
+                                      ],
                                     ],
                                   ),
                                 ),
-                              ],
-                            ),
-                            // On a full day the page itself changes: every accent
-                            // fades to gold and the cards get a gold edge.
-                            AnimatedTheme(
-                              duration: const Duration(milliseconds: 900),
-                              data: isFull
-                                  ? fullDayTheme(Theme.of(context))
-                                  : Theme.of(context),
-                              child: Column(
-                                key: _belowLandscape,
-                                children: [
-                                  Padding(
-                                    padding: const EdgeInsets.all(_pageMargin),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        // The week first, the wider view; then today, module by
-                                        // module.
-                                        if (weekRows.isNotEmpty) ...[
-                                          WeekGrid(
-                                            end: gridEnd,
-                                            day: day,
-                                            rows: weekRows,
-                                            onDaySelected: showDay,
-                                          ),
-                                          const SizedBox(height: tileGap),
-                                        ],
-                                        _TileGrid(tiles: tiles),
-                                      ],
-                                    ),
-                                  ),
-                                ],
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+                            ],
+                          ),
+                          // The open ground: at least [_leastFoot], and
+                          // whatever the screen has left, so the land
+                          // always ends the page.
+                          SizedBox(height: foot),
+                        ],
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -313,19 +256,72 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
       ),
     );
   }
+
+  /// The greeting and the date on the sky (pressed, the date picks
+  /// another day), and the app's places, Charts and Settings.
+  Widget _header(
+    BuildContext context,
+    DateTime day,
+    DateTime now,
+    AppState appState,
+  ) {
+    final staleDevice = _staleDevice(appState, now);
+    return Padding(
+      padding: const EdgeInsets.only(
+        top: 2,
+        left: Spacing.screen,
+        right: Spacing.tight,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: DayHeading(
+              heading: showsToday ? greetingFor(now) : 'Looking back',
+              day: day,
+              showsToday: showsToday,
+              onDayChanged: showDay,
+            ),
+          ),
+          // Only when another device has not been heard from in a
+          // while, so missing entries are not a surprise: a small
+          // warning that says what to do.
+          if (staleDevice != null)
+            IconButton(
+              tooltip:
+                  '${staleDevice.device.deviceName} is '
+                  '${staleDevice.days} days behind',
+              color: Colors.white,
+              icon: const Icon(Icons.sync_problem),
+              onPressed: () =>
+                  _explainStaleDevice(context, appState, staleDevice),
+            ),
+          IconButton(
+            tooltip: 'Charts',
+            color: Colors.white,
+            icon: const Icon(Icons.insights),
+            onPressed: widget.onOpenCharts,
+          ),
+          IconButton(
+            tooltip: 'Settings',
+            color: Colors.white,
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: widget.onOpenSettings,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// The side margin of everything under the landscape and of the goals
-/// card on it, so their edges line up.
+/// The side margin of Home's cards, so their edges line up.
 const double _pageMargin = 12;
 
-/// The landscape's height under the status bar on a screen of [size]
-/// (the same for every tab, see [SkyHeader.heightBelowStatusBar]).
-double _landscapeHeightFor(Size size) => SkyHeader.heightBelowStatusBar(size);
-
-/// The most the landscape grows on a tall phone; past this, a page that
-/// is still short leaves the rest empty rather than show a sky too big.
-const double _mostGrowth = 160;
+/// The least height of the open ground at the foot of Home: a strip of
+/// land at the end of the page. Mostly it is taller, filling what the
+/// screen leaves under the cards, so Home stays one screen, not a
+/// scroll.
+const double _leastFoot = 40;
 
 /// A soft shadow under white text on the landscape, so it stays
 /// readable on light snow or a pale sky.

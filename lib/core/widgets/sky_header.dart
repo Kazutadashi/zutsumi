@@ -47,6 +47,7 @@ class SkyHeader extends StatefulWidget {
     required this.skyHeight,
     required this.clearTop,
     required this.seed,
+    this.openFoot = 0,
   });
 
   /// Which sky to draw.
@@ -64,10 +65,15 @@ class SkyHeader extends StatefulWidget {
   /// landscape. Home uses the date, so it changes once a day.
   final int seed;
 
+  /// How much of the page's foot shows the land in full again, out of
+  /// the shadow it lies in under the content: Home's open ground below
+  /// its cards. 0 for none, as on the tabs.
+  final double openFoot;
+
   /// The [SkyHeader] behind a whole page on [context]'s screen. Home
   /// and every tab use this one, so switching tabs never moves the
-  /// sky or the land.
-  static SkyHeader forPage(BuildContext context) {
+  /// sky or the land; Home alone gives an [openFoot].
+  static SkyHeader forPage(BuildContext context, {double openFoot = 0}) {
     final topInset = MediaQuery.paddingOf(context).top;
     return SkyHeader(
       phase: SkyPhase.of(DateTime.now()),
@@ -76,6 +82,7 @@ class SkyHeader extends StatefulWidget {
       clearTop: topInset + 64,
       // New land each day, the same all day long.
       seed: seedFor(today()),
+      openFoot: openFoot,
     );
   }
 
@@ -276,6 +283,7 @@ class _SkyHeaderState extends State<SkyHeader> {
       skyHeight: widget.skyHeight,
       clearTop: widget.clearTop,
       seed: widget.seed,
+      openFoot: widget.openFoot,
       pixelRatio: MediaQuery.devicePixelRatioOf(context),
     );
     return ExcludeSemantics(
@@ -391,6 +399,7 @@ class IsoLandPainter extends CustomPainter {
     required this.skyHeight,
     required this.clearTop,
     required this.seed,
+    this.openFoot = 0,
     this.pixelRatio,
   });
 
@@ -419,6 +428,10 @@ class IsoLandPainter extends CustomPainter {
 
   /// The seed for the made-up land.
   final int seed;
+
+  /// How much of the page's foot shows the land out of its shadow (see
+  /// [SkyHeader.openFoot]).
+  final double openFoot;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -540,6 +553,7 @@ class IsoLandPainter extends CustomPainter {
       skyHeight,
       clearTop,
       seed,
+      openFoot,
     );
     final kept = _lands[key];
     if (kept != null) {
@@ -598,9 +612,18 @@ class IsoLandPainter extends CustomPainter {
         // Below the sky, a darker overlay, deepening down the page, so
         // the content over the land stays easy to read: the same land,
         // in shadow.
+        // At the page's foot, over [openFoot], it comes out of the
+        // shadow again, smoothly, into the open ground under Home.
+        final fromFoot = field.size.height - foot.dy;
+        final open = openFoot <= 0
+            ? 0.0
+            : Curves.easeInOut.transform(
+                (1 - fromFoot / openFoot).clamp(0.0, 1.0),
+              );
         final shadow =
-            0.45 * (below / 80).clamp(0.0, 1.0) +
-            0.35 * (below / 600).clamp(0.0, 1.0);
+            (0.45 * (below / 80).clamp(0.0, 1.0) +
+                0.35 * (below / 600).clamp(0.0, 1.0)) *
+            (1 - 0.85 * open);
         Color shade(Color color) =>
             Color.lerp(Color.lerp(color, haze, toSky)!, dark, shadow)!;
         row.add(
@@ -952,6 +975,7 @@ class IsoLandPainter extends CustomPainter {
       old.skyHeight != skyHeight ||
       old.clearTop != clearTop ||
       old.seed != seed ||
+      old.openFoot != openFoot ||
       old.pixelRatio != pixelRatio;
 }
 

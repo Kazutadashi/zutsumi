@@ -14,7 +14,6 @@ import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/modules/sleep/screens/nap_form_screen.dart';
 import 'package:zutsumi/modules/sleep/screens/sleep_screen.dart';
 import 'package:zutsumi/modules/sleep/sleep_actions.dart';
-import 'package:zutsumi/modules/sleep/sleep_goal.dart';
 import 'package:zutsumi/modules/sleep/sleep_log.dart';
 import 'package:zutsumi/modules/sleep/sleep_moment.dart';
 import 'package:zutsumi/modules/sleep/sleep_times.dart';
@@ -149,26 +148,14 @@ void main() {
     expect(log.wakeUpOn(formatDate(today())), isNull);
   });
 
-  testWidgets('one tap saves waking up now', (tester) async {
+  testWidgets('no one-tap button: every time goes in its field', (
+    tester,
+  ) async {
     await openSleepScreen(tester);
-
-    // In the small hours the night is not over: no button yet.
-    if (DateTime.now().hour < nightEndHour) {
-      expect(find.text('Woke up now'), findsNothing);
-      return;
-    }
-    final before = DateTime.now();
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Woke up now'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
-
-    final date = formatDate(today());
-    final log = SleepLog.fromEvents(appState.eventLog!.events);
-    final wakeUp = log.wakeUpOn(date)!;
-    expect(wakeUp.clock, ClockTime(before.hour, before.minute));
     expect(find.text('Woke up now'), findsNothing);
+    expect(find.text('Bedtime now'), findsNothing);
+    // The empty bar says so, rather than being a bare line.
+    expect(find.text('Not logged yet'), findsOneWidget);
   });
 
   testWidgets('the night\'s times are shown, and can be cleared', (

@@ -15,6 +15,7 @@ import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/modules/sleep/sleep_actions.dart';
 import 'package:zutsumi/modules/sleep/sleep_log.dart';
 import 'package:zutsumi/modules/sleep/sleep_module.dart';
+import 'package:zutsumi/modules/sleep/time_span_bar.dart';
 import 'package:zutsumi/modules/sleep/sleep_moment.dart';
 import 'package:zutsumi/modules/sleep/sleep_times.dart';
 
@@ -260,8 +261,11 @@ void main() {
   });
 }
 
-/// Writes a home tile as `value note | its note, then each row as
-/// "label value"`, for comparing.
-String describeTile(HomeTile tile) =>
-    '${tile.value}${tile.valueNote == null ? '' : ' ${tile.valueNote}'} | '
-    '${[if (tile.note != null) tile.note!, for (final row in tile.rows) '${row.label} ${row.value}'].join(', ')}';
+/// Writes a home tile as `value note | its note (or what its empty bar
+/// says), then each row as "label value"`, for comparing.
+String describeTile(HomeTile tile) {
+  final mark = tile.mark;
+  final note = tile.note ?? (mark is TimeSpanBar ? mark.emptyLabel : null);
+  return '${tile.value}${tile.valueNote == null ? '' : ' ${tile.valueNote}'} | '
+      '${[if (note != null) note, for (final row in tile.rows) '${row.label} ${row.value}'].join(', ')}';
+}

@@ -50,11 +50,11 @@ const double tileGap = 8;
 const double tilePadding = 12;
 
 /// The least height of the mark's row, before text scaling: room for
-/// two small lines and a bar (Protein, "73 g", and its bar), the
-/// tallest mark. Every tile
-/// keeps the row, even without a mark, so the gray lines under it start
-/// at the same height in every tile.
-const double _markRowHeight = 42;
+/// the tallest mark, Sleep's night bar (its times, the bar and its
+/// scale). Every tile keeps the row at this height, with or without a
+/// mark, so a tile is as tall on a day with nothing logged as on a full
+/// one, and moving between days moves nothing on Home.
+const double _markRowHeight = 58;
 
 /// How many rows under the mark every tile has room for, whether it
 /// fills them or not.

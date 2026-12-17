@@ -82,7 +82,7 @@ as a video of how it's done, open in your browser; write
 here as well.
 
 **Sleep.** Each morning, fill in last night: when you went to bed,
-when you fell asleep, and when you woke up (or tap "Woke up now").
+when you fell asleep, and when you woke up.
 The sleep shows as a bar across the clock, next to the hours you slept
 on each of the last eight nights. Naps go here too.
 
