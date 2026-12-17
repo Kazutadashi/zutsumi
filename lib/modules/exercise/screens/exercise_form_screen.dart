@@ -222,7 +222,11 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
               textCapitalization: TextCapitalization.sentences,
               minLines: 2,
               maxLines: 5,
-              decoration: const InputDecoration(labelText: 'Description'),
+              decoration: const InputDecoration(
+                labelText: 'Description',
+                // How to name a link, shown as an example.
+                helperText: '[Back stretches](https://…)',
+              ),
             ),
             // Every link in the description, as a row that opens it in
             // the browser: a video or a guide on how it is done.

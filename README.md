@@ -77,7 +77,8 @@ seconds, each with an optional goal: how many sets of how many reps,
 and the days of the week you plan it (such as "Saturdays, 3 × 20"). Each
 day shows just that day's plan, with a box for each planned set: type
 in what you actually did, set by set. Links in an exercise's notes, such
-as a video of how it's done, open in your browser. Your daily steps go
+as a video of how it's done, open in your browser; write
+`[Back stretches](https://…)` to show a link by its name. Your daily steps go
 here as well.
 
 **Sleep.** Each morning, fill in last night: when you went to bed,
