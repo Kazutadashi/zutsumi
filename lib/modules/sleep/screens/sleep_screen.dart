@@ -226,8 +226,6 @@ class _NightCardState extends State<_NightCard> {
     for (final entry in widget.saved.entries)
       entry.key: localDateTimeOf(entry.value.at),
   };
-  String? _problem;
-
   DateTime get _dayBefore => addDays(widget.day, -1);
 
   static DateTime? _localOf(SleepMoment? moment) =>
@@ -294,15 +292,19 @@ class _NightCardState extends State<_NightCard> {
 
   /// Saves a time as soon as it is picked: the one way a logged value
   /// is saved on a tab. Checked against the night's other times first.
+  ///
+  /// A time that does not fit is not taken: the field keeps what it
+  /// had, and a message at the foot of the screen says why (not a line
+  /// in the card, which would push the page down).
   Future<void> _pick(MomentKind kind, DateTime moment) async {
     final problem = _check(kind, moment);
-    setState(() {
-      _values[kind] = moment;
-      _problem = problem;
-    });
     if (problem != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(problem)));
       return;
     }
+    setState(() => _values[kind] = moment);
     HapticFeedback.selectionClick();
     final saved = widget.saved[kind];
     final actions = SleepActions(widget.appState);
@@ -415,9 +417,11 @@ class _NightCardState extends State<_NightCard> {
           title: widget.isToday ? 'Last night' : 'The night before',
           action: _headerAction(context),
         ),
-        // The sleep as a bar, once both its ends are known.
-        if (fellAsleep != null && wakeUp != null) ...[
-          const SizedBox(height: Spacing.small),
+        // The sleep as a bar, once both its ends are known; until then
+        // the empty bar holds its place, so filling in a time never
+        // pushes the page down.
+        const SizedBox(height: Spacing.small),
+        if (fellAsleep != null && wakeUp != null)
           TimeSpanBar(
             start: fellAsleep.clock,
             end: wakeUp.clock,
@@ -428,9 +432,13 @@ class _NightCardState extends State<_NightCard> {
             description:
                 'Asleep at ${fellAsleep.clock.shown}, woke at '
                 '${wakeUp.clock.shown}',
+          )
+        else
+          const TimeSpanBar.empty(
+            trackStartHour: TimeSpanBar.nightStartHour,
+            trackHours: TimeSpanBar.nightHours,
+            description: 'Not logged yet',
           ),
-        ],
-        // The three times, in the order they happen.
         // Each with a large mark of its own at the left, so the three
         // are told apart at a glance, not by reading their labels.
         for (final (kind, icon) in _nightFields) ...[
@@ -450,10 +458,6 @@ class _NightCardState extends State<_NightCard> {
               ),
             ],
           ),
-        ],
-        if (_problem != null) ...[
-          const SizedBox(height: 8),
-          ProblemText(_problem!),
         ],
         // The week behind it, so one night is seen against the others.
         const SizedBox(height: Spacing.screen),

@@ -37,6 +37,14 @@ void main() {
     dataFolder.deleteSync(recursive: true);
   });
 
+  /// A phone-sized window, tall enough to show the Naps card under the
+  /// night (the test's own 800 × 600 is not).
+  void useTallPhone(WidgetTester tester) {
+    tester.view.physicalSize = const Size(393, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+  }
+
   Future<void> openSleepScreen(WidgetTester tester) async {
     appState = AppState(
       settingsFile: SettingsFile(settingsFolder.path),
@@ -88,6 +96,32 @@ void main() {
     expect(log.wakeUpOn(date)!.clock, const ClockTime(7, 0));
     expect(log.fellAsleepOf(formatDate(addDays(today(), -1))), isNull);
     expect(find.byTooltip('Clear this night'), findsOneWidget);
+  });
+
+  testWidgets('filling in the night moves nothing below it', (tester) async {
+    useTallPhone(tester);
+    await openSleepScreen(tester);
+    final dayBefore = addDays(today(), -1);
+    await tester.runAsync(() async {
+      await SleepActions(appState).recordMoment(
+        kind: MomentKind.fellAsleep,
+        day: dayBefore,
+        at: fellAsleepMoment(dayBefore, const ClockTime(23, 0), null),
+      );
+    });
+    await tester.pump();
+    final napsBefore = tester.getTopLeft(find.text('Naps')).dy;
+
+    // The wake-up completes the night, and its bar is drawn.
+    await tester.runAsync(() async {
+      await SleepActions(appState).recordMoment(
+        kind: MomentKind.wokeUp,
+        day: today(),
+        at: wakeUpMoment(today(), const ClockTime(7, 0)),
+      );
+    });
+    await tester.pump();
+    expect(tester.getTopLeft(find.text('Naps')).dy, napsBefore);
   });
 
   testWidgets('going to bed, picked, belongs to the day before', (
@@ -222,6 +256,7 @@ void main() {
   testWidgets('naps: a Naps card with Add, and no rows when there are none', (
     tester,
   ) async {
+    useTallPhone(tester);
     await openSleepScreen(tester);
 
     expect(find.text('Naps'), findsOneWidget);

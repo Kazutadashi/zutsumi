@@ -32,6 +32,18 @@ class TimeSpanBar extends StatelessWidget {
     required this.description,
   });
 
+  /// The bar with nothing on it yet, just its scale: as tall as a filled
+  /// one, so the page does not move when the stretch is filled in.
+  const TimeSpanBar.empty({
+    super.key,
+    required this.trackStartHour,
+    required this.trackHours,
+    required this.description,
+  }) : start = null,
+       end = null,
+       startLabel = '',
+       endLabel = '';
+
   /// The night that sleep usually falls in: 18:00 to noon the next
   /// day, so the scale under the bar reads every 6 hours: 6 pm, 12 am,
   /// 6 am, 12 pm.
@@ -40,11 +52,11 @@ class TimeSpanBar extends StatelessWidget {
   /// How long that night bar is, in hours.
   static const int nightHours = 18;
 
-  /// Where the filled part begins.
-  final ClockTime start;
+  /// Where the filled part begins; null for an empty bar.
+  final ClockTime? start;
 
-  /// Where it ends.
-  final ClockTime end;
+  /// Where it ends; null for an empty bar.
+  final ClockTime? end;
 
   /// The hour the bar starts at.
   final int trackStartHour;
@@ -142,8 +154,8 @@ class TimeSpanBar extends StatelessWidget {
   /// the stretch (never thinner than a sliver, so it always shows), and
   /// after it.
   (int, int, int) _parts() {
-    final start = _position(this.start);
-    final end = _position(this.end);
+    final start = _position(this.start!);
+    final end = _position(this.end!);
     final before = (start * 1000).round();
     final filled = max(30, ((end - start) * 1000).round());
     final after = max(0, 1000 - before - filled);
@@ -156,6 +168,10 @@ class TimeSpanBar extends StatelessWidget {
   /// the bar is, so they sit close to the stretch's ends, and never run
   /// off the edge.
   Widget _labels(TextStyle? style) {
+    if (start == null || end == null) {
+      // An empty line, as tall as the times would be.
+      return Text('', style: style);
+    }
     final (before, filled, after) = _parts();
     return Row(
       children: [
@@ -199,6 +215,9 @@ class TimeSpanBar extends StatelessWidget {
   }
 
   Widget _stretch(Color color) {
+    if (start == null || end == null) {
+      return const SizedBox.shrink();
+    }
     final (before, filled, after) = _parts();
     return Row(
       // The filled part takes the bar's full height.
