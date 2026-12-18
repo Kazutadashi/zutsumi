@@ -87,8 +87,8 @@ void main() {
     await tester.enterText(find.byType(TextField), _meal);
     await tester.pump();
     expect(find.text('Ham'), findsOneWidget);
-    expect(find.textContaining('Already in your foods'), findsOneWidget);
-    expect(find.textContaining('New in your foods'), findsNWidgets(3));
+    expect(find.textContaining('in your foods'), findsOneWidget);
+    expect(find.textContaining('   new'), findsNWidgets(3));
     // The known cherries are shown, and logged, with their own 63 kcal
     // per 100 g (54 kcal for 86 g), not the pasted 999.
     expect(find.text('54 kcal'), findsOneWidget);

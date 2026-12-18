@@ -7,6 +7,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/number_input.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../food_serving.dart';
 import '../label_csv.dart';
 import '../nutrients.dart';
@@ -93,83 +98,64 @@ class _LabelPasteScreenState extends State<LabelPasteScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final reading = _reading;
     final canFillIn = reading != null && !reading.isEmpty;
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Fill in from a label'),
-        actions: [
-          IconButton(
-            tooltip: 'How this works',
-            icon: const Icon(Icons.info_outline),
-            onPressed: _showHelp,
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: _paste,
-                  icon: const Icon(Icons.content_paste),
-                  label: const Text('Paste'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _copyFormat,
-                  icon: const Icon(Icons.data_object),
-                  label: const Text('Copy the format'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _textField,
-            minLines: 7,
-            maxLines: 14,
-            onChanged: (_) => _read(),
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontFamily: 'monospace',
-            ),
-            decoration: InputDecoration(
-              labelText: 'Label as CSV or text',
-              alignLabelWithHint: true,
-              hintText: _boxHint,
-              hintMaxLines: 6,
-              suffixIcon: _textField.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear',
-                      icon: const Icon(Icons.clear),
-                      onPressed: _clear,
-                    ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (reading != null) _FoundList(reading: reading),
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: ScreenHeader(
+          title: 'From a label',
+          hasBack: true,
+          action: HeaderSaveButton(
+            label: canFillIn
+                ? 'Fill in ${_countOf(reading)} '
+                      '${_countOf(reading) == 1 ? 'value' : 'values'}'
+                : 'Fill in',
             onPressed: canFillIn
                 ? () => Navigator.of(context).pop(reading)
                 : null,
-            child: Text(
-              canFillIn
-                  ? 'Fill in ${_countOf(reading)} '
-                        '${_countOf(reading) == 1 ? 'value' : 'values'}'
-                  : 'Fill in',
-            ),
           ),
+        ),
+        body: ListView(
+          padding: belowNavigationBar(
+            context,
+            const EdgeInsets.only(bottom: Space.x32),
+          ),
+          children: [
+            // The label's text: pasted, or typed, with the format to
+            // ask an assistant for, and how it all works.
+            Section(
+              label: 'Label',
+              isFirst: true,
+              children: [
+                ListRow.action(
+                  icon: Icons.content_paste,
+                  name: 'Paste',
+                  onTap: _paste,
+                ),
+                ListRow.action(
+                  icon: Icons.data_object,
+                  name: 'Copy the format',
+                  onTap: _copyFormat,
+                ),
+                ListRow(
+                  icon: Icons.info_outline,
+                  name: 'How this works',
+                  opens: true,
+                  onTap: _showHelp,
+                ),
+                TextEntryRow(
+                  name: 'CSV or text',
+                  controller: _textField,
+                  hint: _boxHint,
+                  maxLines: 14,
+                  onChanged: (_) => _read(),
+                ),
+                ListRow.action(icon: Icons.clear, name: 'Clear', onTap: _clear),
+              ],
+            ),
+            if (reading != null) _FoundSection(reading: reading),
+          ],
         ),
       ),
     );
@@ -184,24 +170,16 @@ int _countOf(LabelReading reading) {
       (reading.ingredients == null ? 0 : 1);
 }
 
-/// What was read, as a list of label and value, so the person can see
-/// before filling in whether the paste worked.
-class _FoundList extends StatelessWidget {
-  const _FoundList({required this.reading});
+/// What was read, one row each, so the person can see before filling
+/// in whether the paste worked.
+class _FoundSection extends StatelessWidget {
+  const _FoundSection({required this.reading});
 
   final LabelReading reading;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    if (reading.isEmpty) {
-      return Text(
-        'Nothing found yet. Check that it is a nutrition label, or tap ⓘ '
-        'to see what works.',
-        style: theme.textTheme.bodyMedium?.copyWith(color: colors.error),
-      );
-    }
+    final type = TypeScale.of(context);
     final unit = reading.measuredIn;
     final serving = reading.serving;
     final name = reading.name;
@@ -216,64 +194,25 @@ class _FoundList extends StatelessWidget {
       ('Values are per', reading.isPer100 ? '100 $unit' : 'serving'),
       for (final key in orderedNutrientKeys(reading.nutrients.keys))
         (nutrientKindOf(key)!.label, _valueText(key, reading.nutrients[key]!)),
-      if (ingredients != null) ('Ingredients', ingredients),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Section(
+      label: 'Found',
       children: [
-        Text(
-          'FOUND',
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: colors.onSurfaceVariant,
-            letterSpacing: 1,
-          ),
-        ),
-        const SizedBox(height: 4),
-        for (final (label, value) in rows)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 2,
-                  child: Text(
-                    label,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  flex: 3,
-                  child: Text(
-                    value,
-                    textAlign: TextAlign.end,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-              ],
+        if (reading.isEmpty)
+          const ProblemRow('Nothing found: is it a nutrition label?')
+        else ...[
+          for (final (label, value) in rows)
+            ListRow(
+              name: label,
+              trailing: Text(value, style: type.body),
             ),
-          ),
+          if (ingredients != null)
+            ListRow(name: 'Ingredients', detail: ingredients),
+        ],
         if (!reading.isPer100 && serving == null)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'The values are per serving, but no serving size was found. '
-              'You can add it after filling in.',
-              style: theme.textTheme.bodyMedium?.copyWith(color: colors.error),
-            ),
-          ),
+          const ProblemRow('Per serving, but no serving size found'),
         if (reading.unusedNames.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              'Not used (unknown names): ${reading.unusedNames.join(', ')}',
-              style: theme.textTheme.bodyMedium?.copyWith(color: colors.error),
-            ),
-          ),
+          ProblemRow('Not used: ${reading.unusedNames.join(', ')}'),
       ],
     );
   }

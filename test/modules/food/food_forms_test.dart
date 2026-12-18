@@ -121,7 +121,7 @@ void main() {
       'Rolled oats,g,100,389,13.2,Oats Co\n```',
     );
     await tester.pump();
-    expect(find.text('Not used (unknown names): brnad'), findsOneWidget);
+    expect(find.text('Not used: brnad'), findsOneWidget);
     await tester.tap(find.text('Fill in 3 values'));
     await tester.pumpAndSettle();
 

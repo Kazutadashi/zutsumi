@@ -292,14 +292,22 @@ class DayBar extends StatelessWidget {
 }
 
 /// Save, at the right of a form's header: the accent's word, like the
-/// action rows; quiet when there is nothing valid to save
-/// ([onPressed] null).
+/// action rows; plain text color when there is nothing valid to save
+/// ([onPressed] null), still readable. A form whose last step is not saving says what
+/// it is instead ([label]), such as `Log 3 foods`.
 class HeaderSaveButton extends StatelessWidget {
   /// Creates the button.
-  const HeaderSaveButton({super.key, required this.onPressed});
+  const HeaderSaveButton({
+    super.key,
+    required this.onPressed,
+    this.label = 'Save',
+  });
 
   /// What to do when pressed.
   final VoidCallback? onPressed;
+
+  /// The button's word.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -309,11 +317,11 @@ class HeaderSaveButton extends StatelessWidget {
       onPressed: onPressed,
       style: TextButton.styleFrom(
         foregroundColor: palette.accent,
-        disabledForegroundColor: palette.text3,
+        disabledForegroundColor: palette.text2,
         textStyle: type.body.copyWith(fontWeight: FontWeight.w600),
         shape: const RoundedRectangleBorder(),
       ),
-      child: const Text('Save'),
+      child: Text(label),
     );
   }
 }

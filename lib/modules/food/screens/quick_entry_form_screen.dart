@@ -13,15 +13,18 @@ import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/discard_guard.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/time_fields.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/ui/when_rows.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../food.dart';
 import '../food_actions.dart';
 import '../food_entry.dart';
 import '../nutrients.dart';
 import 'food_entry_form_screen.dart';
 import 'nutrition_fields.dart';
-import '../../../core/widgets/buttons.dart';
 
 /// The nutrients a quick entry asks for. Energy is required.
 /// The form for a quick entry. Closes with `true` when something was
@@ -198,66 +201,71 @@ class _QuickEntryFormScreenState extends State<QuickEntryFormScreen> {
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close without saving',
-            icon: const Icon(Icons.close),
-            // Through the discard guard, like the back button.
-            onPressed: () => Navigator.of(context).maybePop(),
+        body: LandscapePage(
+          headerHeight: ScreenHeader.heightFor(hasDay: false),
+          header: ScreenHeader(
+            title: 'Quick food',
+            hasBack: true,
+            action: HeaderSaveButton(onPressed: _save),
           ),
-          title: const Text('Quick food'),
-          actions: [AppBarSaveButton(onPressed: _save)],
-        ),
-        // The same cards and fields as "New food", so both read the same.
-        body: ListView(
-          padding: belowNavigationBar(
-            context,
-            const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          ),
-          children: [
-            SectionCard(
-              children: [
-                const CardHeader(icon: Icons.edit_note, title: 'Food'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _nameField,
-                  autofocus: widget.entry == null,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'What did you eat?',
-                    hintText: 'Restaurant lunch',
-                    errorText: _nameProblem,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                DayAndTimeFields(
-                  day: _day,
-                  time: _time,
-                  onDayChanged: (day) => setState(() => _day = day),
-                  onTimeChanged: (time) => setState(() => _time = time),
-                ),
-              ],
+          // The same rows as "New food", so both read the same.
+          body: ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
             ),
-            SectionCard(
-              children: [
-                const CardHeader(
-                  icon: Icons.pie_chart_outline,
-                  title: 'Nutrition',
-                ),
-                const SizedBox(height: 8),
-                ...nutritionRows(
+            children: [
+              Section(
+                label: 'Food',
+                isFirst: true,
+                children: [
+                  TextEntryRow(
+                    name: 'Name',
+                    controller: _nameField,
+                    hint: 'Restaurant lunch',
+                    autofocus: widget.entry == null,
+                    problem: _nameProblem,
+                  ),
+                ],
+              ),
+              Section(
+                label: 'When',
+                children: [
+                  DayRow(
+                    day: _day,
+                    onChanged: (day) => setState(() => _day = day),
+                  ),
+                  TimeRow(
+                    name: 'Eaten at',
+                    time: _time,
+                    onChanged: (time) => setState(() => _time = time),
+                  ),
+                ],
+              ),
+              Section(
+                label: 'Nutrition',
+                children: nutritionRows(
                   fields: _nutrientFields,
                   problems: {energyKey: _energyProblem, ..._nutrientProblems},
                   isShowingMore: _isShowingMore,
                   onShowMoreChanged: (show) =>
                       setState(() => _isShowingMore = show),
                 ),
-              ],
-            ),
-            if (widget.entry != null)
-              DeleteButton(label: 'Delete this entry', onPressed: _delete),
-          ],
+              ),
+              if (widget.entry != null)
+                Section(
+                  label: 'This entry',
+                  children: [
+                    ListRow(
+                      icon: Icons.delete_outline,
+                      name: 'Delete this entry',
+                      isDestructive: true,
+                      onTap: _delete,
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

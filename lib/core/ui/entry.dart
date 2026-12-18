@@ -453,9 +453,11 @@ class TextEntryRow extends StatelessWidget {
       decoration: InputDecoration(
         isDense: true,
         hintText: hint,
+        hintMaxLines: maxLines,
         hintStyle: type.body.copyWith(color: palette.text3),
         filled: false,
-        contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
+        // At least a finger tall: 14 + a line + 14.
+        contentPadding: const EdgeInsets.symmetric(vertical: 14),
         enabledBorder: line(problem != null ? palette.error : palette.text3),
         focusedBorder: line(problem != null ? palette.error : palette.accent, 2),
         border: line(palette.text3),
@@ -464,9 +466,9 @@ class TextEntryRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         Space.x16,
-        Space.x4,
+        0,
         Space.x16,
-        Space.x8,
+        Space.x4,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -482,7 +484,7 @@ class TextEntryRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.only(bottom: 14),
                   child: Text(name, style: type.body),
                 ),
                 const SizedBox(width: Space.x16),

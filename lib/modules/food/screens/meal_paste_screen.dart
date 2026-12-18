@@ -11,8 +11,13 @@ import '../../../core/app_state.dart';
 import '../../../core/clock_time.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/time_fields.dart';
+import '../../../core/number_input.dart' show formatThousands;
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/ui/when_rows.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../food.dart';
 import '../food_actions.dart';
 import '../food_serving.dart';
@@ -153,122 +158,104 @@ class _MealPasteScreenState extends State<MealPasteScreen> {
     final canLog = meal != null && meal.items.isNotEmpty;
     final text = _textField.text.trim();
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Paste a meal'),
-        actions: [
-          IconButton(
-            tooltip: 'How this works',
-            icon: const Icon(Icons.info_outline),
-            onPressed: _showHelp,
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: ScreenHeader(
+          title: 'Paste a meal',
+          hasBack: true,
+          action: HeaderSaveButton(
+            label: _isLogging
+                ? 'Logging…'
+                : canLog
+                ? 'Log ${meal.items.length} '
+                      '${meal.items.length == 1 ? 'food' : 'foods'}'
+                : 'Log',
+            onPressed: canLog && !_isLogging ? () => _log(meal) : null,
           ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: _paste,
-                  icon: const Icon(Icons.content_paste),
-                  label: const Text('Paste'),
-                ),
-              ),
-              const SizedBox(width: Spacing.small),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _copyFormat,
-                  icon: const Icon(Icons.data_object),
-                  label: const Text('Copy the format'),
-                ),
-              ),
-            ],
+        ),
+        body: ListView(
+          padding: belowNavigationBar(
+            context,
+            const EdgeInsets.only(bottom: Space.x32),
           ),
-          const SizedBox(height: Spacing.medium),
-          TextField(
-            controller: _textField,
-            minLines: 5,
-            maxLines: 10,
-            onChanged: (_) => _read(),
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(fontFamily: 'monospace'),
-            decoration: InputDecoration(
-              labelText: 'Meal as CSV',
-              alignLabelWithHint: true,
-              hintText:
-                  'Tap "Copy the format", send it to an AI assistant with '
-                  'photos of the labels and how much you ate, then paste '
-                  'its answer here.',
-              hintMaxLines: 4,
-              suffixIcon: text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Clear',
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _textField.clear();
-                        _read();
-                      },
-                    ),
-            ),
-          ),
-          if (text.isNotEmpty && meal == null) ...[
-            const SizedBox(height: Spacing.small),
-            const ProblemText(
-              'This is not a meal in the copied format. Ask the assistant '
-              'for the format again, or check the answer is complete.',
-            ),
-          ],
-          if (meal != null) ...[
-            _FoundCard(appState: widget.appState, meal: meal),
-            SectionCard(
+          children: [
+            // The meal's text: pasted from an assistant's answer, with the
+            // format to ask for, and how it all works.
+            Section(
+              label: 'Meal',
+              isFirst: true,
               children: [
-                const CardHeader(icon: Icons.event, title: 'When'),
-                DayAndTimeFields(
-                  day: _day,
-                  time: _time,
-                  onDayChanged: (day) => setState(() => _day = day),
-                  onTimeChanged: (time) => setState(() => _time = time),
+                ListRow.action(
+                  icon: Icons.content_paste,
+                  name: 'Paste',
+                  onTap: _paste,
+                ),
+                ListRow.action(
+                  icon: Icons.data_object,
+                  name: 'Copy the format',
+                  onTap: _copyFormat,
+                ),
+                ListRow(
+                  icon: Icons.info_outline,
+                  name: 'How this works',
+                  opens: true,
+                  onTap: _showHelp,
+                ),
+                TextEntryRow(
+                  name: 'CSV',
+                  controller: _textField,
+                  hint: 'The assistant\'s answer',
+                  maxLines: 10,
+                  onChanged: (_) => _read(),
+                ),
+                ListRow.action(
+                  icon: Icons.clear,
+                  name: 'Clear',
+                  onTap: () {
+                    _textField.clear();
+                    _read();
+                  },
                 ),
               ],
             ),
+            if (text.isNotEmpty && meal == null)
+              const ProblemRow('Not a meal in the copied format'),
+            if (meal != null) ...[
+              _FoundSection(appState: widget.appState, meal: meal),
+              Section(
+                label: 'When',
+                children: [
+                  DayRow(
+                    day: _day,
+                    onChanged: (day) => setState(() => _day = day),
+                  ),
+                  TimeRow(
+                    name: 'Eaten at',
+                    time: _time,
+                    onChanged: (time) => setState(() => _time = time),
+                  ),
+                ],
+              ),
+            ],
           ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: FilledButton(
-            onPressed: canLog && !_isLogging ? () => _log(meal) : null,
-            child: Text(
-              _isLogging
-                  ? 'Logging…'
-                  : canLog
-                  ? 'Log ${meal.items.length} '
-                        '${meal.items.length == 1 ? 'food' : 'foods'}'
-                  : 'Log the meal',
-            ),
-          ),
         ),
       ),
     );
   }
 }
 
-/// What was read: each food with the amount eaten and its energy, marked
-/// "New" when it will be added to the foods, and below them anything that
-/// could not be read, with the reason.
-class _FoundCard extends StatelessWidget {
-  const _FoundCard({required this.appState, required this.meal});
+/// What was read: each food with the amount eaten and its energy,
+/// marked new when it will be added to the foods, the total in the
+/// section's heading, and anything that could not be read, with the
+/// reason.
+class _FoundSection extends StatelessWidget {
+  const _FoundSection({required this.appState, required this.meal});
 
   final AppState appState;
   final MealReading meal;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
     final diary = FoodDiary.of(appState);
     // The energy that will be logged: a food already in the list is
     // logged with its own values, not the pasted ones.
@@ -283,50 +270,24 @@ class _FoundCard extends StatelessWidget {
     for (final item in meal.items) {
       total += energyOf(item);
     }
-    return SectionCard(
+    return Section(
+      label: meal.items.isEmpty ? 'Nothing to log' : 'Foods',
+      figure: meal.items.length > 1 ? 'Total ${formatEnergy(total)}' : null,
       children: [
-        CardHeader(
-          icon: Icons.restaurant,
-          title: meal.items.isEmpty ? 'Nothing to log' : 'Foods',
-        ),
         for (final item in meal.items)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(item.name),
-            subtitle: Text(
-              '${_describeAmount(item, diary.foodNamed(item.name))}    '
-              '${diary.foodNamed(item.name) == null ? 'New in your foods' : 'Already in your foods'}',
-              style: TextStyle(color: muted),
-            ),
-            trailing: Text(
-              formatEnergy(energyOf(item)),
-              style: theme.textTheme.titleSmall,
+          ListRow(
+            name: item.name,
+            // A food already in the list keeps its own values.
+            detail:
+                '${_describeAmount(item, diary.foodNamed(item.name))}   '
+                '${diary.foodNamed(item.name) == null ? 'new' : 'in your foods'}',
+            trailing: Figure(
+              number: formatThousands(energyOf(item).round()),
+              unit: 'kcal',
             ),
           ),
-        if (meal.items.length > 1) ...[
-          const Divider(height: Spacing.small),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: Spacing.small),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text('Total', style: theme.textTheme.titleSmall),
-                ),
-                Text(formatEnergy(total), style: theme.textTheme.titleSmall),
-              ],
-            ),
-          ),
-        ],
         for (final problem in meal.problems)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.tight),
-            child: ProblemText('Not logged: $problem'),
-          ),
-        if (meal.items.any((item) => diary.foodNamed(item.name) != null))
-          const Padding(
-            padding: EdgeInsets.only(top: Spacing.small),
-            child: NoteText('Foods already in your list keep their values.'),
-          ),
+          ProblemRow('Not logged: $problem'),
       ],
     );
   }

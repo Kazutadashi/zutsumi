@@ -83,7 +83,7 @@ class Palette extends ThemeExtension<Palette> {
     text1: Color(0xFF151A23),
     text2: Color(0xFF515A6A),
     text3: Color(0xFF868D99),
-    accent: Color(0xFF0A7488),
+    accent: Color(0xFF086978),
     onAccent: Color(0xFFFFFFFF),
     warning: Color(0xFF8F6200),
     error: Color(0xFFB3261E),
