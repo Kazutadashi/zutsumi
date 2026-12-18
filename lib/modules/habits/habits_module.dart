@@ -48,7 +48,7 @@ class HabitsModule extends ZutsumiModule {
       // Of the habits that count today: due, or done anyway. A habit
       // waiting for its next turn is not "not done".
       number:
-          '${_doneOn(log, habits, date)} / ${_countingOn(log, habits, date)}',
+          '${habitsDoneOn(log, habits, date)} / ${habitsCountingOn(log, habits, date)}',
       detail: [
         // The longest run of days in a row of any habit; one day is not
         // a run yet.
@@ -59,15 +59,15 @@ class HabitsModule extends ZutsumiModule {
   }
 
   /// Every habit that counts on the day done: those due, and any done
-  /// although not due (see [_countingOn]). Nothing to set: a habit's
+  /// although not due (see [habitsCountingOn]). Nothing to set: a habit's
   /// frequency already says when it is due.
   @override
   List<DayGoal> dayGoals(AppState appState, DateTime day) {
     final log = HabitLog.of(appState);
     final habits = habitsInOrder(appState, log);
     final date = formatDate(day);
-    final counting = _countingOn(log, habits, date);
-    final done = _doneOn(log, habits, date);
+    final counting = habitsCountingOn(log, habits, date);
+    final done = habitsDoneOn(log, habits, date);
     return [
       DayGoal(
         title: 'Habits',
@@ -173,14 +173,14 @@ double? _percentIfMarked(HabitLog log, List<Habit> habits, String date) {
 }
 
 /// How many of [habits] are done on [date] (`YYYY-MM-DD`).
-int _doneOn(HabitLog log, List<Habit> habits, String date) =>
+int habitsDoneOn(HabitLog log, List<Habit> habits, String date) =>
     habits.where((habit) => log.markOn(habit.id, date) == DayMark.done).length;
 
 /// How many of [habits] count on [date]: those due that day (and made
 /// by then, see `HabitLog.existsOn`), and any done although not due. A
 /// habit waiting for its next turn, or not made yet, does not count, so
 /// it never looks missed.
-int _countingOn(HabitLog log, List<Habit> habits, String date) => habits
+int habitsCountingOn(HabitLog log, List<Habit> habits, String date) => habits
     .where(
       (habit) =>
           (log.existsOn(habit, date) && log.isDueOn(habit, date)) ||
@@ -188,11 +188,13 @@ int _countingOn(HabitLog log, List<Habit> habits, String date) => habits
     )
     .length;
 
-/// The share of the habits that count on [date] (see [_countingOn])
+/// The share of the habits that count on [date] (see [habitsCountingOn])
 /// that were done, from 0 to 100; null when none count.
 double? _percentOn(HabitLog log, List<Habit> habits, String date) {
-  final counting = _countingOn(log, habits, date);
-  return counting == 0 ? null : 100 * _doneOn(log, habits, date) / counting;
+  final counting = habitsCountingOn(log, habits, date);
+  return counting == 0
+      ? null
+      : 100 * habitsDoneOn(log, habits, date) / counting;
 }
 
 /// The average share of habits done a day over the week before [day]

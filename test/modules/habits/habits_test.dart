@@ -15,7 +15,6 @@ import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/modules/habits/habit_actions.dart';
 import 'package:zutsumi/modules/habits/habit_log.dart';
 import 'package:zutsumi/modules/habits/habits_module.dart';
-import 'package:zutsumi/modules/habits/habit_marks.dart';
 import 'package:zutsumi/modules/habits/screens/habits_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -259,7 +258,10 @@ void main() {
     await tester.pump();
 
     expect(currentLog().markOn(habitId, formatDate(now)), DayMark.done);
-    expect(find.byType(BoldCheck), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Read 10 pages, $todayText: done'),
+      findsOneWidget,
+    );
   });
 }
 
