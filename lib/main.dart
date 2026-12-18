@@ -77,7 +77,7 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
   // The themes built last, and what they were built from. Building a
   // theme takes a moment, so it is only done again when the color or
   // mode changes, not on every save.
-  String? _themeKey;
+  ({bool trueBlack, Color? accent, Color secondary})? _themeKey;
   ThemeData? _lightTheme;
   ThemeData? _darkTheme;
 
@@ -106,7 +106,9 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
         : chooseAccentColor(saved, widget.appState.systemAccentColor);
     final secondary =
         parseHexColor(settings?.secondaryColor) ?? defaultSecondaryColor;
-    final key = '$trueBlack $accent $secondary';
+    // Compared as values, never as text: a release build strips the
+    // colors' toString, so as text every color would read the same.
+    final key = (trueBlack: trueBlack, accent: accent, secondary: secondary);
     if (key == _themeKey) {
       return;
     }
