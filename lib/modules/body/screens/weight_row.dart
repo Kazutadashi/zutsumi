@@ -18,8 +18,8 @@ import '../body_log.dart';
 
 /// The weight on [date], in a field that saves itself (see
 /// [EntryField]), in kg or lb as the units setting says. While the day
-/// has none, the last weighing before it is the field's ghost, and the
-/// row says when that was.
+/// has none, the row says so in the warning color, with when the last
+/// weighing was; that weighing is the field's ghost.
 class WeightRow extends StatelessWidget {
   /// Creates the row for [date] (`YYYY-MM-DD`).
   const WeightRow({
@@ -71,9 +71,15 @@ class WeightRow extends StatelessWidget {
     return ListRow(
       icon: Icons.monitor_weight_outlined,
       name: 'Weight',
-      detail: saved == null && earlier != null
-          ? 'Last ${describeDayOf(earlier.date)}'
+      // Said, so the last weighing in the field is never mistaken for
+      // this day's.
+      detail: saved == null
+          ? [
+              notLoggedOn(date),
+              if (earlier != null) 'last ${describeDayOf(earlier.date)}',
+            ].join('  ·  ')
           : null,
+      detailColor: Palette.of(context).warning,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.baseline,

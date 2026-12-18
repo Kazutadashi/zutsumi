@@ -197,8 +197,8 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
 }
 
 /// One exercise: its name and goal (or its unit) at the left, which
-/// open the exercise's form; its set fields at the right; and the links
-/// in its notes under it, if any.
+/// open the exercise's form, with a button for the links in its notes,
+/// if any; and its set fields at the right.
 class _ExerciseRow extends StatelessWidget {
   const _ExerciseRow({
     super.key,
@@ -254,6 +254,17 @@ class _ExerciseRow extends StatelessWidget {
         ),
       ),
     );
+    // The name, and at its right the links in its notes, ready to open
+    // at a press without going into the exercise: one small button, so
+    // they take no room of their own.
+    final named = links.isEmpty
+        ? name
+        : Row(
+            children: [
+              Expanded(child: name),
+              LinksButton(links: links),
+            ],
+          );
     final sets = SetFields(
       appState: appState,
       exercise: exercise,
@@ -276,7 +287,7 @@ class _ExerciseRow extends StatelessWidget {
           if (exercise.withWeight) ...[
             Padding(
               padding: const EdgeInsets.only(top: Space.x8),
-              child: name,
+              child: named,
             ),
             sets,
           ] else
@@ -286,7 +297,7 @@ class _ExerciseRow extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.only(top: Space.x8),
-                    child: name,
+                    child: named,
                   ),
                 ),
                 const SizedBox(width: Space.x8),
@@ -298,9 +309,6 @@ class _ExerciseRow extends StatelessWidget {
                 ),
               ],
             ),
-          // The links in its notes, ready to open at a press, without
-          // going into the exercise.
-          if (links.isNotEmpty) LinkButtons(links: links),
           const SizedBox(height: Space.x8),
         ],
       ),

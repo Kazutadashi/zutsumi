@@ -9,6 +9,7 @@ import '../../../core/app_state.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/ui/entry.dart';
 import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
 import '../exercise_actions.dart';
 import '../step_count.dart';
 
@@ -16,7 +17,8 @@ import '../step_count.dart';
 const int maximumStepsPerDay = 200000;
 
 /// The steps walked on the day shown, typed in from a watch or phone:
-/// one row with one field, which saves itself (see [EntryField]).
+/// one row with one field, which saves itself (see [EntryField]). While
+/// the day has none, the row says so, in the warning color.
 class StepsRow extends StatelessWidget {
   /// Creates the row for [date] (`YYYY-MM-DD`), whose saved count is
   /// [saved] (null if none yet).
@@ -58,6 +60,9 @@ class StepsRow extends StatelessWidget {
     return ListRow(
       icon: Icons.directions_walk,
       name: 'Steps',
+      // Said, so an empty field is never mistaken for nothing to do.
+      detail: saved == null ? notLoggedOn(date) : null,
+      detailColor: Palette.of(context).warning,
       trailing: EntryField(
         // A new field for each day, so typing never carries over.
         key: ValueKey(date),

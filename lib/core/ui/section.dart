@@ -8,6 +8,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../dates.dart';
 import 'tokens.dart';
 
 /// A section of a page: [label] in capitals with an optional [figure]
@@ -125,6 +126,7 @@ class ListRow extends StatelessWidget {
     this.icon,
     required this.name,
     this.detail,
+    this.detailColor,
     this.trailing,
     this.onTap,
     this.onLongPress,
@@ -140,6 +142,7 @@ class ListRow extends StatelessWidget {
     required this.name,
     required this.onTap,
   }) : detail = null,
+       detailColor = null,
        trailing = null,
        onLongPress = null,
        opens = false,
@@ -155,6 +158,11 @@ class ListRow extends StatelessWidget {
 
   /// A quieter line under the name, if any.
   final String? detail;
+
+  /// The detail's color, if not the usual quiet one: the warning color
+  /// for a day's value not logged yet, so a gap is never mistaken for
+  /// a value.
+  final Color? detailColor;
 
   /// What is at the right.
   final Widget? trailing;
@@ -186,6 +194,7 @@ class ListRow extends StatelessWidget {
     final palette = Palette.of(context);
     final icon = this.icon;
     final detail = this.detail;
+    final detailColor = this.detailColor;
     final trailing = this.trailing;
     final nameColor = isDestructive
         ? palette.error
@@ -237,7 +246,9 @@ class ListRow extends StatelessWidget {
                     if (detail != null)
                       Text(
                         detail,
-                        style: type.small,
+                        style: detailColor == null
+                            ? type.small
+                            : type.small.copyWith(color: detailColor),
                         // Two lines with large text, rather than cut.
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
@@ -387,3 +398,10 @@ class ProblemRow extends StatelessWidget {
     );
   }
 }
+
+/// What an entry row says while its day's value is missing: "Not logged
+/// yet" today, "Not logged" on a day gone by. Shown in the warning
+/// color (see [ListRow.detailColor]), so a gap is never mistaken for a
+/// value.
+String notLoggedOn(String date) =>
+    date == formatDate(today()) ? 'Not logged yet' : 'Not logged';

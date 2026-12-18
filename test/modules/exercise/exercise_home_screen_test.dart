@@ -403,7 +403,7 @@ void main() {
     expect(currentLog().exercises[ids['Squat']]!.withWeight, isTrue);
   });
 
-  testWidgets('a long name is not cut short; its links open at a press', (
+  testWidgets('a long name is not cut short; its links are one button', (
     tester,
   ) async {
     const name = 'Single-leg Romanian deadlift with a pause';
@@ -422,17 +422,18 @@ void main() {
     await showOthers(tester);
     final text = tester.widget<Text>(find.text(name));
     expect(text.maxLines, 2);
-    // Each link is a button right there, without going into the
-    // exercise's form.
+    // The links are one small button by the name, without going into
+    // the exercise's form: with two, it opens a menu of both.
+    await tester.tap(find.byTooltip('2 links'));
+    await tester.pumpAndSettle();
     expect(find.text('example.com/guide'), findsOneWidget);
     expect(find.text('example.org/video'), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.text('example.com/guide'),
-        matching: find.byType(TextButton),
-      ),
-      findsOneWidget,
-    );
+  });
+
+  testWidgets('missing steps say so', (tester) async {
+    await setUpExercises(tester, []);
+    // An empty field alone could read as nothing to do.
+    expect(find.text('Not logged yet'), findsOneWidget);
   });
 
   testWidgets('the form lists the description\'s links', (tester) async {
