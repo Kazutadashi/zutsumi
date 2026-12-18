@@ -178,7 +178,7 @@ ThemeData buildAppTheme(Brightness brightness, {bool trueBlack = false}) {
     ),
     // The tabs: no pill; the open one is the accent's icon and word.
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: palette.surface,
+      backgroundColor: palette.page,
       surfaceTintColor: Colors.transparent,
       indicatorColor: Colors.transparent,
       elevation: 0,
@@ -203,7 +203,7 @@ ThemeData buildAppTheme(Brightness brightness, {bool trueBlack = false}) {
       ),
     ),
     navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: palette.surface,
+      backgroundColor: palette.page,
       indicatorColor: Colors.transparent,
       selectedIconTheme: IconThemeData(color: palette.accent),
       unselectedIconTheme: IconThemeData(color: palette.text2),
