@@ -11,10 +11,10 @@ import '../dates.dart';
 import '../widgets/sky_header.dart';
 import 'tokens.dart';
 
-/// A screen in the landscape: the land behind the whole screen, open
-/// sky under the [header], and under the [body] a veil of the page's
-/// color, nearly opaque, so the land shows only faintly through it and
-/// never hinders reading. [headerHeight] is the header's height under
+/// A screen in the landscape: the land behind the whole screen, under
+/// a veil of the page's color, nearly opaque and the same everywhere,
+/// so the land shows only faintly through it and never hinders
+/// reading. [headerHeight] is the header's height under
 /// the status bar.
 class LandscapePage extends StatelessWidget {
   /// Creates the page.
@@ -51,39 +51,14 @@ class LandscapePage extends StatelessWidget {
           SkyHeader(
             phase: SkyPhase.of(DateTime.now()),
             skyHeight: top + 48,
-            clearTop: top,
+            clearTop: topInset,
             seed: SkyHeader.seedFor(today()),
           ),
-          // The veil: eased in over the header's last [_veilFade], so
-          // the land does not stop at a hard edge, and full from where
-          // the content starts, so no text sits on bright land.
-          Padding(
-            padding: EdgeInsets.only(top: top - _veilFade),
-            child: IgnorePointer(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: _veilFade,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            page.withValues(alpha: 0),
-                            page.withValues(alpha: veil),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: ColoredBox(color: page.withValues(alpha: veil)),
-                  ),
-                ],
-              ),
-            ),
+          // The veil, the same over the whole screen, header and all:
+          // the land shows evenly and faintly everywhere, never brighter
+          // behind one part than another.
+          IgnorePointer(
+            child: ColoredBox(color: page.withValues(alpha: veil)),
           ),
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,9 +73,6 @@ class LandscapePage extends StatelessWidget {
     );
   }
 }
-
-/// Over how much of a header's foot the veil eases in.
-const double _veilFade = 32;
 
 /// A tab's header: its [title] and up to one [action] on the sky, and,
 /// for a tab about one day, the [DayBar] under them. The same on every
