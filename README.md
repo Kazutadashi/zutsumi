@@ -13,15 +13,15 @@ No account, no ads, and it never goes online.
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: picking another day in Home's week, stepping between days on Habits, the list of your foods, an exercise, the night before on Sleep, and the charts."><br>
+      <img src="docs/images/tour.gif" width="250" alt="A tour of Zutsumi: Home's day and week, stepping between days on Habits, the list of your foods, the list of exercises, the night before on Sleep, and the charts."><br>
       <b>A quick tour</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/logging.gif" width="250" alt="Logging in Zutsumi: ticking a habit, adding a food, typing in an exercise set and looking at last night's sleep, which completes the day's goals and turns Home gold."><br>
+      <img src="docs/images/logging.gif" width="250" alt="Logging in Zutsumi: ticking a habit, adding a food and typing in an exercise set, which completes the day's goals on Home."><br>
       <b>Logging a day</b>
     </td>
     <td align="center" width="33%">
-      <img src="docs/images/details.gif" width="250" alt="Zutsumi in detail: the day's goals, the charts, a weight chart over a month, yesterday's every nutrient, and the primary and secondary colors in Settings recoloring the landscape."><br>
+      <img src="docs/images/details.gif" width="250" alt="Zutsumi in detail: a weight chart over a month, yesterday's every nutrient, and the two colors in Settings recoloring the app and its landscape."><br>
       <b>Charts and details</b>
     </td>
   </tr>
@@ -86,12 +86,12 @@ when you fell asleep, and when you woke up.
 The sleep shows as a bar across the clock, next to the hours you slept
 on each of the last eight nights. Naps go here too.
 
-**Full days.** The card at the top of Home lights up each of the
-day's goals as you meet it: stay under your calorie limit, do every
-habit due, do your exercise, walk your steps, and go to bed and get up
-on time. Tap it to see where you stand and to change the goals.
-Exercise can be every planned set, or just at least one set for "no
-zero days". Meet them all and Home turns gold.
+**Full days.** Home's Day goals row counts the day's goals you have
+met: stay under your calorie limit, do every habit due, do your
+exercise, walk your steps, and go to bed and get up on time. Tap it to
+see where you stand and to change the goals. Exercise can be every
+planned set, or just at least one set for "no zero days". Meet them
+all for a full day.
 
 **Charts** show how things change over time: your weight, calories,
 protein, steps, best set for each exercise, sleep, and habits. Each
