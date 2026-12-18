@@ -17,7 +17,8 @@ import '../body_log.dart';
 
 /// The weight on [date], in a field that saves itself (see
 /// [EntryField]), in kg or lb as the units setting says. While the day
-/// has none, the last weighing before it is the field's ghost. One line
+/// has none, the field shows `--.-`, and pressing it puts the last
+/// weighing before it in, ready to accept with Done. One line
 /// tall, like the steps row on Exercise, so the two stand at the same
 /// place on their pages.
 class WeightRow extends StatelessWidget {
@@ -81,7 +82,10 @@ class WeightRow extends StatelessWidget {
             key: ValueKey(date),
             width: 80,
             text: saved == null ? '' : _shown(saved.weightKg),
+            // Empty, the number's shape, as Sleep's --:--; pressing the
+            // field puts the last weighing in, ready to accept.
             hint: earlier == null ? null : _shown(earlier.weightKg),
+            placeholder: '--.-',
             allowsDecimals: true,
             semanticLabel: 'Weight in $weightUnit',
             onCommit: (text) => _save(context, text),

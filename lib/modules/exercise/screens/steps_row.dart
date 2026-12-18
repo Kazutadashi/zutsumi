@@ -9,6 +9,7 @@ import '../../../core/app_state.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/ui/entry.dart';
 import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
 import '../exercise_actions.dart';
 import '../step_count.dart';
 
@@ -58,13 +59,25 @@ class StepsRow extends StatelessWidget {
     return ListRow(
       icon: Icons.directions_walk,
       name: 'Steps',
-      trailing: EntryField(
-        // A new field for each day, so typing never carries over.
-        key: ValueKey(date),
-        width: 104,
-        text: saved == null ? '' : '${saved.steps}',
-        semanticLabel: 'Steps',
-        onCommit: (text) => _save(context, text),
+      // The number, then its unit, as the weight on Food.
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          EntryField(
+            // A new field for each day, so typing never carries over.
+            key: ValueKey(date),
+            width: 88,
+            text: saved == null ? '' : '${saved.steps}',
+            // Empty, the number's shape, as Sleep's --:--.
+            placeholder: '-----',
+            semanticLabel: 'Steps',
+            onCommit: (text) => _save(context, text),
+          ),
+          const SizedBox(width: Space.x4),
+          Text('steps', style: TypeScale.of(context).small),
+        ],
       ),
     );
   }

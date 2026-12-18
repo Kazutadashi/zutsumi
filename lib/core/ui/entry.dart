@@ -92,10 +92,6 @@ class EntryValue extends StatelessWidget {
 /// Next or Done on the keyboard accepts it and typing replaces it.
 /// Leaving the field any other way puts nothing in: nothing is saved
 /// that was not typed or accepted.
-///
-/// While nothing is saved in it, the field is a lightly filled box, so
-/// a missing value always looks like a place to type, never like a
-/// value.
 class EntryField extends StatefulWidget {
   /// Creates the field.
   const EntryField({
@@ -103,6 +99,7 @@ class EntryField extends StatefulWidget {
     required this.text,
     required this.onCommit,
     this.hint,
+    this.placeholder,
     this.width = 48,
     this.allowsDecimals = false,
     this.isLast = true,
@@ -120,6 +117,12 @@ class EntryField extends StatefulWidget {
 
   /// The ghost, shown quietly while the field is empty, if any.
   final String? hint;
+
+  /// Shown quietly while the field is empty, in place of the ghost: the
+  /// value's shape in dashes, such as `--.-`, as Sleep shows `--:--`.
+  /// It says "a number goes here" without looking like one; pressing
+  /// the field still puts the ghost in.
+  final String? placeholder;
 
   /// The field's width at the normal text size; it grows with the text.
   final double width;
@@ -254,65 +257,36 @@ class _EntryFieldState extends State<EntryField> {
         width: MediaQuery.textScalerOf(context)
             .clamp(maxScaleFactor: 1.5)
             .scale(widget.width),
-        child: Stack(
-          children: [
-            // Empty, the field is a box to type in, faintly in the
-            // accent (what can be acted on), so it never reads as a
-            // value or as nothing to do; filled, only its line. The box
-            // is lower than the field, which stays a full finger tall.
-            if (!isFilled)
-              Positioned.fill(
-                top: _boxTop,
-                child: ColoredBox(
-                  color: palette.accent.withValues(alpha: 0.12),
-                ),
-              ),
-            _field(type, palette, isFilled, line),
+        child: TextField(
+          controller: _controller,
+          focusNode: _focus,
+          autofocus: widget.autofocus,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: widget.allowsDecimals,
+          ),
+          inputFormatters: [
+            widget.allowsDecimals
+                ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+                : FilteringTextInputFormatter.digitsOnly,
           ],
+          textAlign: TextAlign.right,
+          textInputAction: widget.isLast
+              ? TextInputAction.done
+              : TextInputAction.next,
+          onEditingComplete: _onEditingComplete,
+          style: type.value,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: widget.placeholder ?? widget.hint,
+            hintStyle: type.value.copyWith(color: palette.text3),
+            filled: false,
+            contentPadding: const EdgeInsets.only(top: 17, bottom: 7),
+            enabledBorder: line(isFilled ? palette.text2 : palette.text3),
+            focusedBorder: line(palette.accent, 2),
+            border: line(palette.text3),
+          ),
         ),
       ),
     );
   }
-
-  /// The field itself, over its box.
-  Widget _field(
-    TypeScale type,
-    Palette palette,
-    bool isFilled,
-    UnderlineInputBorder Function(Color color, [double width]) line,
-  ) {
-    return TextField(
-      controller: _controller,
-      focusNode: _focus,
-      autofocus: widget.autofocus,
-      keyboardType: TextInputType.numberWithOptions(
-        decimal: widget.allowsDecimals,
-      ),
-      inputFormatters: [
-        widget.allowsDecimals
-            ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
-            : FilteringTextInputFormatter.digitsOnly,
-      ],
-      textAlign: TextAlign.right,
-      textInputAction: widget.isLast
-          ? TextInputAction.done
-          : TextInputAction.next,
-      onEditingComplete: _onEditingComplete,
-      style: type.value,
-      decoration: InputDecoration(
-        isDense: true,
-        hintText: widget.hint,
-        hintStyle: type.value.copyWith(color: palette.text3),
-        filled: false,
-        contentPadding: const EdgeInsets.fromLTRB(4, 17, 4, 7),
-        enabledBorder: line(isFilled ? palette.text2 : palette.text3),
-        focusedBorder: line(palette.accent, 2),
-        border: line(palette.text3),
-      ),
-    );
-  }
 }
-
-/// How far below the field's top its box starts: the box is the lower
-/// three quarters, around the number, not the whole finger-tall field.
-const double _boxTop = 12;
