@@ -19,7 +19,7 @@ import 'package:zutsumi/modules/sleep/sleep_moment.dart';
 import 'package:zutsumi/modules/sleep/sleep_times.dart';
 import 'package:zutsumi/modules/sleep/time_span_bar.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:zutsumi/core/widgets/buttons.dart';
+import 'package:zutsumi/core/ui/section.dart';
 
 void main() {
   late Directory settingsFolder;
@@ -69,7 +69,7 @@ void main() {
     expect(find.text('Save'), findsNothing);
     // Nothing is filled in before it is saved: no made-up times.
     expect(find.text('07:00'), findsNothing);
-    expect(find.text('Not set'), findsNWidgets(3));
+    expect(find.text('--:--'), findsNWidgets(3));
     expect(find.byTooltip('Clear this night'), findsNothing);
     expect(find.text('Bedtime now'), findsNothing);
   });
@@ -78,7 +78,7 @@ void main() {
     await openSleepScreen(tester);
 
     // The clock opens at the usual time; accept it.
-    await tester.tap(find.text('Not set').last);
+    await tester.tap(find.text('--:--').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     // The save starts as the picker closes. Real file access needs real
@@ -109,7 +109,7 @@ void main() {
       );
     });
     await tester.pump();
-    final napsBefore = tester.getTopLeft(find.text('Naps')).dy;
+    final napsBefore = tester.getTopLeft(find.text('NAPS')).dy;
 
     // The wake-up completes the night, and its bar is drawn.
     await tester.runAsync(() async {
@@ -120,7 +120,7 @@ void main() {
       );
     });
     await tester.pump();
-    expect(tester.getTopLeft(find.text('Naps')).dy, napsBefore);
+    expect(tester.getTopLeft(find.text('NAPS')).dy, napsBefore);
   });
 
   testWidgets('going to bed, picked, belongs to the day before', (
@@ -129,7 +129,7 @@ void main() {
     await openSleepScreen(tester);
 
     // The clock opens at the usual bedtime, 23:00; accept it.
-    await tester.tap(find.text('Not set').first);
+    await tester.tap(find.text('--:--').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     for (var step = 0; step < 10; step++) {
@@ -200,7 +200,10 @@ void main() {
     expect(find.text('06:15'), findsNWidgets(2));
     expect(find.text('23:30'), findsNothing);
     // Both on the day's own date.
-    expect(find.text(formatShortDate(day)), findsNWidgets(2));
+    expect(
+      find.text(formatShortDate(day)),
+      findsNWidgets(3),
+    ); // and the day bar
 
     await tester.runAsync(() async {
       await tester.tap(find.byTooltip('Clear this night'));
@@ -240,16 +243,17 @@ void main() {
     expect(find.text('30 min'), findsNWidgets(2));
   });
 
-  testWidgets('naps: a Naps card with Add, and no rows when there are none', (
-    tester,
-  ) async {
-    useTallPhone(tester);
-    await openSleepScreen(tester);
+  testWidgets(
+    'naps: a Naps section with Add nap, and no rows when there are none',
+    (tester) async {
+      useTallPhone(tester);
+      await openSleepScreen(tester);
 
-    expect(find.text('Naps'), findsOneWidget);
-    expect(find.widgetWithText(ActionButton, 'Add'), findsOneWidget);
-    expect(find.byTooltip('Edit nap'), findsNothing);
-  });
+      expect(find.text('NAPS'), findsOneWidget);
+      expect(find.text('Add nap'), findsOneWidget);
+      expect(find.byType(ListRow), findsNWidgets(4)); // three times and Add nap
+    },
+  );
 
   test('the bar\'s scale names hours plainly', () {
     final before = showTimesIn24Hours;

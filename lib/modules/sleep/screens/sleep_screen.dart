@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// The sleep module's main screen: the night before the day, from going
-/// to bed to waking up, and the day's naps.
+/// to bed to waking up, then the nights before it, then the day's naps.
 library;
 
 import 'package:flutter/services.dart';
@@ -10,22 +10,22 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/follows_today.dart';
-import '../../../core/widgets/section_card.dart';
-import '../sleep_actions.dart';
+import '../../../core/widgets/section_card.dart' show ProblemText;
+import '../../../core/widgets/time_fields.dart';
 import '../nap.dart';
+import '../sleep_actions.dart';
 import '../sleep_log.dart';
 import '../sleep_moment.dart';
 import '../sleep_times.dart';
-import 'nap_form_screen.dart';
-import '../../../core/widgets/time_fields.dart';
-import '../../../core/widgets/value_text.dart';
-import '../../../core/widgets/tab_app_bar.dart';
 import '../time_span_bar.dart';
+import 'nap_form_screen.dart';
 import 'night_bars.dart';
-import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/iso_void.dart';
 
 /// The wake-up time suggested until the first wake-up is logged.
 const ClockTime _firstWakeGuess = ClockTime(7, 0);
@@ -33,14 +33,14 @@ const ClockTime _firstWakeGuess = ClockTime(7, 0);
 /// The bedtime suggested until the first bedtime is logged.
 const ClockTime _firstBedGuess = ClockTime(23, 0);
 
-/// Shows one day's night, as a sleep tracker does: the night before the
-/// day drawn as a bar, with the bedtime under its left end and the
-/// wake-up under its right; then the day's naps.
+/// The Sleep tab, top to bottom: last night (the hours slept, large,
+/// over the night drawn on a clock; then its three times, each a row
+/// whose time is pressed to set it), the nights of the week before it
+/// as a chart, and the day's naps.
 ///
-/// Both times are usually typed in the morning, from a watch or from
-/// memory, so the night is one card: its bedtime belongs to the day
-/// before (a day runs from waking up to going to bed), its wake-up to
-/// the day shown.
+/// The three times are usually filled in the morning, from a watch or
+/// from memory. Going to bed and falling asleep belong to the day before
+/// (a day runs from waking up to the night), waking up to the day shown.
 class SleepScreen extends StatefulWidget {
   /// Creates the screen.
   const SleepScreen({super.key, required this.appState});
@@ -63,14 +63,11 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
 
   @override
   Widget build(BuildContext context) {
-    return IsoBackdrop(
-      // The tab in Home's world: its sky behind the title, its land
-      // under the page (see iso_void.dart).
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: tabAppBar(
-          context,
-          title: const Text('Sleep'),
+    return Scaffold(
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: true),
+        header: ScreenHeader(
+          title: 'Sleep',
           day: shownDay,
           onDayChanged: showDay,
         ),
@@ -87,26 +84,23 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
               final wentToBed = log.wentToBedOf(dayBefore);
               final fellAsleep = log.fellAsleepOf(dayBefore);
               final wakeUp = log.wakeUpOn(date);
+              final average = log.averageSleepBefore(shownDay);
               return ListView(
                 // Pull to refresh works even when the content is short.
                 physics: const AlwaysScrollableScrollPhysics(),
-
-                padding: pagePadding,
+                padding: const EdgeInsets.only(bottom: 24),
                 children: [
                   if (log.invalidCount > 0)
-                    ProblemText(
-                      '${log.invalidCount} entries in the data could not be '
-                      'read and are not shown.',
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: ProblemText(
+                        '${log.invalidCount} entries in the data could not '
+                        'be read and are not shown.',
+                      ),
                     ),
-                  // The stats first: the week's nights, so last night is
-                  // seen against the others, then the night itself with
-                  // its bar; the naps, entries only, last.
-                  SectionCard(
-                    children: [NightBars(log: log, day: shownDay)],
-                  ),
                   _NightCard(
                     // A new card whenever the day or its saved times
-                    // change, so the fields start from what is saved.
+                    // change, so the rows start from what is saved.
                     key: ValueKey(
                       '$date ${wentToBed?.id} ${wentToBed?.at} '
                       '${fellAsleep?.id} ${fellAsleep?.at} '
@@ -122,29 +116,43 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                       MomentKind.wokeUp: ?wakeUp,
                     },
                   ),
-                  // The day's naps, with Add in the header like every list.
-                  SectionCard(
+                  // The week behind last night, so it is seen against
+                  // the others.
+                  Section(
+                    label: 'Hours slept',
+                    figure: average == null
+                        ? null
+                        : 'avg ${(average.inMinutes / 60).toStringAsFixed(1)} h',
                     children: [
-                      CardHeader(
-                        icon: Icons.airline_seat_flat_outlined,
-                        title: 'Naps',
-                        action: ActionButton(
-                          icon: Icons.add,
-                          label: 'Add',
-                          onPressed: () => _open(
-                            NapFormScreen.addNap(
-                              appState: widget.appState,
-                              day: shownDay,
-                            ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                        child: NightBars(log: log, day: shownDay),
+                      ),
+                    ],
+                  ),
+                  // The day's naps; adding one is always the last row.
+                  Section(
+                    label: 'Naps',
+                    children: [
+                      for (final nap in log.napsOn(date))
+                        ListRow(
+                          icon: Icons.airline_seat_flat_outlined,
+                          name:
+                              '${nap.startClock.shown} – ${nap.endClock.shown}',
+                          trailing: Figure.parts(
+                            parts: durationParts(nap.duration),
+                          ),
+                          onTap: () => _editNap(nap),
+                        ),
+                      ListRow.action(
+                        name: 'Add nap',
+                        onTap: () => _open(
+                          NapFormScreen.addNap(
+                            appState: widget.appState,
+                            day: shownDay,
                           ),
                         ),
                       ),
-                      // No naps: the header alone says so, with Add; a line
-                      // saying "none" would only push the page down.
-                      if (log.napsOn(date).isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        ..._buildNaps(log.napsOn(date)),
-                      ],
                     ],
                   ),
                 ],
@@ -156,32 +164,20 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
     );
   }
 
-  List<Widget> _buildNaps(List<Nap> naps) {
-    return [
-      for (final nap in naps)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          // The nap's length first and large, with an icon; when it was,
-          // under it.
-          leading: _NapIcon(),
-          title: Text(
-            formatDuration(nap.duration),
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          subtitle: Text('${nap.startClock.shown} – ${nap.endClock.shown}'),
-          trailing: IconButton(
-            tooltip: 'Edit nap',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => _editNap(nap),
-          ),
-          onTap: () => _editNap(nap),
-        ),
-    ];
-  }
-
   void _editNap(Nap nap) {
     _open(NapFormScreen.editNap(appState: widget.appState, nap: nap));
   }
+}
+
+/// A duration as a figure's parts: hours and minutes, `6` h `32` min;
+/// minutes alone under an hour.
+List<(String, String)> durationParts(Duration duration) {
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes % 60;
+  return [
+    if (hours > 0) ('$hours', 'h'),
+    (hours > 0 ? minutes.toString().padLeft(2, '0') : '$minutes', 'min'),
+  ];
 }
 
 /// The night before [day]: the hours slept, large, in the header; the
@@ -217,12 +213,12 @@ class _NightCard extends StatefulWidget {
   State<_NightCard> createState() => _NightCardState();
 }
 
-/// The night's fields, top to bottom, in the order they happen, each
-/// with its own large mark (see [_MomentMark]).
+/// The night's times, top to bottom, in the order they happen, each
+/// with its own icon.
 const List<(MomentKind, IconData)> _nightFields = [
-  (MomentKind.wentToBed, Icons.bed),
-  (MomentKind.fellAsleep, Icons.bedtime),
-  (MomentKind.wokeUp, Icons.wb_sunny),
+  (MomentKind.wentToBed, Icons.bed_outlined),
+  (MomentKind.fellAsleep, Icons.bedtime_outlined),
+  (MomentKind.wokeUp, Icons.wb_sunny_outlined),
 ];
 
 class _NightCardState extends State<_NightCard> {
@@ -351,158 +347,129 @@ class _NightCardState extends State<_NightCard> {
     );
   }
 
-  /// The header's right side, once anything is saved: the hours slept,
-  /// large, with a quiet Clear after them. (No one-tap "now" button:
-  /// every time is entered the same way, in its field.)
-  Widget? _headerAction(BuildContext context) {
-    if (widget.saved.isEmpty) {
-      return null;
-    }
-    final textTheme = Theme.of(context).textTheme;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final slept = widget.log.sleepBefore(formatDate(widget.day));
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        // Smaller rather than cut off, on a narrow screen or with
-        // large text.
-        if (slept != null)
-          Flexible(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: ValueText(
-                formatDuration(slept),
-                style: textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-                unitStyle: textTheme.titleSmall?.copyWith(color: muted),
-              ),
-            ),
-          ),
-        IconButton(
-          tooltip: 'Clear this night',
-          color: muted,
-          icon: const Icon(Icons.delete_outline),
-          onPressed: _clearNight,
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final fellAsleep = widget.saved[MomentKind.fellAsleep];
     final wakeUp = widget.saved[MomentKind.wokeUp];
-    return SectionCard(
+    final palette = Palette.of(context);
+    final slept = widget.log.sleepBefore(formatDate(widget.day));
+    return Section(
+      label: widget.isToday ? 'Last night' : 'The night before',
+      isFirst: true,
       children: [
-        CardHeader(
-          icon: Icons.nights_stay_outlined,
-          title: widget.isToday ? 'Last night' : 'The night before',
-          action: _headerAction(context),
-        ),
-        // The sleep as a bar, once both its ends are known; until then
-        // the empty bar holds its place, so filling in a time never
-        // pushes the page down.
-        const SizedBox(height: Spacing.small),
-        if (fellAsleep != null && wakeUp != null)
-          TimeSpanBar(
-            start: fellAsleep.clock,
-            end: wakeUp.clock,
-            trackStartHour: TimeSpanBar.nightStartHour,
-            trackHours: TimeSpanBar.nightHours,
-            startLabel: fellAsleep.clock.shown,
-            endLabel: wakeUp.clock.shown,
-            description:
-                'Asleep at ${fellAsleep.clock.shown}, woke at '
-                '${wakeUp.clock.shown}',
-          )
-        else
-          const TimeSpanBar.empty(
-            trackStartHour: TimeSpanBar.nightStartHour,
-            trackHours: TimeSpanBar.nightHours,
-            description: 'Not logged yet',
-            emptyLabel: 'Not logged yet',
-          ),
-        // Each with a large mark of its own at the left, so the three
-        // are told apart at a glance, not by reading their labels.
-        for (final (kind, icon) in _nightFields) ...[
-          const SizedBox(height: Spacing.small),
-          Row(
+        // The night's figure and its bar. The empty bar holds its place
+        // until both ends are known, so setting a time never moves the
+        // page.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 4, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _MomentMark(kind: kind, icon: icon),
-              const SizedBox(width: Spacing.medium),
-              Expanded(
-                child: DateTimeField(
-                  label: kind.label,
-                  value: _values[kind],
-                  suggestion: _suggestion(kind),
-                  momentFor: (time) => _momentAt(kind, time),
-                  onChanged: (moment) => _pick(kind, moment),
-                  // One line each, so the night card stays short enough
-                  // for the naps under it to show.
-                  isCompact: true,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Figure.parts(
+                          parts: slept == null ? null : durationParts(slept),
+                          isHero: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                  // Clearing the night, once anything is saved: quiet,
+                  // in a place kept for it either way.
+                  SizedBox(
+                    width: 48,
+                    child: widget.saved.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Clear this night',
+                            color: palette.text3,
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: _clearNight,
+                          ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: fellAsleep != null && wakeUp != null
+                    ? TimeSpanBar(
+                        start: fellAsleep.clock,
+                        end: wakeUp.clock,
+                        trackStartHour: TimeSpanBar.nightStartHour,
+                        trackHours: TimeSpanBar.nightHours,
+                        startLabel: fellAsleep.clock.shown,
+                        endLabel: wakeUp.clock.shown,
+                        description:
+                            'Asleep at ${fellAsleep.clock.shown}, woke at '
+                            '${wakeUp.clock.shown}',
+                      )
+                    : const TimeSpanBar.empty(
+                        trackStartHour: TimeSpanBar.nightStartHour,
+                        trackHours: TimeSpanBar.nightHours,
+                        description: 'Not logged yet',
+                        emptyLabel: 'Not logged yet',
+                      ),
               ),
             ],
           ),
-        ],
+        ),
+        // The three times, one row each, in the order they happen,
+        // told apart by their icons: a bed, a moon, a sun.
+        for (final (kind, icon) in _nightFields) _momentRow(kind, icon),
       ],
     );
   }
-}
 
-/// A night's moment as a large square mark, each kind in its own shape
-/// and shade of the accent, darkening into the night and lightening at
-/// the end: going to bed a bed on a light wash, falling asleep a moon on
-/// the solid accent, waking up a sun in an accent outline.
-class _MomentMark extends StatelessWidget {
-  const _MomentMark({required this.kind, required this.icon});
+  /// One time of the night: its name, its date under it (the one it
+  /// will have, quiet, until it is set), and the time at the right.
+  /// Pressed, the time picker; pressed and held, the date picker, for
+  /// a night that crossed into another day than usual.
+  Widget _momentRow(MomentKind kind, IconData icon) {
+    final value = _values[kind];
+    final start = value ?? _suggestion(kind);
+    Future<void> pickTime() async {
+      final picked = await pickMomentTime(
+        context,
+        label: kind.label,
+        start: start,
+        momentFor: (time) => _momentAt(kind, time),
+      );
+      if (picked != null) {
+        await _pick(kind, picked);
+      }
+    }
 
-  final MomentKind kind;
-  final IconData icon;
+    Future<void> pickDate() async {
+      final picked = await pickMomentDate(
+        context,
+        label: kind.label,
+        start: start,
+      );
+      if (picked != null) {
+        await _pick(kind, picked);
+      }
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final (background, foreground, border) = switch (kind) {
-      MomentKind.wentToBed => (
-        colors.primary.withValues(alpha: 0.18),
-        colors.primary,
-        null,
+    return ListRow(
+      icon: icon,
+      name: kind.label,
+      detail: formatShortDate(start),
+      onTap: pickTime,
+      onLongPress: pickDate,
+      trailing: EntryValue(
+        text: value == null ? '--:--' : showTimeOfDay(value),
+        isEmpty: value == null,
+        onTap: pickTime,
+        semanticLabel:
+            '${kind.label}, '
+            '${value == null ? 'not set' : showTimeOfDay(value)}',
       ),
-      MomentKind.fellAsleep => (colors.primary, colors.onPrimary, null),
-      MomentKind.wokeUp => (
-        Colors.transparent,
-        colors.primary,
-        Border.all(color: colors.primary, width: 2),
-      ),
-    };
-    return ExcludeSemantics(
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(color: background, border: border),
-        alignment: Alignment.center,
-        child: Icon(icon, size: 26, color: foreground),
-      ),
-    );
-  }
-}
-
-/// A nap's icon: a lying figure on a soft circle in the accent color.
-class _NapIcon extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: colors.primary.withValues(alpha: 0.15),
-        shape: BoxShape.rectangle,
-      ),
-      child: Icon(Icons.airline_seat_flat, color: colors.primary, size: 22),
     );
   }
 }

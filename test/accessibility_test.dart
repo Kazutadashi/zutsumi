@@ -22,7 +22,7 @@ import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/day_goals_screen.dart';
 import 'package:zutsumi/core/settings/settings_screen.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
-import 'package:zutsumi/core/theme.dart';
+import 'package:zutsumi/core/ui/app_theme.dart';
 import 'package:zutsumi/core/today_screen.dart';
 import 'package:zutsumi/modules/all_modules.dart';
 import 'package:zutsumi/modules/body/screens/body_screen.dart';
@@ -111,7 +111,7 @@ void main() {
           textScaler: TextScaler.linear(textScale),
         ),
         child: MaterialApp(
-          theme: buildTheme(const Color(0xFF1E88E5), brightness),
+          theme: buildAppTheme(brightness),
           home: screen(),
         ),
       ),

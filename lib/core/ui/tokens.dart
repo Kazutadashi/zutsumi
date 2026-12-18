@@ -88,9 +88,16 @@ class Palette extends ThemeExtension<Palette> {
     error: Color(0xFFB3261E),
   );
 
-  /// The palette of the theme around [context].
-  static Palette of(BuildContext context) =>
-      Theme.of(context).extension<Palette>()!;
+  /// The palette of the theme around [context]; without one (a theme
+  /// not built by `buildAppTheme`, as in some tests), the default
+  /// palette for the theme's brightness.
+  static Palette of(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.extension<Palette>() ??
+        (theme.brightness == Brightness.dark
+            ? Palette.dark()
+            : Palette.light());
+  }
 
   /// The page: everything sits on it.
   final Color page;
@@ -241,9 +248,16 @@ class TypeScale extends ThemeExtension<TypeScale> {
     required this.mono,
   });
 
-  /// The type scale of the theme around [context].
-  static TypeScale of(BuildContext context) =>
-      Theme.of(context).extension<TypeScale>()!;
+  /// The type scale of the theme around [context]; without one, the
+  /// scale in the default palette's colors (see [Palette.of]).
+  static TypeScale of(BuildContext context) {
+    final scale = Theme.of(context).extension<TypeScale>();
+    if (scale != null) {
+      return scale;
+    }
+    final palette = Palette.of(context);
+    return TypeScale.withColors(ink: palette.text1, quiet: palette.text2);
+  }
 
   /// The one figure a screen is about, such as the hours slept: 40,
   /// light.

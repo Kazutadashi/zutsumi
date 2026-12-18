@@ -108,6 +108,7 @@ class ListRow extends StatelessWidget {
     this.detail,
     this.trailing,
     this.onTap,
+    this.onLongPress,
     this.opens = false,
     this.isMuted = false,
   }) : isAction = false;
@@ -120,6 +121,7 @@ class ListRow extends StatelessWidget {
     required this.onTap,
   }) : detail = null,
        trailing = null,
+       onLongPress = null,
        opens = false,
        isMuted = false,
        isAction = true;
@@ -138,6 +140,10 @@ class ListRow extends StatelessWidget {
 
   /// Called when the row is pressed.
   final VoidCallback? onTap;
+
+  /// Called when the row is pressed and held: a second, rarer action,
+  /// such as changing a time's date.
+  final VoidCallback? onLongPress;
 
   /// Whether pressing it opens another screen: then a chevron shows.
   final bool opens;
@@ -162,6 +168,7 @@ class ListRow extends StatelessWidget {
         : palette.text1;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: detail == null ? Space.row : Space.row2,

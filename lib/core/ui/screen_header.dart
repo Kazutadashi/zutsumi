@@ -124,7 +124,7 @@ class ScreenHeader extends StatelessWidget {
                   header: true,
                   child: Text(
                     title,
-                    style: type.title.copyWith(color: _onSky),
+                    style: type.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -140,12 +140,6 @@ class ScreenHeader extends StatelessWidget {
     );
   }
 }
-
-/// Text and icons on the sky: always light, as the sky is always dark.
-const Color _onSky = Color(0xFFF2F4F8);
-
-/// A quieter light, for what is secondary on the sky.
-const Color _onSkyQuiet = Color(0xB3F2F4F8);
 
 /// A button on the sky at the right of a header's title: an icon, with
 /// its name as a tooltip and for screen readers.
@@ -171,7 +165,7 @@ class HeaderAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       tooltip: tooltip,
-      color: _onSky,
+      color: Palette.of(context).text1,
       icon: Icon(icon),
       onPressed: onPressed,
     );
@@ -219,7 +213,7 @@ class DayBar extends StatelessWidget {
           const SizedBox(width: Space.x4),
           IconButton(
             tooltip: 'Previous day',
-            color: _onSky,
+            color: palette.text1,
             icon: const Icon(Icons.chevron_left),
             onPressed: () => onChanged(addDays(day, -1)),
           ),
@@ -236,10 +230,7 @@ class DayBar extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     child: Text(
                       formatShortDate(day),
-                      style: type.body.copyWith(
-                        color: _onSky,
-                        fontWeight: FontWeight.w500,
-                      ),
+                      style: type.body.copyWith(fontWeight: FontWeight.w500),
                     ),
                   ),
                 ),
@@ -251,12 +242,7 @@ class DayBar extends StatelessWidget {
           SizedBox(
             width: 88,
             child: isToday
-                ? Center(
-                    child: Text(
-                      'TODAY',
-                      style: type.label.copyWith(color: _onSkyQuiet),
-                    ),
-                  )
+                ? Center(child: Text('TODAY', style: type.label))
                 : TextButton(
                     onPressed: () => onChanged(today()),
                     style: TextButton.styleFrom(
@@ -267,8 +253,8 @@ class DayBar extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Next day',
-            color: _onSky,
-            disabledColor: _onSky.withValues(alpha: 0.25),
+            color: palette.text1,
+            disabledColor: palette.text3,
             icon: const Icon(Icons.chevron_right),
             onPressed: isToday ? null : () => onChanged(addDays(day, 1)),
           ),
