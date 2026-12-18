@@ -140,7 +140,22 @@ void main() {
 
     // The Food row shows today's total, and the week table a row for
     // food.
-    expect(find.text('80 kcal', findRichText: true), findsOneWidget);
+    // The number, then its unit in a column of its own.
+    final foodRow = find.ancestor(
+      of: find.text('Food'),
+      matching: find.byType(ListRow),
+    );
+    expect(
+      find.descendant(
+        of: foodRow,
+        matching: find.text('80', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: foodRow, matching: find.text('kcal')),
+      findsOneWidget,
+    );
     expect(find.byType(WeekGrid), findsOneWidget);
   });
 

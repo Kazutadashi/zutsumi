@@ -248,10 +248,15 @@ class ListRow extends StatelessWidget {
               if (trailing != null) ...[
                 const SizedBox(width: Space.x12),
                 // At most about two thirds of the row; smaller rather
-                // than run off, with very large text.
+                // than run off. With very large text, under half, so the
+                // name keeps room for its words whole.
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.62,
+                    maxWidth:
+                        MediaQuery.sizeOf(context).width *
+                        (MediaQuery.textScalerOf(context).scale(1) > 1.5
+                            ? 0.45
+                            : 0.62),
                   ),
                   child: FittedBox(
                     fit: BoxFit.scaleDown,

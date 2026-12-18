@@ -100,12 +100,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     ];
     final allGoals = goals.expand((list) => list).toList();
     final metCount = allGoals.where((goal) => goal.isMet).length;
-    // The marks' column is as wide as the most marks of any row, so the
-    // figures line up.
-    final mostMarks = goals.fold(
-      0,
-      (most, list) => list.length > most ? list.length : most,
-    );
     return Scaffold(
       body: LandscapePage(
         headerHeight: _HomeHeader.heightFor(context),
@@ -138,7 +132,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                       module: module,
                       row: module.homeRow(appState, day, now),
                       goals: goals[index],
-                      marksWidth: mostMarks * _markStep,
                       onTap: () => widget.onOpenModule(index),
                     ),
                   // The day's goals, all together: how many are met, and
@@ -147,9 +140,24 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                     icon: Icons.flag_outlined,
                     name: 'Day goals',
                     opens: true,
+                    // Its number ends where the modules' numbers end: the
+                    // unit's and marks' room, less the chevron's.
                     trailing: allGoals.isEmpty
                         ? null
-                        : Figure(number: '$metCount / ${allGoals.length}'),
+                        : Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Figure(number: '$metCount / ${allGoals.length}'),
+                              SizedBox(
+                                width:
+                                    MediaQuery.textScalerOf(context)
+                                        .clamp(maxScaleFactor: 1.5)
+                                        .scale(_unitWidth) +
+                                    _marksWidth -
+                                    _chevronWidth,
+                              ),
+                            ],
+                          ),
                     onTap: () => _openDayGoals(day),
                   ),
                 ],
@@ -174,19 +182,32 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
   }
 }
 
-/// The room each goal mark takes in the marks' column: the mark and the
-/// gap before it.
-const double _markStep = 14;
+/// The goal marks' column: one mark wide, with a gap before it. The
+/// marks stand one above the other, so every row's column is as wide,
+/// however many goals it has.
+const double _marksWidth = 20;
+
+/// The side of a goal mark.
+const double _markSize = 8;
+
+/// The room for a unit after its number (`kcal`, `sets`, `h`), at the
+/// normal text size: the same on every row, so the numbers end at the
+/// same place, digit under digit.
+const double _unitWidth = 34;
+
+/// The room a row's chevron takes (see [ListRow.opens]): its gap and
+/// the icon.
+const double _chevronWidth = Space.x4 + 20;
 
 /// One module's row on Home: its icon and name with its [row]'s detail
-/// line, then its figure, then a mark per goal that counts on the day:
+/// line, then its figure and unit, then a mark per goal that counts on the
+/// day, one above the other:
 /// filled when met, an outline when not. Pressed, it opens the module.
 class _ModuleRow extends StatelessWidget {
   const _ModuleRow({
     required this.module,
     required this.row,
     required this.goals,
-    required this.marksWidth,
     required this.onTap,
   });
 
@@ -195,9 +216,6 @@ class _ModuleRow extends StatelessWidget {
 
   /// The module's goals that count on the day.
   final List<DayGoal> goals;
-
-  /// The width of the marks' column, the same on every row.
-  final double marksWidth;
 
   final VoidCallback onTap;
 
@@ -213,20 +231,38 @@ class _ModuleRow extends StatelessWidget {
         name: module.title,
         detail: detail == null || detail.isEmpty ? null : detail,
         onTap: onTap,
+        // The number, its unit in a slot of its own, then the marks:
+        // every column as wide on every row, so the numbers' last
+        // digits stand one under the other.
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Figure(number: row.number, unit: row.unit),
+            Figure(number: row.number),
             SizedBox(
-              width: marksWidth,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              width: MediaQuery.textScalerOf(context)
+                  .clamp(maxScaleFactor: 1.5)
+                  .scale(_unitWidth),
+              child: Padding(
+                padding: const EdgeInsets.only(left: Space.x4),
+                child: Text(
+                  row.number == null ? '' : row.unit ?? '',
+                  style: TypeScale.of(context).small,
+                  maxLines: 1,
+                ),
+              ),
+            ),
+            SizedBox(
+              width: _marksWidth,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  for (final goal in goals) ...[
-                    const SizedBox(width: _markStep - 8),
+                  for (final (index, goal) in goals.indexed) ...[
+                    if (index > 0) const SizedBox(height: Space.x4),
                     Container(
-                      width: 8,
-                      height: 8,
+                      width: _markSize,
+                      height: _markSize,
                       decoration: BoxDecoration(
                         color: goal.isMet ? palette.accent : null,
                         border: Border.all(
