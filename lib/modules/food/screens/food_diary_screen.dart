@@ -3,24 +3,24 @@
 /// The food module's main screen: what was eaten on one day.
 library;
 
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
+import '../../../core/number_input.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
 import '../../../core/widgets/follows_today.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/tab_app_bar.dart';
+import '../../../core/widgets/section_card.dart' show ProblemText;
 import '../food_actions.dart';
 import '../food_serving.dart';
 import '../food_diary.dart';
 import '../food_entry.dart';
-import '../nutrients.dart';
 import '../../body/body_log.dart';
-import '../../body/screens/weight_card.dart';
+import '../../body/screens/weight_row.dart';
 import '../daily_references.dart';
 import 'nutrient_bars.dart';
 import 'nutrient_goals_screen.dart';
@@ -29,11 +29,10 @@ import 'food_entry_form_screen.dart';
 import 'foods_screen.dart';
 import 'nutrient_summary.dart';
 import 'quick_entry_form_screen.dart';
-import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/iso_void.dart';
 
-/// Shows one day's total, then everything eaten that day in the order
-/// it was logged.
+/// Shows one day's total (energy left, then protein, carbs and fat),
+/// the day's weight, then everything eaten that day, newest first. Add
+/// food and Quick food stay at the bottom of the screen.
 class FoodDiaryScreen extends StatefulWidget {
   /// Creates the diary screen.
   const FoodDiaryScreen({super.key, required this.appState});
@@ -48,6 +47,10 @@ class FoodDiaryScreen extends StatefulWidget {
 class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
   @override
   AppState get dayState => widget.appState;
+
+  /// Whether every other nutrient of the day is shown under protein,
+  /// carbs and fat.
+  bool _showsAllNutrients = false;
 
   void _addEntry() {
     Navigator.of(context).push(
@@ -110,12 +113,14 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
     );
   }
 
-  /// One meal's row: tap it to change it, or swipe it left to remove
-  /// it. The food's name stands out; its time and amount are smaller and
-  /// gray under it; its energy sits on the right, in one column, so it is
-  /// easy to scan.
+  /// One meal's row: its name, with its time and amount under it, and
+  /// its energy at the right, in one column. Pressed, it opens to be
+  /// changed; swiped left, it is removed (with Undo).
   Widget _entryRow(FoodEntry entry) {
-    final textTheme = Theme.of(context).textTheme;
+    final time = entry.time;
+    final serving = entry.foodId == null
+        ? null
+        : FoodDiary.of(widget.appState).foods[entry.foodId]?.serving;
     return Dismissible(
       key: ValueKey(entry.id),
       direction: DismissDirection.endToStart,
@@ -123,24 +128,15 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
       // Removes the entry first, and lets the row go only once that is
       // saved.
       confirmDismiss: (_) => _removeEntry(entry),
-      child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text(entry.name, style: textTheme.titleMedium),
-        subtitle: DefaultTextStyle.merge(
-          style: textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-          child: _EntryDetails(
-            entry: entry,
-            // The food's serving size, to show the pieces too.
-            serving: entry.foodId == null
-                ? null
-                : FoodDiary.of(widget.appState).foods[entry.foodId]?.serving,
-          ),
-        ),
-        trailing: Text(
-          formatEnergy(entry.nutrients.energyKcal),
-          style: textTheme.titleSmall,
+      child: ListRow(
+        name: entry.name,
+        detail: [
+          if (time != null) showSavedTime(time),
+          _describeAmount(entry, serving),
+        ].join('  ·  '),
+        trailing: Figure(
+          number: formatThousands(entry.nutrients.energyKcal.round()),
+          unit: 'kcal',
         ),
         onTap: () => _editEntry(entry),
       ),
@@ -149,26 +145,21 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
 
   @override
   Widget build(BuildContext context) {
-    return IsoBackdrop(
-      // The tab in Home's world: its sky behind the title, its land
-      // under the page (see iso_void.dart).
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: tabAppBar(
-          context,
-          title: const Text('Food'),
-          actions: [
-            // Every saved food, to look over and change.
-            ActionButton(
-              icon: Icons.menu_book_outlined,
-              label: 'Your foods',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => FoodsScreen(appState: widget.appState),
-                ),
+    return Scaffold(
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: true),
+        header: ScreenHeader(
+          title: 'Food',
+          // Every saved food, to look over and change.
+          action: HeaderAction(
+            icon: Icons.menu_book_outlined,
+            tooltip: 'Your foods',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => FoodsScreen(appState: widget.appState),
               ),
             ),
-          ],
+          ),
           day: shownDay,
           onDayChanged: showDay,
         ),
@@ -178,198 +169,215 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
           onRefresh: widget.appState.reloadEvents,
           child: ListenableBuilder(
             listenable: widget.appState,
-            builder: (context, _) {
-              final diary = FoodDiary.of(widget.appState);
-              final date = formatDate(shownDay);
-              final entries = diary.entriesOn(date);
-              final lastMeal = latestTimedEntry(entries);
-              final body = BodyLog.of(widget.appState);
-              final references = dailyReferencesOn(body, date);
-              final energyTarget = body.energyTargetOn(date);
-              return ListView(
-                // Pull to refresh works even when the content is short.
-                physics: const AlwaysScrollableScrollPhysics(),
-
-                padding: pagePadding,
-                children: [
-                  if (diary.invalidCount > 0)
-                    ProblemText(
-                      '${diary.invalidCount} foods or entries in the data '
-                      'could not be read and are not shown.',
-                    ),
-                  // The day's weight first, at the top: typed in each
-                  // morning, before anything is eaten.
-                  WeightCard(
-                    key: ValueKey('weight $date'),
-                    appState: widget.appState,
-                    log: body,
-                    date: date,
-                    isCompact: true,
-                  ),
-                  SectionCard(
-                    children: [
-                      CardHeader(
-                        icon: Icons.local_fire_department_outlined,
-                        title: 'Total',
-                        // Every daily goal, the calorie limit included.
-                        action: ActionButton(
-                          icon: Icons.tune,
-                          label: 'Goals',
-                          onPressed: _openGoals,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      NutrientInfoRow(
-                        nutrients: diary.totalOn(date),
-                        references: references,
-                        energyTarget: energyTarget,
-                      ),
-                      // With a limit: how much is left, or how far over.
-                      if (energyTarget != null) ...[
-                        const SizedBox(height: Spacing.small),
-                        ShareBar(
-                          share: diary.totalOn(date).energyKcal / energyTarget,
-                          height: 6,
-                        ),
-                        const SizedBox(height: Spacing.tight),
-                        NoteText(
-                          _leftOrOver(
-                            energyTarget - diary.totalOn(date).energyKcal,
-                          ),
-                        ),
-                      ],
-                      // When the last meal was, as on Home.
-                      // Every other nutrient, folded away until asked for.
-                      Theme(
-                        // No lines above and below the opened list.
-                        data: Theme.of(context)
-                            .copyWith(dividerColor: Colors.transparent),
-                        child: ExpansionTile(
-                          tilePadding: EdgeInsets.zero,
-                          childrenPadding: EdgeInsets.zero,
-                          title: Text(
-                            'All nutrients',
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          children: [
-                            AllNutrientsList(
-                              nutrients: diary.totalOn(date),
-                              references: references,
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (lastMeal != null) ...[
-                        const Divider(height: Spacing.screen),
-                        _LastMealLine(
-                          entry: lastMeal,
-                          day: shownDay,
-                          isToday: showsToday,
-                        ),
-                      ],
-                    ],
-                  ),
-                  // Adding to the day, just above what was eaten: Quick food
-                  // (a name and numbers) outlined, and Add food (from your
-                  // foods), the usual one, filled; side by side, equal.
-                  const SizedBox(height: Spacing.medium),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _addQuickFood,
-                          icon: const Icon(Icons.bolt),
-                          label: const Text('Quick food'),
-                        ),
-                      ),
-                      const SizedBox(width: Spacing.small),
-                      Expanded(
-                        // Tinted, as every action button: the page's
-                        // usual action, but never louder than its content.
-                        child: FilledButton.icon(
-                          style: tintedButtonStyle(context),
-                          onPressed: _addEntry,
-                          icon: const Icon(Icons.add),
-                          label: const Text('Add food'),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SectionCard(
-                    children: [
-                      const CardHeader(
-                        icon: Icons.restaurant_menu,
-                        title: 'Eaten',
-                      ),
-                      if (entries.isEmpty)
-                        const NoteText('Nothing logged on this day.'),
-                      // Tap a row to change it, or swipe it away to remove
-                      // it. The energy sits on the right, in one column, so
-                      // it is easy to scan.
-                      for (final (index, entry) in newestFirst(
-                        entries,
-                      ).indexed) ...[
-                        // A thin line between meals, so each stands apart.
-                        if (index > 0) const Divider(height: 1),
-                        _entryRow(entry),
-                      ],
-                    ],
-                  ),
-                ],
-              );
-            },
+            builder: (context, _) => _page(context),
           ),
         ),
+      ),
+      // Adding to the day, always in reach: Add food (from your foods),
+      // the usual one, and Quick food (a name and numbers).
+      bottomNavigationBar: _AddBar(
+        onAddFood: _addEntry,
+        onQuickFood: _addQuickFood,
+      ),
+    );
+  }
+
+  Widget _page(BuildContext context) {
+    final diary = FoodDiary.of(widget.appState);
+    final date = formatDate(shownDay);
+    final entries = diary.entriesOn(date);
+    final total = diary.totalOn(date);
+    final lastMeal = latestTimedEntry(entries);
+    final body = BodyLog.of(widget.appState);
+    final references = dailyReferencesOn(body, date);
+    final energyTarget = body.energyTargetOn(date);
+    final others = otherNutrientKeys(total);
+    return ListView(
+      // Pull to refresh works even when the content is short.
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: Space.x32),
+      children: [
+        if (diary.invalidCount > 0)
+          ProblemText(
+            '${diary.invalidCount} foods or entries in the data '
+            'could not be read and are not shown.',
+          ),
+        Section(
+          label: 'Total',
+          isFirst: true,
+          children: [
+            _EnergyHero(eaten: total.energyKcal, target: energyTarget),
+            NutrientTable(
+              keys: const ['proteins_g', 'carbohydrates_g', 'fat_g'],
+              nutrients: total,
+              references: references,
+            ),
+            // Every other nutrient, folded away until asked for.
+            if (others.isNotEmpty) ...[
+              ListRow.action(
+                icon: _showsAllNutrients
+                    ? Icons.expand_less
+                    : Icons.expand_more,
+                name: _showsAllNutrients
+                    ? 'Fewer nutrients'
+                    : 'All nutrients · ${others.length} more',
+                onTap: () =>
+                    setState(() => _showsAllNutrients = !_showsAllNutrients),
+              ),
+              if (_showsAllNutrients)
+                NutrientTable(
+                  keys: others,
+                  nutrients: total.withSaltAndSodium(),
+                  references: references,
+                ),
+            ],
+            // Every daily goal, the calorie limit included.
+            ListRow(
+              icon: Icons.tune,
+              name: 'Daily goals',
+              opens: true,
+              onTap: _openGoals,
+            ),
+          ],
+        ),
+        // The day's weight: typed in each morning.
+        Section(
+          label: 'Weight',
+          children: [
+            WeightRow(
+              key: ValueKey('weight $date'),
+              appState: widget.appState,
+              log: body,
+              date: date,
+            ),
+          ],
+        ),
+        Section(
+          label: 'Eaten',
+          // When the last meal was, and on the day itself how long ago.
+          figure: lastMeal == null ? null : _lastMealFigure(lastMeal),
+          children: [
+            if (entries.isEmpty)
+              const ListRow(name: 'Nothing logged', isMuted: true),
+            for (final entry in newestFirst(entries)) _entryRow(entry),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// The last meal's time, and today how long ago: `Last 19:15 · 3 h ago`.
+  String _lastMealFigure(FoodEntry entry) {
+    final time = entry.time!;
+    final eatenAt = momentOnDay(shownDay, time);
+    final elapsed = eatenAt == null ? null : DateTime.now().difference(eatenAt);
+    return [
+      'Last ${showSavedTime(time)}',
+      if (showsToday && elapsed != null && !elapsed.isNegative)
+        formatTimeAgo(elapsed),
+    ].join(' · ');
+  }
+}
+
+/// The day's energy as the hero: with a limit, what is left (or how far
+/// over), with a bar of how much is eaten; without one, what is eaten.
+/// Under it, small: eaten and the limit.
+class _EnergyHero extends StatelessWidget {
+  const _EnergyHero({required this.eaten, required this.target});
+
+  /// Kilocalories eaten on the day.
+  final double eaten;
+
+  /// The day's limit, if one is set.
+  final double? target;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = TypeScale.of(context);
+    final target = this.target;
+    final left = target == null ? null : target - eaten;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.x16,
+        Space.x8,
+        Space.x16,
+        Space.x8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            label: 'Energy',
+            child: left == null
+                ? Figure(
+                    number: formatThousands(eaten.round()),
+                    unit: 'kcal eaten',
+                    isHero: true,
+                  )
+                : Figure(
+                    number: formatThousands(left.abs().round()),
+                    unit: left >= 0 ? 'kcal left' : 'kcal over',
+                    isHero: true,
+                  ),
+          ),
+          if (target != null) ...[
+            const SizedBox(height: Space.x8),
+            ShareBar(share: eaten / target, height: 4),
+            const SizedBox(height: Space.x4),
+            Text(
+              '${formatThousands(eaten.round())} eaten  ·  '
+              'limit ${formatThousands(target.round())}',
+              style: type.small,
+            ),
+          ],
+        ],
       ),
     );
   }
 }
 
-/// "733 kcal left" or "120 kcal over", for [left] kilocalories left.
-String _leftOrOver(double left) => left >= 0
-    ? '${formatEnergy(left)} left'
-    : '${formatEnergy(-left)} over the limit';
+/// The bar at the bottom of the Food tab: Add food, the usual way, at
+/// the right where the thumb is; Quick food, for a name and numbers, as
+/// text beside it.
+class _AddBar extends StatelessWidget {
+  const _AddBar({required this.onAddFood, required this.onQuickFood});
 
-/// The last meal's time, and on the day itself how long ago that was:
-/// "Last meal" on the left, "7:15 pm" and "8 h ago" on the right.
-class _LastMealLine extends StatelessWidget {
-  const _LastMealLine({
-    required this.entry,
-    required this.day,
-    required this.isToday,
-  });
-
-  final FoodEntry entry;
-  final DateTime day;
-  final bool isToday;
+  final VoidCallback onAddFood;
+  final VoidCallback onQuickFood;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    final time = entry.time!;
-    final eatenAt = momentOnDay(day, time);
-    final elapsed = eatenAt == null ? null : DateTime.now().difference(eatenAt);
-    // A Wrap, not a Row: with large text the time moves to a second
-    // line instead of running off the card.
-    return Wrap(
-      spacing: Spacing.small,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      children: [
-        Text('Last meal', style: textTheme.bodyMedium?.copyWith(color: muted)),
-        Text(
-          entry.name,
-          style: textTheme.bodyMedium,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
+    final palette = Palette.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: palette.page,
+        border: Border(top: BorderSide(color: palette.line)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Space.x16,
+          vertical: Space.x8,
         ),
-        Text(showSavedTime(time), style: textTheme.titleSmall),
-        if (isToday && elapsed != null && !elapsed.isNegative)
-          Text(
-            formatTimeAgo(elapsed),
-            style: textTheme.bodySmall?.copyWith(color: muted),
-          ),
-      ],
+        // With very large text, Add food goes under Quick food rather
+        // than run off: never smaller than a full tap target.
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: Space.x4,
+          children: [
+            TextButton.icon(
+              onPressed: onQuickFood,
+              icon: const Icon(Icons.bolt),
+              label: const Text('Quick food'),
+            ),
+            FilledButton.icon(
+              onPressed: onAddFood,
+              icon: const Icon(Icons.add),
+              label: const Text('Add food'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -384,84 +392,13 @@ class _RemoveBackground extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Container(
       alignment: Alignment.centerRight,
-      padding: const EdgeInsets.only(right: Spacing.screen),
+      padding: const EdgeInsets.only(right: Space.x16),
       decoration: BoxDecoration(
         color: colors.errorContainer,
         borderRadius: BorderRadius.zero,
       ),
       child: Icon(Icons.delete_outline, color: colors.onErrorContainer),
     );
-  }
-}
-
-/// An entry's time and amount, side by side: "07:30   9 chips (28 g)".
-/// The time sits in a column as wide as the widest time can be, so every
-/// row's amount starts at the same place, even when the time is not known.
-class _EntryDetails extends StatelessWidget {
-  const _EntryDetails({required this.entry, required this.serving});
-
-  final FoodEntry entry;
-
-  /// The food's serving size, if it has one.
-  final FoodServing? serving;
-
-  /// The room between the time and the amount.
-  static const double _gap = 12;
-
-  @override
-  Widget build(BuildContext context) {
-    final time = entry.time;
-    // Digits all the same width, so "11:11" is as wide as "08:08".
-    final style = DefaultTextStyle.of(context).style
-        .copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
-    final timeText = time == null ? '' : showSavedTime(time);
-    final amount = Text(
-      _describeAmount(entry, serving),
-      overflow: TextOverflow.ellipsis,
-    );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final column = _widestTime(context, style);
-        // With very large text the time column would leave little room:
-        // then the amount simply goes under the time, as words wrap.
-        if (column > constraints.maxWidth / 3) {
-          return Wrap(
-            spacing: _gap,
-            children: [
-              if (time != null) Text(timeText, style: style),
-              amount,
-            ],
-          );
-        }
-        return Row(
-          children: [
-            SizedBox(
-              width: column,
-              child: Text(timeText, style: style),
-            ),
-            const SizedBox(width: _gap),
-            Flexible(child: amount),
-          ],
-        );
-      },
-    );
-  }
-
-  /// The width of the widest time in [style], at the user's text size:
-  /// "12:00 am" or "12:00 pm" on a 12-hour clock, "00:00" on a 24-hour
-  /// one.
-  static double _widestTime(BuildContext context, TextStyle style) {
-    var widest = 0.0;
-    for (final hour in const [0, 12]) {
-      final painter = TextPainter(
-        text: TextSpan(text: formatClock(hour, 0), style: style),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      widest = max(widest, painter.width);
-      painter.dispose();
-    }
-    return widest.ceilToDouble();
   }
 }
 
