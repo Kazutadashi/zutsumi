@@ -56,14 +56,27 @@ class Section extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(label.toUpperCase(), style: type.label),
+                // The label at its own width; with no figure, the label
+                // can still wrap rather than run off.
+                if (figure == null)
+                  Expanded(child: _label(type))
+                else ...[
+                  _label(type),
+                  // The figure gives way to the label: smaller, rather
+                  // than breaking the label's word, with large text.
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: Space.x8),
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(figure.toUpperCase(), style: type.label),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-                if (figure != null)
-                  Text(figure.toUpperCase(), style: type.label),
+                ],
               ],
             ),
           ),
@@ -76,6 +89,12 @@ class Section extends StatelessWidget {
       ),
     );
   }
+
+  /// The label in capitals, marked as a heading for screen readers.
+  Widget _label(TypeScale type) => Semantics(
+    header: true,
+    child: Text(label.toUpperCase(), style: type.label),
+  );
 }
 
 /// The hairline between two rows: from the text's edge to the page's

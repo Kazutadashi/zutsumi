@@ -76,9 +76,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ChartsScreen(appState: appState)),
     );
-    expect(find.text('Habits'), findsOneWidget);
+    expect(find.text('HABITS'), findsOneWidget);
+    expect(find.text('7-DAY MEAN'), findsWidgets);
     expect(find.text('Weight (kg)'), findsOneWidget);
-    expect(find.textContaining('per week'), findsWidgets);
+    expect(find.textContaining('/ week'), findsWidgets);
 
     await tester.tap(find.text('Weight (kg)'));
     await tester.pumpAndSettle();
@@ -133,6 +134,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ChartsScreen(appState: appState)),
     );
-    expect(find.text('Nothing logged yet.'), findsOneWidget);
+    expect(find.text('Nothing logged yet'), findsOneWidget);
   });
 }

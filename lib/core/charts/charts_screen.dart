@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The Charts screen: a short index of every measure over time, one card
-/// per module, so the chart wanted is quick to find. A row opens its
+/// The Charts screen: a short index of every measure over time, one
+/// section per module, so the chart wanted is quick to find. A row opens its
 /// chart on a screen of its own (see `chart_screen.dart`).
 library;
 
@@ -12,13 +12,15 @@ import '../app_state.dart';
 import '../dates.dart';
 import '../module.dart';
 import '../trends.dart';
-import '../widgets/lately_card.dart';
+import '../ui/screen_header.dart';
+import '../ui/section.dart';
+import '../ui/tokens.dart';
 import '../widgets/section_card.dart';
 import 'chart_card.dart';
 import 'chart_math.dart';
 import 'chart_screen.dart';
 import 'chart_sparkline.dart';
-import '../widgets/settings_rows.dart';
+import 'lately_section.dart';
 
 /// How many days each row sums up: its small line and its trend. Three
 /// months, so a slow change (weight, a growing best set) shows.
@@ -37,49 +39,59 @@ class ChartsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Charts')),
-      body: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) {
-          final lately = _lately(appState);
-          // Modules without any chart yet are left out.
-          final groups = [
-            for (final module in allModules) (module, module.charts(appState)),
-          ].where((group) => group.$2.isNotEmpty).toList();
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.screen,
-              Spacing.small,
-              Spacing.screen,
-              24,
-            ),
-            children: [
-              // Lately first: the last week against the weeks before, a
-              // summary before the charts themselves.
-              if (lately != null) lately,
-              if (groups.isEmpty) const NoteText('Nothing logged yet.'),
-              // One group per module, as in Settings: its name, then a
-              // card of rows with hairlines between them.
-              for (final (module, charts) in groups)
-                SettingsGroup(
-                  title: module.title,
-                  children: [
-                    for (final spec in charts)
-                      _ChartRow(
-                        spec: spec,
-                        onTap: () => _openChart(context, module, spec),
-                      ),
-                  ],
-                ),
-            ],
-          );
-        },
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: const ScreenHeader(title: 'Charts', hasBack: true),
+        body: ListenableBuilder(
+          listenable: appState,
+          builder: (context, _) {
+            final lately = _lately(appState);
+            // Modules without any chart yet are left out.
+            final groups = [
+              for (final module in allModules)
+                (module, module.charts(appState)),
+            ].where((group) => group.$2.isNotEmpty).toList();
+            return ListView(
+              padding: belowNavigationBar(
+                context,
+                const EdgeInsets.only(bottom: Space.x32),
+              ),
+              children: [
+                // Lately first: the last week against the weeks before,
+                // a summary before the charts themselves.
+                ?lately,
+                if (groups.isEmpty)
+                  const Section(
+                    label: 'Charts',
+                    isFirst: true,
+                    children: [
+                      ListRow(name: 'Nothing logged yet', isMuted: true),
+                    ],
+                  ),
+                // One section per module. Its figure names the number at
+                // each row's right, once rather than on every row.
+                for (final (module, charts) in groups)
+                  Section(
+                    label: module.title,
+                    figure: '7-day mean',
+                    children: [
+                      for (final spec in charts)
+                        _ChartRow(
+                          spec: spec,
+                          onTap: () => _openChart(context, module, spec),
+                        ),
+                    ],
+                  ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  /// The Lately card for today with the space under it, or null when no
-  /// measure has anything to compare yet.
+  /// The Lately section for today, or null when no measure has anything
+  /// to compare yet.
   Widget? _lately(AppState appState) {
     final day = today();
     // Measures with nothing in either column are left out: a row of
@@ -102,10 +114,7 @@ class ChartsScreen extends StatelessWidget {
         daysLogged++;
       }
     }
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.small),
-      child: LatelyCard(trends: trends, daysLogged: daysLogged, isToday: true),
-    );
+    return LatelySection(trends: trends, daysLogged: daysLogged);
   }
 
   void _openChart(BuildContext context, ZutsumiModule module, ChartSpec spec) {
@@ -118,8 +127,9 @@ class ChartsScreen extends StatelessWidget {
   }
 }
 
-/// One chart in the index: what it is, which way it went lately, and
-/// where it is now. Tapping it opens the chart.
+/// One chart in the index: what it is, which way it went lately, a small
+/// line of the last 90 days, and its latest 7-day mean. Pressing it
+/// opens the chart.
 class _ChartRow extends StatelessWidget {
   const _ChartRow({required this.spec, required this.onTap});
 
@@ -128,8 +138,8 @@ class _ChartRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
+    final type = TypeScale.of(context);
+    final palette = Palette.of(context);
     final last = today();
     final plot = chartPlotFor(
       spec,
@@ -148,82 +158,45 @@ class _ChartRow extends StatelessWidget {
         ? 'Nothing in the last $_rowDays days'
         : change == null
         ? 'Too few days for a trend'
-        : '${formatSignedChange(spec, change)} per week';
-    // A plain row rather than a ListTile, which keeps its height fixed:
-    // with large text the row grows instead of cutting its numbers off.
+        : '${formatSignedChange(spec, change)} / week';
+    final value = latestMean == null ? '—' : spec.format(latestMean.value);
+    final scaler = MediaQuery.textScalerOf(context);
+    // With large text the name needs the row: the small line goes and
+    // the value joins the line under the name.
+    final isLargeText = scaler.scale(1) > 1.5;
     return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: InkWell(
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(
-                Spacing.medium,
-                Spacing.small,
-                4,
-                Spacing.small,
-              ),
-              child: Row(
+      child: ListRow(
+        name: unit == null ? spec.title : '${spec.title} ($unit)',
+        detail: isLargeText ? '$value  ·  $summary' : summary,
+        opens: true,
+        onTap: onTap,
+        trailing: isLargeText
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          unit == null ? spec.title : '${spec.title} ($unit)',
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          summary,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (plot != null) ...[
-                    const SizedBox(width: Spacing.small),
-                    ChartSparkline(plot: plot),
-                  ],
-                  const SizedBox(width: Spacing.medium),
-                  // The latest mean, labeled, so the number is never a
-                  // guess. Both shrink a little rather than wrap.
+                  if (plot != null) ChartSparkline(plot: plot),
+                  // A fixed width, so the small lines stand in a column.
                   SizedBox(
-                    width: 76,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            latestMean == null
-                                ? '–'
-                                : spec.format(latestMean.value),
-                            style: theme.textTheme.titleSmall,
+                    width: scaler.scale(88),
+                    child: Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          value,
+                          style: type.body.copyWith(
+                            color: latestMean == null
+                                ? palette.text3
+                                : palette.text1,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            '7-day mean',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: muted),
                 ],
               ),
-            ),
-          ),
-        ),
       ),
     );
   }
