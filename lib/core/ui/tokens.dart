@@ -38,8 +38,9 @@ abstract final class Space {
 }
 
 /// The app's colors, as roles: what each color is for, never a hue
-/// picked on the spot. One accent, used only for what can be acted on
-/// and what is selected or done; everything else is a step of gray.
+/// picked on the spot. One accent (the user's color, if they chose
+/// one), used for what can be acted on and for the data's marks: bars,
+/// chart lines, what is done; everything else is a step of gray.
 @immutable
 class Palette extends ThemeExtension<Palette> {
   /// Creates a palette.
@@ -133,7 +134,7 @@ class Palette extends ThemeExtension<Palette> {
   final Color error;
 
   @override
-  Palette copyWith({Color? accent}) => Palette(
+  Palette copyWith({Color? accent, Color? onAccent}) => Palette(
     page: page,
     surface: surface,
     raised: raised,
@@ -142,7 +143,7 @@ class Palette extends ThemeExtension<Palette> {
     text2: text2,
     text3: text3,
     accent: accent ?? this.accent,
-    onAccent: onAccent,
+    onAccent: onAccent ?? this.onAccent,
     warning: warning,
     error: error,
   );

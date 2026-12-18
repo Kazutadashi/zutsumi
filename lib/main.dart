@@ -18,7 +18,9 @@ import 'core/storage/data_folder.dart';
 import 'core/storage/settings_file.dart';
 import 'core/system_colors.dart';
 import 'core/theme.dart';
+import 'core/iso_palette.dart' show defaultSecondaryColor;
 import 'core/ui/app_theme.dart';
+import 'core/ui/screen_header.dart' show LandscapeBackdrop;
 import 'core/units.dart';
 import 'core/widgets/sky_header.dart' show landscapeMoves;
 
@@ -94,14 +96,32 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
   }
 
   void _updateThemes() {
-    final trueBlack = widget.appState.settings?.usesTrueBlack ?? false;
-    final key = '$trueBlack';
+    final settings = widget.appState.settings;
+    final trueBlack = settings?.usesTrueBlack ?? false;
+    // The user's color, once they chose one; until then the designed
+    // accent (null here).
+    final saved = settings?.accentColor;
+    final accent = saved == null
+        ? null
+        : chooseAccentColor(saved, widget.appState.systemAccentColor);
+    final secondary =
+        parseHexColor(settings?.secondaryColor) ?? defaultSecondaryColor;
+    final key = '$trueBlack $accent $secondary';
     if (key == _themeKey) {
       return;
     }
     _themeKey = key;
-    _lightTheme = buildAppTheme(Brightness.light);
-    _darkTheme = buildAppTheme(Brightness.dark, trueBlack: trueBlack);
+    _lightTheme = buildAppTheme(
+      Brightness.light,
+      accent: accent,
+      secondary: secondary,
+    );
+    _darkTheme = buildAppTheme(
+      Brightness.dark,
+      trueBlack: trueBlack,
+      accent: accent,
+      secondary: secondary,
+    );
   }
 
   @override
@@ -139,7 +159,9 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
             // current light or dark theme.
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: _systemBarsFor(Theme.of(context).brightness),
-              child: child!,
+              // One landscape behind every screen, so it never moves
+              // or starts over when the screen changes.
+              child: LandscapeBackdrop(child: child!),
             ),
           ),
           home: HomeScreen(appState: widget.appState),

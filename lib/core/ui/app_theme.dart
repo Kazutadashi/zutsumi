@@ -8,18 +8,28 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../iso_palette.dart';
-import '../theme.dart' show silverColor;
+import '../theme.dart' show readableOn, textContrast;
+import 'page_fade.dart';
 import 'tokens.dart';
 
 /// Builds the theme, light or dark; with [trueBlack], the dark page is
-/// true black.
+/// true black. [accent] is the user's color, if they chose one: it
+/// colors everything that has a color (the data's marks, the chosen,
+/// what can be pressed), made just lighter or darker where it would not
+/// read on the page. [secondary] colors the landscape.
 ///
 /// Everything is square, flat and quiet: no shadows, no outlines around
 /// groups, one accent. Material's generated colors are replaced by the
 /// palette's roles, so no stray tint appears anywhere.
-ThemeData buildAppTheme(Brightness brightness, {bool trueBlack = false}) {
+ThemeData buildAppTheme(
+  Brightness brightness, {
+  bool trueBlack = false,
+  Color? accent,
+  Color secondary = defaultSecondaryColor,
+}) {
   final isDark = brightness == Brightness.dark;
-  final palette = isDark ? Palette.dark(trueBlack: trueBlack) : Palette.light();
+  final base = isDark ? Palette.dark(trueBlack: trueBlack) : Palette.light();
+  final palette = accent == null ? base : _withAccent(base, accent);
   final type = TypeScale.withColors(ink: palette.text1, quiet: palette.text2);
   final colorScheme = ColorScheme(
     brightness: brightness,
@@ -66,15 +76,29 @@ ThemeData buildAppTheme(Brightness brightness, {bool trueBlack = false}) {
     colorScheme: colorScheme,
     fontFamily: sansFamily,
     textTheme: textTheme,
-    scaffoldBackgroundColor: palette.page,
+    // See-through: every page is drawn over the one landscape behind
+    // the app (see LandscapeBackdrop).
+    scaffoldBackgroundColor: Colors.transparent,
     canvasColor: palette.page,
-    // The landscape behind the headers keeps its colors (see
-    // `iso_palette.dart`); the rest of the app takes the palette.
+    // The landscape takes the secondary color (see `iso_palette.dart`);
+    // the rest of the app takes the palette.
     extensions: [
       palette,
       type,
-      IsoPalette.from(silverColor, isDark: isDark, trueBlack: trueBlack),
+      IsoPalette.from(
+        palette.accent,
+        secondary: secondary,
+        isDark: isDark,
+        trueBlack: trueBlack,
+      ),
     ],
+    // Screens cross-fade, so the landscape behind them never moves.
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: const PageFadeTransitionsBuilder(),
+      },
+    ),
     visualDensity: VisualDensity.standard,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     splashFactory: InkRipple.splashFactory,
@@ -214,7 +238,7 @@ ThemeData buildAppTheme(Brightness brightness, {bool trueBlack = false}) {
       unselectedLabelTextStyle: type.small,
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: palette.page,
+      backgroundColor: Colors.transparent,
       foregroundColor: palette.text1,
       surfaceTintColor: Colors.transparent,
       scrolledUnderElevation: 0,
@@ -320,5 +344,18 @@ TextTheme _materialText(TypeScale type, Palette palette) {
     labelLarge: type.body.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
     labelMedium: type.small.copyWith(fontWeight: FontWeight.w500),
     labelSmall: type.label.copyWith(color: quiet),
+  );
+}
+
+/// [palette] with the user's [accent]: made just lighter or darker,
+/// keeping its hue, until it reads as text on the page, with dark or
+/// white text on it, whichever is clearer.
+Palette _withAccent(Palette palette, Color accent) {
+  final readable = readableOn(accent, palette.page, minimum: textContrast);
+  return palette.copyWith(
+    accent: readable,
+    onAccent: readable.computeLuminance() > 0.3
+        ? const Color(0xFF0B0E14)
+        : const Color(0xFFFFFFFF),
   );
 }

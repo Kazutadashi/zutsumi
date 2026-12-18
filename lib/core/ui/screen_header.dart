@@ -11,11 +11,56 @@ import '../dates.dart';
 import '../widgets/sky_header.dart';
 import 'tokens.dart';
 
-/// A screen in the landscape: the land behind the whole screen, under
-/// a veil of the page's color, nearly opaque and the same everywhere,
-/// so the land shows only faintly through it and never hinders
-/// reading. [headerHeight] is the header's height under
-/// the status bar.
+/// The landscape behind the whole app: one sky and one field of land,
+/// under a veil of the page's color, nearly opaque and the same
+/// everywhere, so the land shows only faintly and never hinders reading.
+///
+/// It sits above every screen's route (in `MaterialApp.builder`), and
+/// every page is drawn see-through over it, so changing tabs or opening
+/// a screen never moves the land or cuts its ripples short.
+class LandscapeBackdrop extends StatelessWidget {
+  /// Creates the backdrop behind [child], the app's screens.
+  const LandscapeBackdrop({super.key, required this.child});
+
+  /// The app's screens.
+  final Widget child;
+
+  /// How much of the page's color veils the land: enough that every
+  /// text keeps its contrast on the brightest land.
+  static const double veil = 0.89;
+
+  /// How far the sky reaches under the status bar: the same on every
+  /// screen, so nothing shifts between them.
+  static const double skyHeight = 152;
+
+  @override
+  Widget build(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    final page = Palette.of(context).page;
+    return ColoredBox(
+      color: page,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          SkyHeader(
+            phase: SkyPhase.of(DateTime.now()),
+            skyHeight: topInset + skyHeight,
+            clearTop: topInset,
+            seed: SkyHeader.seedFor(today()),
+          ),
+          IgnorePointer(
+            child: ColoredBox(color: page.withValues(alpha: veil)),
+          ),
+          child,
+        ],
+      ),
+    );
+  }
+}
+
+/// A screen's layout over the [LandscapeBackdrop]: room for the status
+/// bar, the [header] ([headerHeight] tall), then the [body], scrolling
+/// under it. It draws no background of its own.
 class LandscapePage extends StatelessWidget {
   /// Creates the page.
   const LandscapePage({
@@ -28,48 +73,21 @@ class LandscapePage extends StatelessWidget {
   /// The header's height under the status bar.
   final double headerHeight;
 
-  /// The title and the day bar, on the open sky.
+  /// The title and the day bar.
   final Widget header;
 
-  /// The screen's content, scrolling under the header.
+  /// The screen's content.
   final Widget body;
-
-  /// How much of the page's color veils the land under the content:
-  /// enough that every text keeps its contrast on the brightest land.
-  static const double veil = 0.86;
 
   @override
   Widget build(BuildContext context) {
-    final topInset = MediaQuery.paddingOf(context).top;
-    final page = Palette.of(context).page;
-    final top = topInset + headerHeight;
-    return ColoredBox(
-      color: page,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          SkyHeader(
-            phase: SkyPhase.of(DateTime.now()),
-            skyHeight: top + 48,
-            clearTop: topInset,
-            seed: SkyHeader.seedFor(today()),
-          ),
-          // The veil, the same over the whole screen, header and all:
-          // the land shows evenly and faintly everywhere, never brighter
-          // behind one part than another.
-          IgnorePointer(
-            child: ColoredBox(color: page.withValues(alpha: veil)),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(height: topInset),
-              SizedBox(height: headerHeight, child: header),
-              Expanded(child: body),
-            ],
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(height: MediaQuery.paddingOf(context).top),
+        SizedBox(height: headerHeight, child: header),
+        Expanded(child: body),
+      ],
     );
   }
 }

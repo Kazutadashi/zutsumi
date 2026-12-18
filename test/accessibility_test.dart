@@ -21,6 +21,7 @@ import 'package:zutsumi/core/charts/charts_screen.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/day_goals_screen.dart';
 import 'package:zutsumi/core/settings/settings_screen.dart';
+import 'package:zutsumi/core/ui/screen_header.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/core/ui/app_theme.dart';
 import 'package:zutsumi/core/today_screen.dart';
@@ -110,7 +111,13 @@ void main() {
           size: const Size(393, 852),
           textScaler: TextScaler.linear(textScale),
         ),
-        child: MaterialApp(theme: buildAppTheme(brightness), home: screen()),
+        // Behind the landscape, as in the app: the pages themselves are
+        // see-through.
+        child: MaterialApp(
+          theme: buildAppTheme(brightness),
+          builder: (context, child) => LandscapeBackdrop(child: child!),
+          home: screen(),
+        ),
       ),
     );
     await tester.pump(const Duration(seconds: 1));
