@@ -249,41 +249,70 @@ class _EntryFieldState extends State<EntryField> {
       label: widget.semanticLabel,
       textField: true,
       child: SizedBox(
-        width: MediaQuery.textScalerOf(context).scale(widget.width),
-        child: TextField(
-          controller: _controller,
-          focusNode: _focus,
-          autofocus: widget.autofocus,
-          keyboardType: TextInputType.numberWithOptions(
-            decimal: widget.allowsDecimals,
-          ),
-          inputFormatters: [
-            widget.allowsDecimals
-                ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
-                : FilteringTextInputFormatter.digitsOnly,
-          ],
-          textAlign: TextAlign.right,
-          textInputAction: widget.isLast
-              ? TextInputAction.done
-              : TextInputAction.next,
-          onEditingComplete: _onEditingComplete,
-          style: type.value,
-          decoration: InputDecoration(
-            isDense: true,
-            hintText: widget.hint,
-            hintStyle: type.value.copyWith(color: palette.text3),
+        // Wider with larger text, but at most half again as wide, so
+        // the row's name keeps its room.
+        width: MediaQuery.textScalerOf(context)
+            .clamp(maxScaleFactor: 1.5)
+            .scale(widget.width),
+        child: Stack(
+          children: [
             // Empty, the field is a box to type in, faintly in the
             // accent (what can be acted on), so it never reads as a
-            // value or as nothing to do; filled, only its line.
-            filled: !isFilled,
-            fillColor: palette.accent.withValues(alpha: 0.12),
-            contentPadding: const EdgeInsets.fromLTRB(4, 17, 4, 7),
-            enabledBorder: line(isFilled ? palette.text2 : palette.text3),
-            focusedBorder: line(palette.accent, 2),
-            border: line(palette.text3),
-          ),
+            // value or as nothing to do; filled, only its line. The box
+            // is lower than the field, which stays a full finger tall.
+            if (!isFilled)
+              Positioned.fill(
+                top: _boxTop,
+                child: ColoredBox(
+                  color: palette.accent.withValues(alpha: 0.12),
+                ),
+              ),
+            _field(type, palette, isFilled, line),
+          ],
         ),
       ),
     );
   }
+
+  /// The field itself, over its box.
+  Widget _field(
+    TypeScale type,
+    Palette palette,
+    bool isFilled,
+    UnderlineInputBorder Function(Color color, [double width]) line,
+  ) {
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      autofocus: widget.autofocus,
+      keyboardType: TextInputType.numberWithOptions(
+        decimal: widget.allowsDecimals,
+      ),
+      inputFormatters: [
+        widget.allowsDecimals
+            ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+            : FilteringTextInputFormatter.digitsOnly,
+      ],
+      textAlign: TextAlign.right,
+      textInputAction: widget.isLast
+          ? TextInputAction.done
+          : TextInputAction.next,
+      onEditingComplete: _onEditingComplete,
+      style: type.value,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: widget.hint,
+        hintStyle: type.value.copyWith(color: palette.text3),
+        filled: false,
+        contentPadding: const EdgeInsets.fromLTRB(4, 17, 4, 7),
+        enabledBorder: line(isFilled ? palette.text2 : palette.text3),
+        focusedBorder: line(palette.accent, 2),
+        border: line(palette.text3),
+      ),
+    );
+  }
 }
+
+/// How far below the field's top its box starts: the box is the lower
+/// three quarters, around the number, not the whole finger-tall field.
+const double _boxTop = 12;

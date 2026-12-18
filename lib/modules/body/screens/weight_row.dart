@@ -79,7 +79,7 @@ class WeightRow extends StatelessWidget {
           EntryField(
             // A new field for each day, so typing never carries over.
             key: ValueKey(date),
-            width: 64,
+            width: 80,
             text: saved == null ? '' : _shown(saved.weightKg),
             hint: earlier == null ? null : _shown(earlier.weightKg),
             allowsDecimals: true,

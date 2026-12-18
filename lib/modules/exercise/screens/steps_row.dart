@@ -61,7 +61,7 @@ class StepsRow extends StatelessWidget {
       trailing: EntryField(
         // A new field for each day, so typing never carries over.
         key: ValueKey(date),
-        width: 88,
+        width: 104,
         text: saved == null ? '' : '${saved.steps}',
         semanticLabel: 'Steps',
         onCommit: (text) => _save(context, text),
