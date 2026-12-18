@@ -13,13 +13,16 @@ import '../../../core/undo_message.dart';
 import '../../../core/widgets/color_circles.dart';
 import '../../../core/widgets/color_wheel.dart';
 import '../../../core/widgets/discard_guard.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../habit.dart';
 import '../habit_actions.dart';
 import '../habit_frequency.dart';
 import '../habit_log.dart';
 import '../habit_marks.dart';
-import '../../../core/widgets/buttons.dart';
 
 /// The form for a habit: its name, how often, and its color, with a
 /// preview of how it will look in the grid.
@@ -195,220 +198,168 @@ class _HabitFormScreenState extends State<HabitFormScreen> {
     _daysField.text,
   ].join('\n');
 
+  /// Chooses [preset], or "Other" when null.
+  void _choose(HabitFrequency? preset) {
+    setState(() {
+      // From "Every day", "Other" starts at a frequency that is not one
+      // already offered above it.
+      if (preset == null && _frequency == HabitFrequency.everyDay) {
+        _timesField.text = '2';
+        _daysField.text = '10';
+      }
+      _preset = preset;
+      _frequencyProblem = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final isEditing = widget.habit != null;
+    final habit = widget.habit;
+    final hasName = _nameField.text.trim().isNotEmpty;
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close without saving',
-            icon: const Icon(Icons.close),
-            // Through the discard guard, like the back button.
-            onPressed: () => Navigator.of(context).maybePop(),
+        body: LandscapePage(
+          headerHeight: ScreenHeader.heightFor(hasDay: false),
+          header: ScreenHeader(
+            title: habit?.name ?? 'New habit',
+            hasBack: true,
+            action: HeaderSaveButton(onPressed: hasName ? _save : null),
           ),
-          title: Text(isEditing ? 'Edit habit' : 'New habit'),
-          actions: [AppBarSaveButton(onPressed: _save)],
-        ),
-        body: ListView(
-          padding: belowNavigationBar(
-            context,
-            const EdgeInsets.all(Spacing.screen),
-          ),
-          children: [
-            TextField(
-              controller: _nameField,
-              autofocus: !isEditing,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Habit',
-                hintText: 'Read 10 pages',
-                errorText: _nameProblem,
-              ),
-              onSubmitted: (_) => _save(),
-              // The preview follows the name as it is typed.
-              onChanged: (_) => setState(() {}),
+          body: ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
             ),
-            const SizedBox(height: Spacing.medium),
-            // What a short name means, for when the name alone is not
-            // enough.
-            TextField(
-              controller: _descriptionField,
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 1,
-              maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'What it means',
-                hintText: 'Read at least 10 pages of a book',
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 20),
-            // Not every habit is for every day: a waiting day between
-            // turns is never counted as missed.
-            const FieldLabel('How often'),
-            _TwoColumns(
-              children: [
-                for (final preset in HabitFrequency.presets)
-                  _Option(
-                    label: preset.describe(),
-                    isSelected: _preset == preset,
-                    onTap: () => setState(() {
-                      _preset = preset;
-                      _frequencyProblem = null;
-                    }),
-                  ),
-                _Option(
-                  label: 'Other',
-                  isSelected: _preset == null,
-                  onTap: () => setState(() {
-                    // From "Every day", start at a frequency that is not
-                    // one already offered above.
-                    if (_frequency == HabitFrequency.everyDay) {
-                      _timesField.text = '2';
-                      _daysField.text = '10';
-                    }
-                    _preset = null;
-                  }),
-                ),
-              ],
-            ),
-            if (_preset == null) ...[
-              const SizedBox(height: Spacing.medium),
-              // Reads as a sentence: "2 times every 7 days".
-              Row(
+            children: [
+              Section(
+                label: 'Habit',
+                isFirst: true,
                 children: [
-                  _NumberField(
-                    controller: _timesField,
-                    label: 'Times',
-                    onChanged: () => setState(() {}),
+                  TextEntryRow(
+                    name: 'Name',
+                    controller: _nameField,
+                    hint: 'Read 10 pages',
+                    autofocus: habit == null,
+                    problem: _nameProblem,
+                    // The preview and Save follow the name as it is typed.
+                    onChanged: (_) => setState(() {}),
                   ),
-                  const SizedBox(width: Spacing.small),
-                  const Text('times every'),
-                  const SizedBox(width: Spacing.small),
-                  _NumberField(
-                    controller: _daysField,
-                    label: 'Days',
-                    onChanged: () => setState(() {}),
+                  // What a short name means, for when the name alone is
+                  // not enough.
+                  TextEntryRow(
+                    name: 'Means',
+                    controller: _descriptionField,
+                    hint: 'Read at least 10 pages of a book',
+                    maxLines: 3,
                   ),
-                  const SizedBox(width: Spacing.small),
-                  const Text('days'),
                 ],
               ),
+              // Not every habit is for every day: a waiting day between
+              // turns is never counted as missed.
+              Section(
+                label: 'How often',
+                children: [
+                  for (final preset in HabitFrequency.presets)
+                    _FrequencyRow(
+                      name: preset.describe(),
+                      isChosen: _preset == preset,
+                      onTap: () => _choose(preset),
+                    ),
+                  _FrequencyRow(
+                    name: 'Other',
+                    isChosen: _preset == null,
+                    onTap: () => _choose(null),
+                  ),
+                  if (_preset == null) ...[
+                    // Reads down as "2 times, every 10 days".
+                    NumberEntryRow(
+                      name: 'Times',
+                      controller: _timesField,
+                      unit: 'times',
+                      allowsDecimals: false,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                    NumberEntryRow(
+                      name: 'Every',
+                      controller: _daysField,
+                      unit: 'days',
+                      allowsDecimals: false,
+                      onChanged: (_) => setState(() {}),
+                    ),
+                  ],
+                  if (_frequencyProblem != null) ProblemRow(_frequencyProblem!),
+                ],
+              ),
+              Section(
+                label: 'Color',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      Space.x16,
+                      Space.x12,
+                      Space.x16,
+                      Space.x12,
+                    ),
+                    child: ColorCircleGrid(circles: _colorCircles(context)),
+                  ),
+                ],
+              ),
+              // The habit as its row will look on the Habits tab.
+              Section(
+                label: 'Preview',
+                children: [
+                  _HabitPreview(
+                    name: _nameField.text.trim(),
+                    color: _color,
+                    frequency: _frequency,
+                  ),
+                ],
+              ),
+              if (habit != null)
+                Section(
+                  label: 'This habit',
+                  children: [
+                    ListRow(
+                      icon: Icons.delete_outline,
+                      name: 'Delete habit',
+                      isDestructive: true,
+                      onTap: _delete,
+                    ),
+                  ],
+                ),
             ],
-            if (_frequencyProblem != null) ...[
-              const SizedBox(height: 8),
-              ProblemText(_frequencyProblem!),
-            ],
-            const SizedBox(height: 20),
-            const FieldLabel('Color'),
-            ColorCircleGrid(circles: _colorCircles(context)),
-            const SizedBox(height: 20),
-            const FieldLabel('Preview'),
-            _HabitPreview(
-              name: _nameField.text.trim(),
-              color: _color,
-              frequency: _frequency,
-            ),
-            if (isEditing)
-              DeleteButton(label: 'Delete this habit', onPressed: _delete),
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Lays out [children] in two equal columns, row by row.
-class _TwoColumns extends StatelessWidget {
-  const _TwoColumns({required this.children});
-
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = (constraints.maxWidth - Spacing.small) / 2;
-        return Wrap(
-          spacing: Spacing.small,
-          runSpacing: Spacing.small,
-          children: [
-            for (final child in children) SizedBox(width: width, child: child),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// One choice of several: outlined, or filled with the accent tint and
-/// its label in the accent when chosen, so the choice stands out.
-class _Option extends StatelessWidget {
-  const _Option({
-    required this.label,
-    required this.isSelected,
+/// One choice of how often: its words, and a check mark in the accent
+/// when it is the one chosen.
+class _FrequencyRow extends StatelessWidget {
+  const _FrequencyRow({
+    required this.name,
+    required this.isChosen,
     required this.onTap,
   });
 
-  final String label;
-  final bool isSelected;
+  final String name;
+  final bool isChosen;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(controlRadius),
-      side: BorderSide(
-        color: isSelected
-            ? colors.primary
-            : colors.outline.withValues(alpha: 0.6),
-      ),
-    );
     return Semantics(
-      selected: isSelected,
+      selected: isChosen,
       inMutuallyExclusiveGroup: true,
-      child: Material(
-        shape: shape,
-        // Chosen: the same faint accent wash as every other choice.
-        color: isSelected
-            ? colors.primary.withValues(alpha: 0.12)
-            : Colors.transparent,
-        child: InkWell(
-          customBorder: shape,
-          onTap: onTap,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.small,
-                vertical: Spacing.small,
-              ),
-              child: Center(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: isSelected
-                        // On the faint wash, over the page the form is
-                        // on.
-                        ? accentTextOn(
-                            Theme.of(context),
-                            Color.alphaBlend(
-                              colors.primary.withValues(alpha: 0.12),
-                              colors.surface,
-                            ),
-                          )
-                        : colors.onSurfaceVariant,
-                    fontWeight: isSelected ? FontWeight.w600 : null,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+      child: ListRow(
+        name: name,
+        onTap: onTap,
+        trailing: isChosen
+            ? Icon(Icons.check, color: Palette.of(context).accent)
+            : null,
       ),
     );
   }
@@ -493,43 +444,40 @@ class _HabitPreviewState extends State<_HabitPreview> {
       isDeleted: false,
     );
     final frequency = widget.frequency;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.only(left: Spacing.medium, right: 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    habit.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: habit.textColor(theme),
-                      fontWeight: FontWeight.w500,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.only(left: Space.x16, right: Space.x4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  habit.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyLarge?.copyWith(
+                    color: habit.textColor(theme),
+                    fontWeight: FontWeight.w500,
                   ),
-                  if (frequency != null)
-                    Text(
-                      frequency.describe(),
-                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
-                    ),
-                ],
-              ),
+                ),
+                if (frequency != null)
+                  Text(
+                    frequency.describe(),
+                    style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+              ],
             ),
-            for (var index = 0; index < _marks.length; index++)
-              _PreviewDay(
-                mark: _marks[index],
-                isToday: index == 0,
-                isCovered: _marks[index] != DayMark.done && _isCovered(index),
-                color: habit.displayColor(theme),
-                onTap: () => _cycle(index),
-              ),
-          ],
-        ),
+          ),
+          for (var index = 0; index < _marks.length; index++)
+            _PreviewDay(
+              mark: _marks[index],
+              isToday: index == 0,
+              isCovered: _marks[index] != DayMark.done && _isCovered(index),
+              color: habit.displayColor(theme),
+              onTap: () => _cycle(index),
+            ),
+        ],
       ),
     );
   }
@@ -606,36 +554,6 @@ class _PreviewDay extends StatelessWidget {
                 ScaleTransition(scale: animation, child: child),
             child: Center(key: ValueKey('$mark $isCovered'), child: icon),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A small box for a whole number in the "Other" frequency sentence.
-/// [label] is read out by screen readers; the sentence says it on screen.
-class _NumberField extends StatelessWidget {
-  const _NumberField({
-    required this.controller,
-    required this.label,
-    required this.onChanged,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final VoidCallback onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 64,
-      child: Semantics(
-        label: label,
-        child: TextField(
-          controller: controller,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.center,
-          onChanged: (_) => onChanged(),
         ),
       ),
     );
