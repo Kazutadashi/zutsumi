@@ -5,9 +5,14 @@ app feels like one thing and stays quick to use. Follow it for every new
 screen and module. If a rule gets in the way, change it here first, then
 change every screen to match.
 
-- The building blocks are in `lib/core/widgets/` (`section_card.dart`,
-  `buttons.dart`, `settings_rows.dart`), the
-  theme in `lib/core/theme.dart`. Use them; do not style by hand.
+- **Partly out of date.** The app was redesigned in December 2026:
+  sections of rows over the landscape, no cards. Where this guide
+  still speaks of cards, the code in `lib/core/ui/` and the screens
+  built from it are the truth until this guide is rewritten.
+- The building blocks are in `lib/core/ui/` (`screen_header.dart`,
+  `section.dart`, `entry.dart`, `choice_tabs.dart`, `when_rows.dart`,
+  `search_row.dart`), the colors, type and spacing in
+  `lib/core/ui/tokens.dart`. Use them; do not style by hand.
 - **The Sleep screen is the reference.** When unsure, make a screen
   look and work like Sleep.
 
@@ -72,7 +77,7 @@ Contents:
 
 ### A module screen, top to bottom
 
-1. **Top bar** (`tabAppBar`): see-through on the landscape's sky, with
+1. **Top bar** (`ScreenHeader`): see-through on the landscape's sky, with
    the module's name ("Sleep") in white on the left and its one button,
    if any, on the right; if the screen shows one day, the day row
    (`DayRow`: 📅 date Today ‹ › », a block of its own) goes under it; on
@@ -86,8 +91,8 @@ Contents:
    because logging to the wrong day is easy to miss; » goes straight back to today. › and » are grayed out
    on today, and nothing in the bar moves as the day changes: the day
    has a fixed width. There is no day after today: no data can be there.
-2. **Cards** (`SectionCard`), one per section, each starting with a
-   `CardHeader`.
+2. **Sections** (`Section` in `lib/core/ui/section.dart`): a label
+   in capitals, then rows (`ListRow`, entry rows, `ProblemRow`).
 3. **Create buttons** in the page, just above the list they add to, in
    one row: the usual one (**+ Add food**, **+ New exercise**, **+ New
    habit**) tonal in the right half, a second one (**Quick food**)
@@ -348,7 +353,7 @@ and Reps per set) sit side by side.
 
 A screen of its own, like Material's full-screen dialog: the top bar
 has ✕ on the left (close without saving), the thing's name ("Nap",
-"New food"), and **Save** on the right (`AppBarSaveButton`). Save stays
+"New food"), and **Save** on the right (`HeaderSaveButton`). Save stays
 in reach however long the form is. Below: the fields, then any
 information (such as "8 h of sleep"), then a red **Delete** button at
 the very end when changing an existing thing.
@@ -457,13 +462,13 @@ top right (the module's list or a rare create: **Your foods**,
 | Action | Where | Looks like | Examples |
 | --- | --- | --- | --- |
 | The tab's main, everyday action | In the page, above the list it adds to; with a second way to add, the two side by side, equal width | The screen's one filled button, icon and short label; the second outlined | **+ Add food** with **Quick food** |
-| A rare create, or a module's list | Top right of the tab's bar | `ActionButton`: icon and semibold label on a solid primary (silver) cell | **+ New habit**, **Exercises**, **Your foods** |
-| An action for one card or list | Right side of the card's header | `ActionButton` (`HeaderAddButton`, `HeaderEditButton` are ones) | **+ Add** (naps), **+ New** (exercise), **Goals** |
+| A rare create, or a module's list | Top right of the tab's bar | `HeaderAction` in the `ScreenHeader` | **+ New habit**, **Exercises**, **Your foods** |
+| An action for one section | A row of the section | `ListRow.action` | **+ Add** (naps), **+ New** (exercise), **Goals** |
 | Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food**, **+ New exercise** |
 | Change one row of a list | The whole row | `ListTile` with `onTap` | a food entry, a nap |
 | Pick from a list (a chooser) | The whole row; changing the thing itself is on the next screen | `ListTile` with `onTap` | a food in "Add food" |
-| Save a form screen | Right of the top bar | `AppBarSaveButton` | **Save** (New food, Nap) |
-| Delete | Under the form | Red text button: `DeleteButton` | **Delete this nap** |
+| Save a form screen | Right of the top bar | `HeaderSaveButton` | **Save** (New food, Nap) |
+| Delete | Last section of the form | Red row: `ListRow(isDestructive: true)` | **Delete this nap** |
 
 - Button levels: **filled** (the accent) for the one main action in
   view; **outlined** or gray for a second; the **`ActionButton`** (icon,
@@ -473,7 +478,7 @@ top right (the module's list or a rare create: **Your foods**,
   dialog buttons). **No solid accent buttons on a tab**: the page's main
   action (Add food) is tinted too (`tintedButtonStyle`),
   so a button never outshouts the content. A tab's top bar button has
-  the same width on every tab (`tabAppBar`), and nothing else in the
+  the same width on every tab (`ScreenHeader`), and nothing else in the
   bar, so switching tabs moves nothing.
 - **Every card header has an icon** on a small tinted square
   (`IconBadge`), and every Settings row too: a page is scanned by its
@@ -781,8 +786,8 @@ guidance).
 - Leave out lines that only repeat what the screen already shows (no
   "No sets yet" above empty fields that obviously take sets).
 
-All spacing comes from the scale in `Spacing`
-(`lib/core/widgets/section_card.dart`). **Gaps inside a group are
+All spacing comes from the scale in `Space`
+(`lib/core/ui/tokens.dart`). **Gaps inside a group are
 always smaller than gaps between groups**, which is what makes the
 grouping visible without extra lines or boxes.
 
@@ -821,7 +826,7 @@ Fixed sizes:
   nap) has Save in its top bar; after Save the form closes and the new
   entry shows. A value logged on a tab (steps, weight, a set) is a
   field that **saves itself** when the typing is done: on Done or when
-  the focus leaves (`SaveOnLeaveField`, `CommitField`), never on every
+  the focus leaves (`EntryField`), never on every
   key, so half-typed numbers never reach the data. A check at the end
   of the field shows it is saved. No disabled "Saved" buttons.
 - **A failed save** shows "Not saved: …" at the bottom of the screen
@@ -906,30 +911,30 @@ Sources:
 ## 14. Template for a new module screen
 
 ```dart
-// In the landscape's world (see `iso_void.dart`), on a see-through
-// Scaffold, with FollowsToday mixed into the screen's State.
-IsoBackdrop(
-  child: Scaffold(
-    backgroundColor: Colors.transparent,
-    appBar: tabAppBar(
-      context,
-      title: const Text('Module name'),
+// The landscape and header on top, sections of rows below, with
+// FollowsToday mixed into the screen's State (see the Sleep screen).
+Scaffold(
+  body: LandscapePage(
+    headerHeight: ScreenHeader.heightFor(hasDay: true),
+    header: ScreenHeader(
+      title: 'Module name',
       day: shownDay,
       onDayChanged: showDay,
     ),
     body: ListenableBuilder(
       listenable: appState,
       builder: (context, _) => ListView(
-        padding: pagePadding,
+        padding: belowNavigationBar(
+          context,
+          const EdgeInsets.only(bottom: Space.x32),
+        ),
         children: [
-          SectionCard(
+          Section(
+            label: 'Section',
+            isFirst: true,
             children: [
-              CardHeader(
-                icon: Icons.some_icon,
-                title: 'Section',
-                action: HeaderAddButton(onPressed: addToSection),
-              ),
-              const NoteText('Nothing logged on this day.'),
+              ListRow(name: 'Something', trailing: Text('12')),
+              ListRow.action(name: 'Add something', onTap: addSomething),
             ],
           ),
         ],
