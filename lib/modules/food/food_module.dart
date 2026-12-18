@@ -19,7 +19,7 @@ import 'food_charts.dart';
 import 'food_demo.dart';
 import '../../core/number_input.dart';
 import '../../core/units.dart';
-import '../../core/widgets/settings_rows.dart';
+import '../../core/ui/section.dart';
 
 /// The food module, as seen by the core app.
 class FoodModule extends ZutsumiModule {
@@ -205,12 +205,11 @@ class _CalorieLimitField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final limit = BodyLog.of(appState).energyTargetOn(formatDate(today()));
-    return SettingsRow(
+    return ListRow(
       icon: Icons.local_fire_department_outlined,
-      title: 'Calorie limit',
-      subtitle: limit == null ? 'None' : formatEnergy(limit),
-      opensScreen: true,
-      isInset: false,
+      name: 'Calorie limit',
+      detail: limit == null ? 'None' : formatEnergy(limit),
+      opens: true,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) => NutrientGoalsScreen(appState: appState),

@@ -85,7 +85,12 @@ class ScreenHeader extends StatelessWidget {
     this.action,
     this.day,
     this.onDayChanged,
+    this.hasBack = false,
   });
+
+  /// Whether a back arrow comes before the title: for a screen opened
+  /// over another, such as Settings, rather than a tab.
+  final bool hasBack;
 
   /// The screen's name.
   final String title;
@@ -118,7 +123,10 @@ class ScreenHeader extends StatelessWidget {
           height: titleHeight,
           child: Row(
             children: [
-              const SizedBox(width: Space.x16),
+              if (hasBack)
+                BackButton(color: Palette.of(context).text1)
+              else
+                const SizedBox(width: Space.x16),
               Expanded(
                 child: Semantics(
                   header: true,

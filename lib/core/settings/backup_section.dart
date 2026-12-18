@@ -8,12 +8,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../save_or_show_error.dart';
+import '../ui/section.dart';
 import '../widgets/section_card.dart';
-import '../widgets/settings_rows.dart';
 
-/// "Back up now" and "Restore a backup". "Clear all data" is a card of
-/// its own at the bottom of Settings ([ClearDataSection]), away from
-/// these everyday buttons.
+/// "Back up now" and "Restore a backup", as two rows. "Clear all data"
+/// is a row of its own ([ClearDataSection]), away from these everyday
+/// ones.
 class BackupSection extends StatelessWidget {
   /// Creates the section.
   const BackupSection({super.key, required this.appState});
@@ -80,16 +80,16 @@ class BackupSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SettingsRow(
+        ListRow(
           icon: Icons.backup_outlined,
-          title: 'Back up now',
+          name: 'Back up now',
           onTap: () => _backUp(context),
         ),
-        const Divider(height: 1),
-        SettingsRow(
+        const RowDivider(),
+        ListRow(
           icon: Icons.settings_backup_restore,
-          title: 'Restore a backup',
-          opensScreen: true,
+          name: 'Restore a backup',
+          opens: true,
           onTap: () => _restore(context),
         ),
       ],
@@ -97,9 +97,9 @@ class BackupSection extends StatelessWidget {
   }
 }
 
-/// "Clear all data", with a sentence saying what it does. It sits in its
-/// own card at the very bottom of Settings, so it is never tapped by
-/// mistake on the way to a backup.
+/// "Clear all data", in the error color. It is the last row of the data
+/// section, apart from the backups, so it is never tapped by mistake on
+/// the way to one; a window says what it does before anything happens.
 class ClearDataSection extends StatelessWidget {
   /// Creates the section.
   const ClearDataSection({super.key, required this.appState});
@@ -154,9 +154,9 @@ class ClearDataSection extends StatelessWidget {
     if (appState.dataFolder == null) {
       return const NoteText('Choose a data folder first.');
     }
-    return SettingsRow(
+    return ListRow(
       icon: Icons.delete_outline,
-      title: 'Clear all data',
+      name: 'Clear all data',
       isDestructive: true,
       onTap: () => _clear(context),
     );

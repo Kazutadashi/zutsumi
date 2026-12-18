@@ -17,7 +17,7 @@ import '../body_log.dart';
 import '../bmr.dart';
 import 'sources_screen.dart';
 import 'weight_card.dart';
-import '../../../core/widgets/settings_rows.dart';
+import '../../../core/ui/section.dart';
 
 /// Three cards, top to bottom: about you (sex, year of birth, height);
 /// your weight today, with the last few weighings; and the daily
@@ -301,10 +301,10 @@ class BodySettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SettingsRow(
+    return ListRow(
       icon: Icons.person_outline,
-      title: 'Body and calories',
-      opensScreen: true,
+      name: 'Body and calories',
+      opens: true,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) => BodyScreen(appState: appState),

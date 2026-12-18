@@ -80,7 +80,7 @@ void main() {
 
     await tester.tap(find.text('Choose a data folder'));
     await tester.pumpAndSettle();
-    expect(find.text('Data folder'), findsOneWidget);
+    expect(find.text('DATA FOLDER'), findsOneWidget);
   });
 
   testWidgets('tapping a Home row opens its tab', (tester) async {
@@ -101,7 +101,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Data folder'), findsOneWidget);
+    expect(find.text('DATA FOLDER'), findsOneWidget);
   });
 
   testWidgets('with a data folder, the app opens on Home', (tester) async {

@@ -9,15 +9,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../modules/all_modules.dart';
 import '../about_screen.dart';
 import '../app_state.dart';
+import '../ui/screen_header.dart';
+import '../ui/section.dart';
+import '../ui/tokens.dart';
 import '../widgets/section_card.dart';
 import 'appearance_section.dart';
 import 'backup_section.dart';
 import 'data_usage_row.dart';
 import 'devices_section.dart';
-import '../widgets/buttons.dart';
-import '../widgets/settings_rows.dart';
 
-/// The settings screen.
+/// The settings screen: sections of rows, like every other screen.
 class SettingsScreen extends StatelessWidget {
   /// Creates the settings screen for [appState].
   const SettingsScreen({super.key, required this.appState});
@@ -27,123 +28,59 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasFolder = appState.dataFolder != null;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      // Rebuild whenever the app state changes, for example after the
-      // data folder was read again.
-      body: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) => ListView(
-          padding: belowNavigationBar(
-            context,
-            const EdgeInsets.fromLTRB(16, 4, 16, 24),
-          ),
-          children: [
-            if (appState.errorMessage != null)
-              _ErrorBanner(message: appState.errorMessage!),
-            // Grouped like the phone's own Settings: a small title, then
-            // one card of rows.
-            SettingsGroup(
-              title: 'Data folder',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(Spacing.medium),
-                  child: _DataFolderSection(appState: appState),
-                ),
-                if (appState.dataFolder != null) ...[
-                  BackupSection(appState: appState),
-                  ClearDataSection(appState: appState),
-                ],
-              ],
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: const ScreenHeader(title: 'Settings', hasBack: true),
+        // Rebuild whenever the app state changes, for example after the
+        // data folder was read again.
+        body: ListenableBuilder(
+          listenable: appState,
+          builder: (context, _) => ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
             ),
-            // Rows that modules add, such as Food's body details.
-            if (appState.dataFolder != null && _moduleRows().isNotEmpty)
-              SettingsGroup(title: 'Body', children: _moduleRows()),
-            SettingsGroup(
-              title: 'Appearance',
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(Spacing.medium),
-                  child: AppearanceSection(appState: appState),
+            children: [
+              if (appState.errorMessage != null)
+                ProblemRow(appState.errorMessage!),
+              _DataFolderSection(appState: appState),
+              if (hasFolder)
+                Section(
+                  label: 'Backups',
+                  children: [
+                    BackupSection(appState: appState),
+                    ClearDataSection(appState: appState),
+                  ],
                 ),
-              ],
-            ),
-            SettingsGroup(
-              title: 'Devices',
-              children: [
-                Padding(
-                  // The same margin all round as the other cards, so
-                  // the header's button lines up with theirs.
-                  padding: const EdgeInsets.fromLTRB(
-                    Spacing.medium,
-                    Spacing.small,
-                    Spacing.medium,
-                    Spacing.medium,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      CardHeader(
-                        icon: Icons.smartphone,
-                        title: 'This device',
-                        action: appState.settings == null
-                            ? null
-                            : ActionButton(
-                                icon: Icons.edit_outlined,
-                                label: 'Edit',
-                                onPressed: () => _renameDevice(context),
-                              ),
+              // Rows that modules add, such as Food's body details.
+              if (hasFolder && _moduleRows().isNotEmpty)
+                Section(label: 'Body', children: _moduleRows()),
+              AppearanceSection(appState: appState),
+              _ThisDeviceSection(
+                appState: appState,
+                onRename: () => _renameDevice(context),
+              ),
+              DevicesSection(appState: appState),
+              Section(
+                label: 'More',
+                children: [
+                  _DemoRow(appState: appState),
+                  ListRow(
+                    icon: Icons.info_outline,
+                    name: 'About Zutsumi',
+                    opens: true,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const AboutScreen(),
                       ),
-                      _ThisDeviceSection(appState: appState),
-                    ],
-                  ),
-                ),
-                Padding(
-                  // The same margin all round as the other cards, so
-                  // the header's button lines up with theirs.
-                  padding: const EdgeInsets.fromLTRB(
-                    Spacing.medium,
-                    Spacing.small,
-                    Spacing.medium,
-                    Spacing.medium,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      CardHeader(
-                        icon: Icons.devices,
-                        title: 'All devices',
-                        action: appState.dataFolder == null
-                            ? null
-                            : ActionButton(
-                                icon: Icons.refresh,
-                                label: 'Refresh',
-                                onPressed: appState.reloadEvents,
-                              ),
-                      ),
-                      DevicesSection(appState: appState),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SettingsGroup(
-              title: 'More',
-              children: [
-                _DemoSection(appState: appState),
-                SettingsRow(
-                  icon: Icons.info_outline,
-                  title: 'About Zutsumi',
-                  opensScreen: true,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (context) => const AboutScreen(),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -180,7 +117,8 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-/// Shows the data folder and lets the user choose another one.
+/// The Data folder section: the folder in use, a way to choose
+/// another, and how much room the data takes.
 class _DataFolderSection extends StatefulWidget {
   const _DataFolderSection({required this.appState});
 
@@ -212,83 +150,115 @@ class _DataFolderSectionState extends State<_DataFolderSection> {
   @override
   Widget build(BuildContext context) {
     final appState = widget.appState;
-    final hasFolder = appState.dataFolderDescription != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final folder = appState.dataFolderDescription;
+    final String chooseWord;
+    if (appState.isAndroid) {
+      chooseWord = folder == null ? 'Choose folder' : 'Change folder';
+    } else {
+      chooseWord = folder == null
+          ? 'Use this folder'
+          : 'Use this folder instead';
+    }
+    return Section(
+      label: 'Data folder',
+      isFirst: true,
       children: [
-        InfoText(
-          label: 'Current folder',
-          text: appState.dataFolderDescription ?? 'None chosen yet',
+        ListRow(
+          icon: Icons.folder_outlined,
+          name: folder ?? 'None chosen yet',
+          isMuted: folder == null,
+        ),
+        // On Linux, the user types or pastes the folder's path.
+        if (!appState.isAndroid)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Space.x16,
+              Space.x4,
+              Space.x16,
+              Space.x8,
+            ),
+            child: TextField(
+              controller: _pathField,
+              decoration: InputDecoration(
+                labelText: 'Folder path, for example /path/to/data',
+                errorText: _problem,
+              ),
+              onSubmitted: (_) => _useTypedPath(),
+            ),
+          ),
+        ListRow.action(
+          icon: Icons.folder_open,
+          name: chooseWord,
+          onTap: appState.isAndroid
+              ? appState.chooseAndroidDataFolder
+              : _useTypedPath,
         ),
         // How much room the files take, so a full sync quota or phone
         // is never a mystery.
-        if (hasFolder) ...[
-          const SizedBox(height: 12),
-          DataUsageRow(appState: appState),
-        ],
-        const SizedBox(height: 16),
-        // On Linux, the user types or pastes the folder's path.
-        if (!appState.isAndroid) ...[
-          TextField(
-            controller: _pathField,
-            decoration: InputDecoration(
-              labelText: 'Folder path, for example /path/to/data',
-              errorText: _problem,
-            ),
-            onSubmitted: (_) => _useTypedPath(),
-          ),
-          const SizedBox(height: 12),
-        ],
-        // The main button the first time. Once a folder is in use,
-        // changing it is rare, so the button is quieter.
-        if (hasFolder)
-          FilledButton.tonalIcon(
-            onPressed: appState.isAndroid
-                ? appState.chooseAndroidDataFolder
-                : _useTypedPath,
-            icon: const Icon(Icons.folder_open),
-            label: Text(
-              appState.isAndroid ? 'Change folder' : 'Use this folder instead',
-            ),
-          )
-        else
-          FilledButton.icon(
-            onPressed: appState.isAndroid
-                ? appState.chooseAndroidDataFolder
-                : _useTypedPath,
-            icon: const Icon(Icons.folder_open),
-            label: Text(
-              appState.isAndroid ? 'Choose folder' : 'Use this folder',
-            ),
-          ),
+        if (folder != null) DataUsageRow(appState: appState),
       ],
     );
   }
 }
 
-/// This device's name, id and event file, as information.
+/// The This device section: its name (pressed, renamed) and its id,
+/// which can be selected and copied.
 class _ThisDeviceSection extends StatelessWidget {
-  const _ThisDeviceSection({required this.appState});
+  const _ThisDeviceSection({required this.appState, required this.onRename});
 
   final AppState appState;
+
+  /// Called when the name is pressed.
+  final VoidCallback onRename;
 
   @override
   Widget build(BuildContext context) {
     final settings = appState.settings;
-    if (settings == null) {
-      return const NoteText('Settings could not be loaded.');
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    final type = TypeScale.of(context);
+    final palette = Palette.of(context);
+    return Section(
+      label: 'This device',
       children: [
-        InfoText(label: 'Name', text: settings.deviceName),
-        const SizedBox(height: 12),
-        InfoText(
-          label: 'Device id',
-          text: settings.deviceId,
-          isSelectable: true,
-          isSmallPrint: true,
-        ),
+        if (settings == null)
+          const ListRow(name: 'Settings could not be loaded', isMuted: true)
+        else ...[
+          ListRow(
+            name: 'Name',
+            onTap: onRename,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(settings.deviceName, style: type.body),
+                const SizedBox(width: Space.x8),
+                Icon(
+                  Icons.edit_outlined,
+                  size: 18,
+                  color: palette.text3,
+                  semanticLabel: 'Rename',
+                ),
+              ],
+            ),
+          ),
+          // A long id: on a line of its own under its name, wrapping
+          // rather than shrinking, and selectable to copy.
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Space.x16,
+              vertical: Space.x12,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Device id', style: type.body),
+                const SizedBox(height: Space.x4),
+                SelectableText(
+                  settings.deviceId,
+                  style: type.mono.copyWith(color: palette.text2),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -343,44 +313,24 @@ class _RenameDialogState extends State<_RenameDialog> {
   }
 }
 
-/// A box at the top of the screen showing the latest error.
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(top: 12),
-      color: colors.errorContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text(message, style: TextStyle(color: colors.onErrorContainer)),
-      ),
-    );
-  }
-}
-
 /// Starting and leaving the demo.
-class _DemoSection extends StatelessWidget {
-  const _DemoSection({required this.appState});
+class _DemoRow extends StatelessWidget {
+  const _DemoRow({required this.appState});
 
   final AppState appState;
 
   @override
   Widget build(BuildContext context) {
     if (appState.isDemo) {
-      return SettingsRow(
+      return ListRow(
         icon: Icons.logout,
-        title: 'Back to my data',
+        name: 'Back to my data',
         onTap: appState.endDemo,
       );
     }
-    return SettingsRow(
+    return ListRow(
       icon: Icons.science_outlined,
-      title: 'Show example data',
+      name: 'Show example data',
       onTap: () async {
         await startDemo(appState);
         if (context.mounted) {

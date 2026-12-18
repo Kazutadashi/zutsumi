@@ -111,6 +111,7 @@ class ListRow extends StatelessWidget {
     this.onLongPress,
     this.opens = false,
     this.isMuted = false,
+    this.isDestructive = false,
   }) : isAction = false;
 
   /// Creates an action row: [icon] and [name] in the accent.
@@ -124,6 +125,7 @@ class ListRow extends StatelessWidget {
        onLongPress = null,
        opens = false,
        isMuted = false,
+       isDestructive = false,
        isAction = true;
 
   /// A small icon before the name, if any.
@@ -154,6 +156,11 @@ class ListRow extends StatelessWidget {
   /// Whether this is an action row.
   final bool isAction;
 
+  /// Whether pressing it destroys data, such as Clear all data: then
+  /// its icon and name are in the error color, so it is never mistaken
+  /// for an everyday row.
+  final bool isDestructive;
+
   @override
   Widget build(BuildContext context) {
     final type = TypeScale.of(context);
@@ -161,7 +168,9 @@ class ListRow extends StatelessWidget {
     final icon = this.icon;
     final detail = this.detail;
     final trailing = this.trailing;
-    final nameColor = isAction
+    final nameColor = isDestructive
+        ? palette.error
+        : isAction
         ? palette.accent
         : isMuted
         ? palette.text3
@@ -184,7 +193,11 @@ class ListRow extends StatelessWidget {
                 Icon(
                   icon,
                   size: 20,
-                  color: isAction ? palette.accent : palette.text2,
+                  color: isDestructive
+                      ? palette.error
+                      : isAction
+                      ? palette.accent
+                      : palette.text2,
                 ),
                 const SizedBox(width: Space.x12),
               ],
@@ -206,7 +219,8 @@ class ListRow extends StatelessWidget {
                       Text(
                         detail,
                         style: type.small,
-                        maxLines: 1,
+                        // Two lines with large text, rather than cut.
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                   ],
@@ -317,6 +331,40 @@ class Figure extends StatelessWidget {
         ],
       ),
       maxLines: 1,
+    );
+  }
+}
+
+/// A problem the user should know about, as a row: a warning mark and
+/// the words, in the error color, wrapping rather than cut off.
+class ProblemRow extends StatelessWidget {
+  /// Creates the row saying [text].
+  const ProblemRow(this.text, {super.key});
+
+  /// What is wrong.
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final error = Palette.of(context).error;
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.x16,
+        vertical: Space.x12,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.warning_amber, size: 20, color: error),
+          const SizedBox(width: Space.x12),
+          Expanded(
+            child: Text(
+              text,
+              style: TypeScale.of(context).body.copyWith(color: error),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

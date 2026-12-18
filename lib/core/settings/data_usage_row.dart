@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// How much room the data takes, for the Data folder card in Settings.
+/// How much room the data takes, for the Data folder section of
+/// Settings.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../events/data_usage.dart';
-import '../widgets/section_card.dart';
+import '../ui/section.dart';
 
-/// A small table of sizes: the event files, the backups, and both
-/// together under a line. Names sit at the left and sizes at the right,
-/// so the numbers line up like a sum on paper.
+/// How much room the data takes, as three rows: the event files, the
+/// backups, and both together. The sizes sit at the right, so they line
+/// up like a sum on paper.
 ///
 /// It measures the folder when it first appears, and again whenever the
 /// data was read again or something new was saved.
 class DataUsageRow extends StatefulWidget {
-  /// Creates the row for [appState]'s data folder.
+  /// Creates the rows for [appState]'s data folder.
   const DataUsageRow({super.key, required this.appState});
 
   /// The app-wide state, holding the data folder.
@@ -50,17 +51,24 @@ class _DataUsageRowState extends State<DataUsageRow> {
       future: _usage,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return const NoteText('Could not measure the data folder.');
+          return const ListRow(
+            name: 'Could not measure the data folder',
+            isMuted: true,
+          );
         }
         final usage = snapshot.data;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const FieldLabel('Space used'),
-            _SizeLine(label: 'Events', bytes: usage?.eventBytes),
-            _SizeLine(label: 'Backups', bytes: usage?.backupBytes),
-            const Divider(height: 9),
-            _SizeLine(label: 'Total', bytes: usage?.totalBytes, isTotal: true),
+            _SizeRow(name: 'Events', bytes: usage?.eventBytes),
+            const RowDivider(),
+            _SizeRow(name: 'Backups', bytes: usage?.backupBytes),
+            const RowDivider(),
+            _SizeRow(
+              name: 'Space used',
+              bytes: usage?.totalBytes,
+              isTotal: true,
+            ),
           ],
         );
       },
@@ -68,34 +76,33 @@ class _DataUsageRowState extends State<DataUsageRow> {
   }
 }
 
-/// One line of the table: a name at the left, its size at the right.
-class _SizeLine extends StatelessWidget {
-  const _SizeLine({
-    required this.label,
+/// One size: its name at the left, the size at the right.
+class _SizeRow extends StatelessWidget {
+  const _SizeRow({
+    required this.name,
     required this.bytes,
     this.isTotal = false,
   });
 
-  final String label;
+  final String name;
 
-  /// The size, or null while it is being measured.
+  /// The size, or null while it is being measured (an em dash).
   final int? bytes;
 
-  /// Whether this is the sum, shown a little bolder.
+  /// Whether this is the sum: its figure bright, the parts' quiet.
   final bool isTotal;
 
   @override
   Widget build(BuildContext context) {
     final bytes = this.bytes;
-    final style = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(fontWeight: isTotal ? FontWeight.w600 : null);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: style)),
-          Text(bytes == null ? '…' : formatBytes(bytes), style: style),
-        ],
+    // "4.6 MB": the number, then the unit.
+    final parts = bytes == null ? null : formatBytes(bytes).split(' ');
+    return ListRow(
+      name: name,
+      trailing: Figure(
+        number: parts?.first,
+        unit: parts?.last,
+        isQuiet: !isTotal,
       ),
     );
   }

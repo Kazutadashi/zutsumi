@@ -10,11 +10,13 @@ import '../app_state.dart';
 import '../dates.dart';
 import '../events/event_log.dart';
 import '../storage/data_folder.dart';
-import '../widgets/section_card.dart';
+import '../ui/section.dart';
+import '../ui/tokens.dart';
 
-/// Shows every device that has written events, with the time of its
-/// latest event, so the user can tell whether sync has caught up. (The
-/// Refresh button is in the card's header, on the settings screen.)
+/// The Devices section: every device that has written events, with the
+/// time of its latest event, so the user can tell whether sync has
+/// caught up; any problems found while reading; and a row to read the
+/// folder again.
 class DevicesSection extends StatefulWidget {
   /// Creates the section.
   const DevicesSection({super.key, required this.appState});
@@ -34,81 +36,73 @@ class _DevicesSectionState extends State<DevicesSection> {
   Widget build(BuildContext context) {
     final appState = widget.appState;
     final eventLog = appState.eventLog;
-    if (appState.dataFolder == null) {
-      return const NoteText('Choose a data folder first.');
-    }
-    if (eventLog == null) {
-      return const NoteText('Reading the data folder…');
+    if (appState.dataFolder == null || eventLog == null) {
+      return Section(
+        label: 'Devices',
+        children: [
+          ListRow(
+            name: appState.dataFolder == null
+                ? 'Choose a data folder first'
+                : 'Reading the data folder…',
+            isMuted: true,
+          ),
+        ],
+      );
     }
 
     final thisDeviceId = appState.settings?.deviceId;
+    final unused = appState.settings?.unusedDeviceIds ?? const <String>{};
     final devices = eventLog.lastSeenByDevice.values.toList()
       // Most recently seen first.
       ..sort(
         (first, second) =>
             second.latestRecordedAtUtc.compareTo(first.latestRecordedAtUtc),
       );
+    final count = eventLog.events.length;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Section(
+      label: 'Devices',
+      figure: '$count ${count == 1 ? 'event' : 'events'}',
       children: [
-        if (devices.isEmpty) const NoteText('No events yet, from any device.'),
+        if (devices.isEmpty)
+          const ListRow(name: 'No events yet', isMuted: true),
         for (final device in devices)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: InfoText(
-                        label: device.deviceId == thisDeviceId
-                            ? 'This device'
-                            : 'Other device',
-                        text: device.deviceName,
-                      ),
-                    ),
-                    // Only another device can be removed: an old install
-                    // or a test one. This one is where the app runs.
-                    if (device.deviceId != thisDeviceId)
-                      TextButton(
-                        onPressed: () => _remove(
-                          device.deviceId,
-                          device.deviceName,
-                          eventLog,
-                        ),
-                        child: const Text('Remove…'),
-                      ),
-                  ],
-                ),
-                NoteText(
-                  'Last event '
-                  '${formatDateAndTime(device.latestRecordedAtUtc)}',
-                ),
-                // A device marked as no longer in use (from Home's
-                // warning) says so, with a way to undo it.
-                if (appState.settings?.unusedDeviceIds.contains(
+          ListRow(
+            icon: device.deviceId == thisDeviceId
+                ? Icons.smartphone
+                : Icons.devices_other,
+            name: device.deviceName,
+            detail: [
+              if (device.deviceId == thisDeviceId) 'This device',
+              'Last ${formatDateAndTime(device.latestRecordedAtUtc)}',
+              if (unused.contains(device.deviceId)) 'not in use',
+            ].join('  ·  '),
+            // Only another device can be removed: an old install or a
+            // test one. This one is where the app runs. A device marked
+            // as no longer in use (from Home's warning) can be marked
+            // back.
+            trailing: device.deviceId == thisDeviceId
+                ? null
+                : unused.contains(device.deviceId)
+                ? TextButton(
+                    onPressed: () => appState.setDeviceUnused(
                       device.deviceId,
-                    ) ??
-                    false)
-                  Row(
-                    children: [
-                      const Expanded(child: NoteText('No longer in use.')),
-                      TextButton(
-                        onPressed: () => appState.setDeviceUnused(
-                          device.deviceId,
-                          isUnused: false,
-                        ),
-                        child: const Text('Still in use'),
-                      ),
-                    ],
+                      isUnused: false,
+                    ),
+                    child: const Text('Still in use'),
+                  )
+                : TextButton(
+                    onPressed: () =>
+                        _remove(device.deviceId, device.deviceName, eventLog),
+                    child: const Text('Remove…'),
                   ),
-              ],
-            ),
           ),
-        NoteText('${eventLog.events.length} events in total.'),
         ..._warnings(eventLog),
+        ListRow.action(
+          icon: Icons.refresh,
+          name: 'Read the folder again',
+          onTap: appState.reloadEvents,
+        ),
       ],
     );
   }
@@ -165,59 +159,47 @@ class _DevicesSectionState extends State<DevicesSection> {
     }
   }
 
-  /// Warnings the user should know about. Nothing is ever hidden: every
-  /// skipped line can be listed.
+  /// Warnings the user should know about, one row each, in the error
+  /// color. Nothing is ever hidden: every skipped line can be listed.
   List<Widget> _warnings(EventLog eventLog) {
     final problemCount = eventLog.problems.length;
     return [
       if (eventLog.newerVersionEventCount > 0)
-        _spaced(
-          ProblemText(
-            '${eventLog.newerVersionEventCount} events were written by a '
-            'newer version of Zutsumi. Update this app to see them.',
-          ),
+        ProblemRow(
+          '${eventLog.newerVersionEventCount} events from a newer version '
+          'of Zutsumi: update to see them',
         ),
       if (eventLog.futureEventCount > 0)
-        _spaced(
-          ProblemText(
-            '${eventLog.futureEventCount} events are dated in the future. '
-            "One of your devices' clocks may be wrong.",
-          ),
+        ProblemRow(
+          '${eventLog.futureEventCount} events dated in the future: a '
+          "device's clock may be wrong",
         ),
       if (problemCount > 0) ...[
-        _spaced(
-          ProblemText(
-            problemCount == 1
-                ? '1 line could not be read and was skipped. The file was '
-                      'not changed.'
-                : '$problemCount lines could not be read and were skipped. '
-                      'The files were not changed.',
-          ),
+        ProblemRow(
+          problemCount == 1
+              ? '1 line could not be read and was skipped; the file was '
+                    'not changed'
+              : '$problemCount lines could not be read and were skipped; '
+                    'the files were not changed',
         ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            // No inner padding, so the button lines up with the text.
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 48),
-            ),
-            onPressed: () =>
-                setState(() => _isShowingProblems = !_isShowingProblems),
-            child: Text(_isShowingProblems ? 'Hide details' : 'Show details'),
-          ),
+        ListRow.action(
+          icon: _isShowingProblems ? Icons.expand_less : Icons.expand_more,
+          name: _isShowingProblems ? 'Hide the lines' : 'Show the lines',
+          onTap: () => setState(() => _isShowingProblems = !_isShowingProblems),
         ),
         if (_isShowingProblems)
           for (final problem in eventLog.problems)
             Padding(
-              padding: const EdgeInsets.only(bottom: 4),
-              child: NoteText(problem.toString()),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Space.x16,
+                vertical: Space.x8,
+              ),
+              child: Text(
+                problem.toString(),
+                style: TypeScale.of(context).mono,
+              ),
             ),
       ],
     ];
   }
 }
-
-/// Puts a little space above a warning.
-Widget _spaced(Widget child) =>
-    Padding(padding: const EdgeInsets.only(top: 12), child: child);
