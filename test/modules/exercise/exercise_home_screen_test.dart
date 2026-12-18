@@ -390,7 +390,7 @@ void main() {
       ),
     );
     expect(
-      tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).value,
+      tester.widget<Checkbox>(find.byType(Checkbox)).value,
       isFalse,
     );
     await tester.tap(find.text('With weight'));
@@ -437,7 +437,7 @@ void main() {
       screen: (_) => ExerciseFormScreen(appState: appState),
     );
     await tester.enterText(
-      find.widgetWithText(TextField, 'Description'),
+      find.byType(TextField).at(1),
       'Watch https://example.com/how-to first.',
     );
     await tester.pump();
@@ -467,8 +467,8 @@ void main() {
       expect(find.text('Mon'), findsOneWidget);
       expect(find.text('Sun'), findsOneWidget);
       // Save needs a name.
-      final save = find.widgetWithText(FilledButton, 'Save');
-      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      final save = find.widgetWithText(TextButton, 'Save');
+      expect(tester.widget<TextButton>(save).onPressed, isNull);
 
       await tester.enterText(find.byType(TextField).first, 'Plank');
       await tester.tap(find.text('Seconds'));

@@ -455,7 +455,8 @@ class TextEntryRow extends StatelessWidget {
         isDense: true,
         hintText: hint,
         hintMaxLines: maxLines,
-        hintStyle: type.body.copyWith(color: palette.text3),
+        // text2, not text3: an example in words must stay readable.
+        hintStyle: type.body.copyWith(color: palette.text2),
         filled: false,
         // At least a finger tall: 14 + a line + 14.
         contentPadding: const EdgeInsets.symmetric(vertical: 14),

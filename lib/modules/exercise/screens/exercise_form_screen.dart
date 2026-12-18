@@ -3,23 +3,25 @@
 /// The exercise builder: an exercise's attributes, each on its own row.
 library;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/links.dart';
-import '../../../core/theme.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/discard_guard.dart';
 import '../../../core/widgets/link_buttons.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/choice_tabs.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../exercise.dart';
 import '../exercise_actions.dart';
 import '../exercise_goal.dart';
 import '../exercise_log.dart';
 import 'delete_exercise.dart';
-import '../../../core/widgets/buttons.dart';
 
 /// The exercise as a list of attributes: a label column on the left
 /// (Name, Description, Unit, then the goal's Sets, Per set and Days) and
@@ -190,136 +192,136 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   @override
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
-    final textTheme = Theme.of(context).textTheme;
     final hasName = _nameField.text.trim().isNotEmpty;
+    final perSet = _unit == MeasuredIn.reps ? 'Reps per set' : 'Seconds per set';
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close without saving',
-            icon: const Icon(Icons.close),
-            // Through the discard guard, like the back button.
-            onPressed: () => Navigator.of(context).maybePop(),
+        body: LandscapePage(
+          headerHeight: ScreenHeader.heightFor(hasDay: false),
+          header: ScreenHeader(
+            title: exercise?.name ?? 'New exercise',
+            hasBack: true,
+            action: HeaderSaveButton(onPressed: hasName ? _save : null),
           ),
-          title: Text(exercise?.name ?? 'New exercise'),
-          actions: [AppBarSaveButton(onPressed: hasName ? _save : null)],
-        ),
-        body: ListView(
-          padding: belowNavigationBar(context, const EdgeInsets.all(16)),
-          // The same layout as every form: fields on the page with their
-          // labels on the border, a small label over each choice.
-          children: [
-            TextField(
-              controller: _nameField,
-              autofocus: exercise == null,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Name'),
+          body: ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
             ),
-            const SizedBox(height: Spacing.medium),
-            TextField(
-              controller: _descriptionField,
-              textCapitalization: TextCapitalization.sentences,
-              minLines: 2,
-              maxLines: 5,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-                // How to name a link, shown as an example.
-                helperText: '[Back stretches](https://…)',
+            children: [
+              // What the exercise is, and how it is counted.
+              Section(
+                label: 'Exercise',
+                isFirst: true,
+                children: [
+                  TextEntryRow(
+                    name: 'Name',
+                    controller: _nameField,
+                    autofocus: exercise == null,
+                    // Redraw: Save needs a name.
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  TextEntryRow(
+                    name: 'Description',
+                    controller: _descriptionField,
+                    // How to name a link, shown as an example.
+                    hint: '[Back stretches](https://…)',
+                    maxLines: 5,
+                  ),
+                  // Every link in the description, each opening it in
+                  // the browser: a video or a guide on how it is done.
+                  ListenableBuilder(
+                    listenable: _descriptionField,
+                    builder: (context, _) {
+                      final links = findLinks(_descriptionField.text);
+                      return links.isEmpty
+                          ? const SizedBox.shrink()
+                          : Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Space.x16,
+                              ),
+                              child: LinkButtons(links: links),
+                            );
+                    },
+                  ),
+                  ChoiceRow<MeasuredIn>(
+                    name: 'Unit',
+                    choices: const [
+                      (MeasuredIn.reps, 'Reps'),
+                      (MeasuredIn.seconds, 'Seconds'),
+                    ],
+                    selected: _unit,
+                    onChanged: (unit) => setState(() => _unit = unit),
+                  ),
+                  // A weight field beside each set's reps on the Exercise
+                  // tab. A square check box: the app has no round shapes.
+                  ListRow(
+                    name: 'With weight',
+                    onTap: () => setState(() => _withWeight = !_withWeight),
+                    trailing: Checkbox(
+                      value: _withWeight,
+                      semanticLabel: 'With weight',
+                      onChanged: (value) =>
+                          setState(() => _withWeight = value ?? false),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            // Every link in the description, as a row that opens it in
-            // the browser: a video or a guide on how it is done.
-            ListenableBuilder(
-              listenable: _descriptionField,
-              builder: (context, _) => Padding(
-                padding: const EdgeInsets.only(top: Spacing.small),
-                child: LinkButtons(links: findLinks(_descriptionField.text)),
-              ),
-            ),
-            const SizedBox(height: Spacing.screen),
-            const FieldLabel('Unit'),
-            SegmentedButton<MeasuredIn>(
-              expandedInsets: EdgeInsets.zero,
-              segments: const [
-                ButtonSegment(value: MeasuredIn.reps, label: Text('Reps')),
-                ButtonSegment(
-                  value: MeasuredIn.seconds,
-                  label: Text('Seconds'),
-                ),
-              ],
-              selected: {_unit},
-              onSelectionChanged: (choice) =>
-                  setState(() => _unit = choice.single),
-            ),
-            // A weight field beside each set's reps on the Exercise tab.
-            // A square check box, not a round switch: the app has no
-            // round shapes.
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('With weight'),
-              value: _withWeight,
-              onChanged: (value) =>
-                  setState(() => _withWeight = value ?? false),
-            ),
-            const SizedBox(height: Spacing.medium),
-            Text('Goal', style: textTheme.titleMedium),
-            const SizedBox(height: Spacing.medium),
-            // Sets and the reps (or seconds) of each, side by side, as
-            // the goal reads: 3 sets of 10.
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _Stepper(
+              // The goal, as it reads: 3 sets of 10, on these days.
+              Section(
+                label: 'Goal',
+                children: [
+                  _StepperRow(
                     field: _setsField,
                     label: 'Sets',
                     onNudge: (by) => _nudge(_setsField, by),
                   ),
-                ),
-                const SizedBox(width: Spacing.medium),
-                Expanded(
-                  child: _Stepper(
+                  _StepperRow(
                     field: _perSetField,
-                    label: _unit == MeasuredIn.reps
-                        ? 'Reps per set'
-                        : 'Seconds per set',
+                    label: perSet,
                     onNudge: (by) => _nudge(
                       _perSetField,
                       _unit == MeasuredIn.reps ? by : by * 5,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: Spacing.screen),
-            const FieldLabel('Days'),
-            Row(
-              children: [
-                for (var day = 1; day <= 7; day++) ...[
-                  if (day > 1) const SizedBox(width: 6),
-                  Expanded(child: _dayButton(day)),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Row(
+                      children: [
+                        for (var day = 1; day <= 7; day++) ...[
+                          if (day > 1) const SizedBox(width: Space.x4),
+                          Expanded(child: _dayButton(day)),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (_problem != null) ProblemRow(_problem!),
                 ],
-              ],
-            ),
-            if (_problem != null) ...[
-              const SizedBox(height: Spacing.small),
-              ProblemText(_problem!),
+              ),
+              if (exercise != null)
+                Section(
+                  label: 'This exercise',
+                  children: [
+                    ListRow(
+                      icon: Icons.delete_outline,
+                      name: 'Delete exercise',
+                      isDestructive: true,
+                      onTap: _delete,
+                    ),
+                  ],
+                ),
             ],
-            if (exercise != null) ...[
-              const SizedBox(height: 24),
-              DeleteButton(label: 'Delete exercise', onPressed: _delete),
-            ],
-          ],
+          ),
         ),
       ),
     );
   }
 
-  /// A day of the week, picked or not: filled when picked, outlined when
-  /// not, with its short name.
+  /// A day of the week, picked or not: a square filled in the accent
+  /// when picked, outlined when not, with its short name.
   Widget _dayButton(int day) {
-    final colors = Theme.of(context).colorScheme;
+    final palette = Palette.of(context);
     final isPicked = _days.contains(day);
     return Semantics(
       selected: isPicked,
@@ -327,26 +329,24 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
       label: fullWeekdayNames[day - 1],
       excludeSemantics: true,
       child: Material(
-        color: isPicked ? colors.primary : Colors.transparent,
+        color: isPicked ? palette.accent : Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(controlRadius),
-          side: BorderSide(color: isPicked ? colors.primary : colors.outline),
+          side: BorderSide(color: isPicked ? palette.accent : palette.text3),
         ),
         child: InkWell(
-          borderRadius: BorderRadius.circular(controlRadius),
           onTap: () => setState(() {
             if (!_days.remove(day)) {
               _days.add(day);
             }
           }),
           child: SizedBox(
-            height: 44,
+            height: Space.row,
             child: Center(
               child: FittedBox(
                 child: Text(
                   shortWeekdayNames[day - 1],
-                  style: TextStyle(
-                    color: isPicked ? colors.onPrimary : colors.onSurface,
+                  style: TypeScale.of(context).body.copyWith(
+                    color: isPicked ? palette.onAccent : palette.text1,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -370,10 +370,10 @@ const List<String> fullWeekdayNames = [
   'Sunday',
 ];
 
-/// A number with − and + on either side, all in one outlined box, its
-/// label above: a compact stepper. The number can also be typed.
-class _Stepper extends StatelessWidget {
-  const _Stepper({
+/// A whole number to type, as a row: its [label], then − and + on
+/// either side of the number, to step it without the keyboard.
+class _StepperRow extends StatelessWidget {
+  const _StepperRow({
     required this.field,
     required this.label,
     required this.onNudge,
@@ -385,52 +385,32 @@ class _Stepper extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FieldLabel(label),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            color: colors.surfaceContainer,
-            borderRadius: BorderRadius.circular(controlRadius),
-            border: Border.all(color: colors.outline.withValues(alpha: 0.6)),
+    final color = Palette.of(context).text2;
+    return ListRow(
+      name: label,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: '$label: fewer',
+            color: color,
+            onPressed: () => onNudge(-1),
+            icon: const Icon(Icons.remove),
           ),
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: '$label: fewer',
-                onPressed: () => onNudge(-1),
-                icon: const Icon(Icons.remove),
-              ),
-              Expanded(
-                child: Semantics(
-                  label: label,
-                  child: TextField(
-                    controller: field,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.titleMedium,
-                    // The box around all three is the field's outline.
-                    decoration: const InputDecoration(
-                      filled: false,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: '$label: more',
-                onPressed: () => onNudge(1),
-                icon: const Icon(Icons.add),
-              ),
-            ],
+          NumberEntry(
+            controller: field,
+            width: 56,
+            allowsDecimals: false,
+            semanticLabel: label,
           ),
-        ),
-      ],
+          IconButton(
+            tooltip: '$label: more',
+            color: color,
+            onPressed: () => onNudge(1),
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
     );
   }
 }
