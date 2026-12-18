@@ -132,3 +132,14 @@ String? checkInBedTimes(DateTime? wentToBed, DateTime? fellAsleep) {
   }
   return null;
 }
+
+/// A duration as a figure's parts: hours and minutes, `6` h `32` min;
+/// minutes alone under an hour.
+List<(String, String)> durationParts(Duration duration) {
+  final hours = duration.inHours;
+  final minutes = duration.inMinutes % 60;
+  return [
+    if (hours > 0) ('$hours', 'h'),
+    (hours > 0 ? minutes.toString().padLeft(2, '0') : '$minutes', 'min'),
+  ];
+}

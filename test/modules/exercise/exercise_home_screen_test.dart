@@ -521,8 +521,8 @@ void main() {
     });
   });
 
-  testWidgets('the list shows goals and days, and deletes', (tester) async {
-    final ids = await setUpExercises(
+  testWidgets('the list shows goals and days, and opens one', (tester) async {
+    await setUpExercises(
       tester,
       ['Push-up', 'Squat'],
       goals: {
@@ -534,14 +534,11 @@ void main() {
 
     expect(find.text('3 × 20 reps'), findsOneWidget);
     expect(find.text('Mon'), findsOneWidget);
-    await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Delete Squat'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
+    // Pressed, a row opens the exercise, which is also where it is
+    // deleted.
+    await tester.tap(find.text('Squat'));
     await tester.pumpAndSettle();
-    expect(currentLog().exercises[ids['Squat']]!.isDeleted, isTrue);
-    expect(find.text('Squat'), findsNothing);
-    expect(find.text('Deleted Squat.'), findsOneWidget);
+    expect(find.text('Delete exercise'), findsOneWidget);
   });
 
   testWidgets('steps come first on the tracker', (tester) async {

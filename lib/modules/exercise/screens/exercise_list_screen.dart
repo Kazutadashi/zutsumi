@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Every exercise, with its goal and days, to open or delete.
+/// Every exercise, with its goal and days, to open.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../exercise.dart';
 import '../exercise_log.dart';
-import 'delete_exercise.dart';
 import 'exercise_form_screen.dart';
 
-/// The list of exercises: name, goal and days. Pressing one opens it in
-/// [ExerciseFormScreen]; the bin deletes it (its sets stay in the data);
-/// "New exercise" makes another.
+/// The list of exercises: name, goal and days, one row each, like the
+/// rows on every tab. Pressing one opens it in [ExerciseFormScreen],
+/// which can also delete it (its sets stay in the data); "New
+/// exercise", the last row, makes another.
 class ExerciseListScreen extends StatelessWidget {
   /// Creates the screen.
   const ExerciseListScreen({super.key, required this.appState});
@@ -35,60 +38,75 @@ class ExerciseListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Exercises')),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'new-exercise',
-        onPressed: () => _open(context, null),
-        icon: const Icon(Icons.add),
-        label: const Text('New exercise'),
-      ),
-      body: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) {
-          final log = ExerciseLog.of(appState);
-          final todayDate = formatDate(today());
-          Widget row(Exercise exercise) {
-            final goal = log.goalOn(exercise.id, todayDate);
-            final unit = exercise.measuredIn == MeasuredIn.reps
-                ? 'Reps'
-                : 'Seconds';
-            return ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(exercise.name),
-              subtitle: Text(goal == null ? unit : goal.describe()),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(goal?.describeDays() ?? ''),
-                  IconButton(
-                    tooltip: 'Delete ${exercise.name}',
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () =>
-                        deleteExerciseWithUndo(context, appState, exercise),
-                  ),
-                ],
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: const ScreenHeader(title: 'Exercises', hasBack: true),
+        body: ListenableBuilder(
+          listenable: appState,
+          builder: (context, _) {
+            final exercises = ExerciseLog.of(appState).activeExercises;
+            return ListView(
+              padding: belowNavigationBar(
+                context,
+                const EdgeInsets.only(bottom: Space.x32),
               ),
-              onTap: () => _open(context, exercise),
-            );
-          }
-
-          return ListView(
-            // Room under the last row for the floating button.
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-            children: [
-              if (log.activeExercises.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.only(top: 24),
-                  child: NoteText('No exercises yet.'),
-                )
-              else
-                SectionCard(
-                  children: [for (final e in log.activeExercises) row(e)],
+              children: [
+                Section(
+                  label: 'All exercises',
+                  figure: exercises.isEmpty ? null : '${exercises.length}',
+                  isFirst: true,
+                  children: [
+                    if (exercises.isEmpty)
+                      const ListRow(name: 'No exercises yet', isMuted: true),
+                    for (final exercise in exercises)
+                      _ExerciseRow(
+                        appState: appState,
+                        exercise: exercise,
+                        onTap: () => _open(context, exercise),
+                      ),
+                    ListRow.action(
+                      name: 'New exercise',
+                      onTap: () => _open(context, null),
+                    ),
+                  ],
                 ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
+    );
+  }
+}
+
+/// One exercise: its name, today's goal (or its unit) under it, and the
+/// goal's days at the right.
+class _ExerciseRow extends StatelessWidget {
+  const _ExerciseRow({
+    required this.appState,
+    required this.exercise,
+    required this.onTap,
+  });
+
+  final AppState appState;
+  final Exercise exercise;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = ExerciseLog.of(
+      appState,
+    ).goalOn(exercise.id, formatDate(today()));
+    final unit = exercise.measuredIn == MeasuredIn.reps ? 'Reps' : 'Seconds';
+    final days = goal?.describeDays();
+    return ListRow(
+      name: exercise.name,
+      detail: goal == null ? unit : goal.describe(),
+      trailing: days == null || days.isEmpty
+          ? null
+          : Text(days, style: TypeScale.of(context).small),
+      opens: true,
+      onTap: onTap,
     );
   }
 }

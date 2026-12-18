@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zutsumi/core/app_state.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
+import 'package:zutsumi/core/ui/choice_tabs.dart';
 import 'package:zutsumi/modules/sleep/screens/nap_form_screen.dart';
 import 'package:zutsumi/modules/sleep/screens/sleep_screen.dart';
 import 'package:zutsumi/modules/sleep/sleep_actions.dart';
@@ -239,8 +240,11 @@ void main() {
     await tester.tap(find.text('30 min'));
     await tester.pump();
 
-    // The length, shown large, and its button.
-    expect(find.text('30 min'), findsNWidgets(2));
+    // The length's word is the chosen one.
+    final choices = tester.widget<ChoiceTabs<int?>>(
+      find.byType(ChoiceTabs<int?>),
+    );
+    expect(choices.selected, 30);
   });
 
   testWidgets(

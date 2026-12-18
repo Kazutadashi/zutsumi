@@ -169,17 +169,6 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
   }
 }
 
-/// A duration as a figure's parts: hours and minutes, `6` h `32` min;
-/// minutes alone under an hour.
-List<(String, String)> durationParts(Duration duration) {
-  final hours = duration.inHours;
-  final minutes = duration.inMinutes % 60;
-  return [
-    if (hours > 0) ('$hours', 'h'),
-    (hours > 0 ? minutes.toString().padLeft(2, '0') : '$minutes', 'min'),
-  ];
-}
-
 /// The night before [day]: the hours slept, large, in the header; the
 /// night as a bar from falling asleep to waking up; the night's three
 /// times, in order (went to bed, fell asleep, woke up), each a field that
