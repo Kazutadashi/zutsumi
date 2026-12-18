@@ -290,3 +290,215 @@ class _EntryFieldState extends State<EntryField> {
     );
   }
 }
+
+/// A number typed into a form, set like [EntryField] (the value over a
+/// line, right-aligned) but kept by the form until Save: the form holds
+/// the [controller] and hears every change through [onChanged], so what
+/// depends on the number can follow it as it is typed.
+class NumberEntry extends StatelessWidget {
+  /// Creates the field.
+  const NumberEntry({
+    super.key,
+    required this.controller,
+    this.onChanged,
+    this.onSubmitted,
+    this.width = 72,
+    this.allowsDecimals = true,
+    this.autofocus = false,
+    this.placeholder,
+    this.semanticLabel,
+    this.hasProblem = false,
+    this.textInputAction = TextInputAction.next,
+  });
+
+  /// What is typed.
+  final TextEditingController controller;
+
+  /// Called with each change.
+  final ValueChanged<String>? onChanged;
+
+  /// Called when Done is pressed on the keyboard.
+  final ValueChanged<String>? onSubmitted;
+
+  /// The field's width at the normal text size; it grows with the text.
+  final double width;
+
+  /// Whether a decimal point can be typed.
+  final bool allowsDecimals;
+
+  /// Whether the field takes the focus as soon as it appears.
+  final bool autofocus;
+
+  /// Shown quietly while the field is empty, such as `--`.
+  final String? placeholder;
+
+  /// What the field is, for screen readers, such as "Protein, g".
+  final String? semanticLabel;
+
+  /// Whether what is typed has a problem: the line is then in the
+  /// error color (the problem itself is said in a row under it).
+  final bool hasProblem;
+
+  /// The keyboard's action key: Next by default, to go down the form.
+  final TextInputAction textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = TypeScale.of(context);
+    final palette = Palette.of(context);
+    UnderlineInputBorder line(Color color, [double width = 1]) =>
+        UnderlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: color, width: width),
+        );
+    return Semantics(
+      label: semanticLabel,
+      textField: true,
+      child: SizedBox(
+        width: MediaQuery.textScalerOf(
+          context,
+        ).clamp(maxScaleFactor: 1.5).scale(width),
+        child: TextField(
+          controller: controller,
+          autofocus: autofocus,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal: allowsDecimals,
+          ),
+          inputFormatters: [
+            allowsDecimals
+                ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
+                : FilteringTextInputFormatter.digitsOnly,
+          ],
+          textAlign: TextAlign.right,
+          textInputAction: textInputAction,
+          onChanged: onChanged,
+          onSubmitted: onSubmitted,
+          style: type.value,
+          decoration: InputDecoration(
+            isDense: true,
+            hintText: placeholder,
+            hintStyle: type.value.copyWith(color: palette.text3),
+            filled: false,
+            contentPadding: const EdgeInsets.only(top: 17, bottom: 7),
+            enabledBorder: line(hasProblem ? palette.error : palette.text2),
+            focusedBorder: line(hasProblem ? palette.error : palette.accent, 2),
+            border: line(palette.text3),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Words typed into a form, such as a food's name: the row's [name] at
+/// the left and the field filling the rest, over a line. With
+/// [maxLines] above 1 the field goes under the name, for longer text
+/// such as ingredients.
+class TextEntryRow extends StatelessWidget {
+  /// Creates the row.
+  const TextEntryRow({
+    super.key,
+    required this.name,
+    required this.controller,
+    this.hint,
+    this.onChanged,
+    this.maxLines = 1,
+    this.autofocus = false,
+    this.problem,
+  });
+
+  /// What is typed here, such as `Name`.
+  final String name;
+
+  /// What is typed.
+  final TextEditingController controller;
+
+  /// Shown quietly while the field is empty, such as `2 slices`.
+  final String? hint;
+
+  /// Called with each change.
+  final ValueChanged<String>? onChanged;
+
+  /// The most lines shown before it scrolls; above 1, it wraps.
+  final int maxLines;
+
+  /// Whether the field takes the focus as soon as it appears.
+  final bool autofocus;
+
+  /// What is wrong with what is typed, said under the field, if
+  /// anything.
+  final String? problem;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = TypeScale.of(context);
+    final palette = Palette.of(context);
+    final problem = this.problem;
+    UnderlineInputBorder line(Color color, [double width = 1]) =>
+        UnderlineInputBorder(
+          borderRadius: BorderRadius.zero,
+          borderSide: BorderSide(color: color, width: width),
+        );
+    final field = TextField(
+      controller: controller,
+      autofocus: autofocus,
+      maxLines: maxLines,
+      minLines: 1,
+      textCapitalization: TextCapitalization.sentences,
+      textInputAction: maxLines > 1
+          ? TextInputAction.newline
+          : TextInputAction.next,
+      onChanged: onChanged,
+      style: type.body,
+      decoration: InputDecoration(
+        isDense: true,
+        hintText: hint,
+        hintStyle: type.body.copyWith(color: palette.text3),
+        filled: false,
+        contentPadding: const EdgeInsets.only(top: 12, bottom: 8),
+        enabledBorder: line(problem != null ? palette.error : palette.text3),
+        focusedBorder: line(problem != null ? palette.error : palette.accent, 2),
+        border: line(palette.text3),
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.x16,
+        Space.x4,
+        Space.x16,
+        Space.x8,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (maxLines > 1) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: Space.x8),
+              child: Text(name, style: type.body),
+            ),
+            field,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(name, style: type.body),
+                ),
+                const SizedBox(width: Space.x16),
+                Expanded(child: field),
+              ],
+            ),
+          if (problem != null)
+            Padding(
+              padding: const EdgeInsets.only(top: Space.x4),
+              child: Text(
+                problem,
+                style: type.small.copyWith(color: palette.error),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

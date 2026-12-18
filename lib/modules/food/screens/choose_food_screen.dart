@@ -10,7 +10,12 @@ import '../../../core/app_state.dart';
 import '../../../core/events/event.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/number_input.dart' show formatThousands;
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/search_row.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../food.dart';
 import '../food_actions.dart';
 import '../food_diary.dart';
@@ -124,142 +129,98 @@ class _ChooseFoodScreenState extends State<ChooseFoodScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Add food')),
-      // Creating a food is for the whole screen, so it is a floating
-      // button, as on the other screens.
-      body: ListenableBuilder(
-        listenable: widget.appState,
-        builder: (context, _) {
-          final foods = FoodDiary.of(widget.appState)
-              .foodsByRecentUse()
-              .where(
-                (food) =>
-                    food.name.toLowerCase().contains(_search.toLowerCase()),
-              )
-              .toList();
-          return ListView(
-            padding: belowNavigationBar(
-              context,
-              const EdgeInsets.fromLTRB(16, 4, 16, 24),
-            ),
-            children: [
-              // A new food: in the right half, where the tabs have their
-              // add buttons.
-              // A whole meal at once, pasted as CSV: in the left half, the
-              // quieter of the two, as Quick food is on the Food tab.
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () => _openAndCloseIfSaved(
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: const ScreenHeader(title: 'Add food', hasBack: true),
+        body: ListenableBuilder(
+          listenable: widget.appState,
+          builder: (context, _) {
+            final search = _search.trim();
+            final foods = FoodDiary.of(widget.appState)
+                .foodsByRecentUse()
+                .where(
+                  (food) =>
+                      food.name.toLowerCase().contains(search.toLowerCase()),
+                )
+                .toList();
+            return ListView(
+              padding: belowNavigationBar(
+                context,
+                const EdgeInsets.only(bottom: Space.x32),
+              ),
+              children: [
+                // Something not in the list yet: a new food, or a whole
+                // meal pasted at once. First, so they are never far.
+                Section(
+                  label: 'New',
+                  isFirst: true,
+                  children: [
+                    ListRow.action(name: 'New food', onTap: () => _newFood()),
+                    ListRow.action(
+                      icon: Icons.content_paste,
+                      name: 'Paste a meal',
+                      onTap: () => _openAndCloseIfSaved(
                         MealPasteScreen(
                           appState: widget.appState,
                           date: widget.date,
                           isToday: widget.isToday,
                         ),
                       ),
-                      icon: const Icon(Icons.content_paste),
-                      label: const Text('Paste a meal'),
                     ),
-                  ),
-                  const SizedBox(width: Spacing.small),
-                  Expanded(
-                    child: FilledButton.tonalIcon(
-                      onPressed: () => _newFood(),
-                      icon: const Icon(Icons.add),
-                      label: const Text('New food'),
+                  ],
+                ),
+                // The foods, the most recently eaten first. Pressed, a
+                // food opens its amount; the plus logs one serving now.
+                Section(
+                  label: 'Your foods',
+                  children: [
+                    SearchRow(
+                      onChanged: (text) => setState(() => _search = text),
                     ),
-                  ),
-                ],
-              ),
-              SectionCard(
-                children: [
-                  const CardHeader(icon: Icons.search, title: 'Your foods'),
-                  const SizedBox(height: 8),
-                  TextField(
-                    decoration: const InputDecoration(
-                      prefixIcon: Icon(Icons.search),
-                      hintText: 'Search your foods',
-                    ),
-                    onChanged: (text) => setState(() => _search = text),
-                  ),
-                  const SizedBox(height: 8),
-                  if (foods.isEmpty && _search.trim().isEmpty)
-                    const NoteText('No foods yet.'),
-                  // Nothing found: offer to make it, with the name typed.
-                  if (foods.isEmpty && _search.trim().isNotEmpty)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.add),
-                      title: Text('Create "${_search.trim()}"'),
-                      onTap: () => _newFood(name: _search.trim()),
-                    ),
-                  // Tap a food to log it. The food itself can be changed
-                  // from the next screen.
-                  // Tap a food to choose the amount; foods with a serving
-                  // size also have a button that logs one serving at once.
-                  for (final food in foods)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(food.name),
-                      subtitle: _servingText(food),
-                      trailing: food.serving == null
-                          ? _EnergyPer100(food: food)
-                          : IconButton.filledTonal(
-                              tooltip:
-                                  'Log ${writeServingText(food.serving!)} now',
-                              icon: const Icon(Icons.add),
-                              onPressed: () =>
-                                  _logOneServing(food, food.serving!),
-                            ),
-                      onTap: () => _logFood(food),
-                    ),
-                ],
-              ),
-            ],
-          );
-        },
+                    if (foods.isEmpty && search.isEmpty)
+                      const ListRow(name: 'No foods yet', isMuted: true),
+                    // Nothing found: offer to make it, with the name typed.
+                    if (foods.isEmpty && search.isNotEmpty)
+                      ListRow.action(
+                        name: 'New food "$search"',
+                        onTap: () => _newFood(name: search),
+                      ),
+                    for (final food in foods) _foodRow(food),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
-}
 
-/// A food's serving and what it comes to, such as "1 slice (36 g) ·
-/// 89 kcal", or nothing for a food without a serving size.
-Widget? _servingText(Food food) {
-  final serving = food.serving;
-  if (serving == null) {
-    return null;
-  }
-  final energy = food.nutrientsFor(serving.amount).energyKcal;
-  return Text('${serving.describe(food.measuredIn)} · ${formatEnergy(energy)}');
-}
-
-/// A food's energy per 100 g (or ml), on the right of its row: the
-/// number above, what it is per below, so the column is easy to scan.
-class _EnergyPer100 extends StatelessWidget {
-  const _EnergyPer100({required this.food});
-
-  final Food food;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Text(
-          formatEnergy(food.nutrientsPer100.energyKcal),
-          style: textTheme.titleSmall,
-        ),
-        Text(
-          'per 100 ${food.measuredIn}',
-          style: textTheme.labelSmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      ],
+  /// One food: its name, its serving and what that comes to under it;
+  /// at the right, a plus that logs one serving at once, or, for a food
+  /// without a serving size, its energy per 100 g.
+  Widget _foodRow(Food food) {
+    final serving = food.serving;
+    return ListRow(
+      name: food.name,
+      detail: serving == null
+          ? null
+          : '${serving.describe(food.measuredIn)}   '
+                '${formatEnergy(food.nutrientsFor(serving.amount).energyKcal)}',
+      trailing: serving == null
+          ? Figure(
+              number: formatThousands(
+                food.nutrientsPer100.energyKcal.round(),
+              ),
+              unit: 'kcal/100 ${food.measuredIn}',
+            )
+          : IconButton(
+              tooltip: 'Log ${writeServingText(serving)} now',
+              color: Palette.of(context).accent,
+              icon: const Icon(Icons.add),
+              onPressed: () => _logOneServing(food, serving),
+            ),
+      onTap: () => _logFood(food),
     );
   }
 }

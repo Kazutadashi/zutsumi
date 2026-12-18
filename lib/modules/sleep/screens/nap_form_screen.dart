@@ -9,10 +9,10 @@ import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/ui/choice_tabs.dart';
-import '../../../core/ui/entry.dart';
 import '../../../core/ui/screen_header.dart';
 import '../../../core/ui/section.dart';
 import '../../../core/ui/tokens.dart';
+import '../../../core/ui/when_rows.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/discard_guard.dart';
 import '../../../core/widgets/section_card.dart' show belowNavigationBar;
@@ -136,31 +136,6 @@ class _NapFormScreenState extends State<NapFormScreen> {
   /// Everything the user can change here, for the discard guard.
   String _snapshot() => '$_day $_start $_end';
 
-  /// Opens the clock at [time], under [label]; returns the time picked,
-  /// or null if none was.
-  Future<ClockTime?> _pickTime(String label, ClockTime time) async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: time.hour, minute: time.minute),
-      helpText: label,
-    );
-    return picked == null ? null : ClockTime(picked.hour, picked.minute);
-  }
-
-  /// Opens the calendar at the nap's day; no day after today.
-  Future<void> _pickDay() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _day,
-      firstDate: DateTime(2000),
-      lastDate: today(),
-      helpText: 'Day',
-    );
-    if (picked != null) {
-      setState(() => _day = DateTime(picked.year, picked.month, picked.day));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final period = _period();
@@ -175,7 +150,7 @@ class _NapFormScreenState extends State<NapFormScreen> {
           header: ScreenHeader(
             title: widget.nap == null ? 'New nap' : 'Edit nap',
             hasBack: true,
-            action: _SaveButton(onPressed: problem == null ? _save : null),
+            action: HeaderSaveButton(onPressed: problem == null ? _save : null),
           ),
           body: ListView(
             padding: belowNavigationBar(
@@ -189,22 +164,22 @@ class _NapFormScreenState extends State<NapFormScreen> {
                 label: 'When',
                 isFirst: true,
                 children: [
-                  ListRow(
-                    icon: Icons.event,
-                    name: 'Day',
-                    onTap: _pickDay,
-                    trailing: EntryValue(
-                      text: formatShortDate(_day),
-                      onTap: _pickDay,
-                      semanticLabel: 'Day, ${formatShortDate(_day)}',
-                    ),
+                  DayRow(
+                    day: _day,
+                    onChanged: (day) => setState(() => _day = day),
                   ),
-                  _timeRow('Start', Icons.bedtime_outlined, _start, (time) {
-                    setState(() => _start = time);
-                  }),
-                  _timeRow('End', Icons.wb_sunny_outlined, _end, (time) {
-                    setState(() => _end = time);
-                  }),
+                  TimeRow(
+                    name: 'Start',
+                    icon: Icons.bedtime_outlined,
+                    time: _start,
+                    onChanged: (time) => setState(() => _start = time),
+                  ),
+                  TimeRow(
+                    name: 'End',
+                    icon: Icons.wb_sunny_outlined,
+                    time: _end,
+                    onChanged: (time) => setState(() => _end = time),
+                  ),
                 ],
               ),
               // How long: the length large, the nap on the day's clock,
@@ -274,57 +249,6 @@ class _NapFormScreenState extends State<NapFormScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  /// One end of the nap: its [name] and [icon], and the [time] at the
-  /// right; pressed, the clock, and the picked time goes to [onPicked].
-  Widget _timeRow(
-    String name,
-    IconData icon,
-    ClockTime time,
-    ValueChanged<ClockTime> onPicked,
-  ) {
-    Future<void> pick() async {
-      final picked = await _pickTime(name, time);
-      if (picked != null) {
-        onPicked(picked);
-      }
-    }
-
-    return ListRow(
-      icon: icon,
-      name: name,
-      onTap: pick,
-      trailing: EntryValue(
-        text: time.shown,
-        onTap: pick,
-        semanticLabel: '$name, ${time.shown}',
-      ),
-    );
-  }
-}
-
-/// Save, at the right of the header: the accent's word, like the
-/// action rows; quiet when there is nothing valid to save.
-class _SaveButton extends StatelessWidget {
-  const _SaveButton({required this.onPressed});
-
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = Palette.of(context);
-    final type = TypeScale.of(context);
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        foregroundColor: palette.accent,
-        disabledForegroundColor: palette.text3,
-        textStyle: type.body.copyWith(fontWeight: FontWeight.w600),
-        shape: const RoundedRectangleBorder(),
-      ),
-      child: const Text('Save'),
     );
   }
 }

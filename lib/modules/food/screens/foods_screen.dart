@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_state.dart';
 import '../../../core/number_input.dart' show formatThousands;
 import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/search_row.dart';
 import '../../../core/ui/section.dart';
 import '../../../core/ui/tokens.dart';
 import '../../../core/widgets/section_card.dart' show belowNavigationBar;
@@ -68,7 +69,7 @@ class _FoodsScreenState extends State<FoodsScreen> {
                   figure: '${foods.length}',
                   isFirst: true,
                   children: [
-                    _SearchRow(
+                    SearchRow(
                       onChanged: (text) => setState(() => _search = text),
                     ),
                     if (foods.isEmpty)
@@ -98,49 +99,6 @@ class _FoodsScreenState extends State<FoodsScreen> {
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-/// The search line: a magnifier and the words typed, as a row of its
-/// own, with no box around it.
-class _SearchRow extends StatelessWidget {
-  const _SearchRow({required this.onChanged});
-
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = TypeScale.of(context);
-    final palette = Palette.of(context);
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: Space.row),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Space.x16),
-        child: Row(
-          children: [
-            Icon(Icons.search, size: 20, color: palette.text2),
-            const SizedBox(width: Space.x12),
-            Expanded(
-              child: TextField(
-                style: type.body,
-                // Tall enough to press anywhere in the row; no line of
-                // its own, as the row's hairline is under it.
-                decoration: InputDecoration(
-                  isDense: true,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                  hintText: 'Search',
-                  hintStyle: type.body.copyWith(color: palette.text3),
-                ),
-                onChanged: onChanged,
-              ),
-            ),
-          ],
         ),
       ),
     );

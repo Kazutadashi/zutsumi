@@ -290,3 +290,30 @@ class DayBar extends StatelessWidget {
     );
   }
 }
+
+/// Save, at the right of a form's header: the accent's word, like the
+/// action rows; quiet when there is nothing valid to save
+/// ([onPressed] null).
+class HeaderSaveButton extends StatelessWidget {
+  /// Creates the button.
+  const HeaderSaveButton({super.key, required this.onPressed});
+
+  /// What to do when pressed.
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final type = TypeScale.of(context);
+    return TextButton(
+      onPressed: onPressed,
+      style: TextButton.styleFrom(
+        foregroundColor: palette.accent,
+        disabledForegroundColor: palette.text3,
+        textStyle: type.body.copyWith(fontWeight: FontWeight.w600),
+        shape: const RoundedRectangleBorder(),
+      ),
+      child: const Text('Save'),
+    );
+  }
+}

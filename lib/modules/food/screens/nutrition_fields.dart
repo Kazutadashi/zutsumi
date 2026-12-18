@@ -6,6 +6,9 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
 import '../nutrients.dart';
 
 /// The nutrients shown straight away: they are on every label and are
@@ -48,107 +51,93 @@ String nutrientFieldName(String key) {
   return short[key] ?? nutrientKindOf(key)?.label.trim() ?? key;
 }
 
-/// Energy across the width; protein, carbs and fat on one row; the rest
-/// behind "More nutrients". Only energy is required; the others are
-/// simply left empty when not known, so they need no "(optional)".
-/// The keyboard's Next key moves from field to field.
-class NutritionFields extends StatelessWidget {
-  /// Creates the fields.
-  const NutritionFields({
-    super.key,
-    required this.fields,
-    required this.isShowingMore,
-    required this.onShowMoreChanged,
-    this.problems = const {},
+/// The nutrition fields as rows of a section, one nutrient each: its
+/// name, the value typed at the right, and its unit. Energy first, then
+/// protein, carbs and fat; the rest behind "More nutrients". Only energy
+/// is required; the others are simply left empty when not known, so
+/// they need no "(optional)". The keyboard's Next key moves from field
+/// to field.
+///
+/// [fields] has one text controller for each key in
+/// [allNutrientFieldKeys]; [problems] has a problem to show under a
+/// field, by key.
+List<Widget> nutritionRows({
+  required Map<String, TextEditingController> fields,
+  required bool isShowingMore,
+  required ValueChanged<bool> onShowMoreChanged,
+  Map<String, String?> problems = const {},
+}) {
+  return [
+    for (final key in [
+      energyKey,
+      ...mainNutrientKeys,
+      if (isShowingMore) ...moreNutrientKeys,
+    ]) ...[
+      _NutrientEntryRow(
+        name: _rowName(key),
+        unit: nutrientKindOf(key)?.unit ?? '',
+        controller: fields[key]!,
+        hasProblem: problems[key] != null,
+      ),
+      if (problems[key] != null) ProblemRow(problems[key]!),
+    ],
+    ListRow.action(
+      icon: isShowingMore ? Icons.expand_less : Icons.expand_more,
+      name: isShowingMore ? 'Fewer nutrients' : 'More nutrients',
+      onTap: () => onShowMoreChanged(!isShowingMore),
+    ),
+  ];
+}
+
+/// A nutrient's name for its row, which has room for the whole name.
+String _rowName(String key) {
+  if (key == energyKey) {
+    return 'Energy';
+  }
+  return nutrientKindOf(key)?.label.trim() ?? nutrientFieldName(key);
+}
+
+/// One nutrient to type: its name, the value, and the unit in a column
+/// of its own, so the values line up down the form.
+class _NutrientEntryRow extends StatelessWidget {
+  const _NutrientEntryRow({
+    required this.name,
+    required this.unit,
+    required this.controller,
+    required this.hasProblem,
   });
 
-  /// One text controller for each key in [allNutrientFieldKeys].
-  final Map<String, TextEditingController> fields;
-
-  /// A problem to show under a field, by key.
-  final Map<String, String?> problems;
-
-  /// Whether the less common nutrients are shown.
-  final bool isShowingMore;
-
-  /// Called to show or hide the less common nutrients.
-  final ValueChanged<bool> onShowMoreChanged;
-
-  Widget _field(String key) {
-    return TextField(
-      controller: fields[key],
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: nutrientFieldName(key),
-        suffixText: nutrientKindOf(key)?.unit,
-        errorText: problems[key],
-      ),
-    );
-  }
-
-  /// Fields side by side, with the usual gap.
-  Widget _row(List<String> keys) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var index = 0; index < keys.length; index++) ...[
-          if (index > 0) const SizedBox(width: 12),
-          Expanded(child: _field(keys[index])),
-        ],
-        // A last field alone keeps its half of the row.
-        if (keys.length == 1) ...[
-          const SizedBox(width: 12),
-          const Expanded(child: SizedBox()),
-        ],
-      ],
-    );
-  }
+  final String name;
+  final String unit;
+  final TextEditingController controller;
+  final bool hasProblem;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _field(energyKey),
-        const SizedBox(height: 12),
-        _row(mainNutrientKeys),
-        // Opens and closes smoothly, so it is clear what changed.
-        AnimatedSize(
-          duration: const Duration(milliseconds: 200),
-          alignment: Alignment.topCenter,
-          child: isShowingMore
-              ? Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Column(
-                    children: [
-                      // Two to a row, in label order.
-                      for (
-                        var start = 0;
-                        start < moreNutrientKeys.length;
-                        start += 2
-                      ) ...[
-                        if (start > 0) const SizedBox(height: 12),
-                        _row(moreNutrientKeys.skip(start).take(2).toList()),
-                      ],
-                    ],
-                  ),
-                )
-              : const SizedBox(width: double.infinity),
-        ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(
-              padding: EdgeInsets.zero,
-              minimumSize: const Size(0, 48),
-            ),
-            onPressed: () => onShowMoreChanged(!isShowingMore),
-            icon: Icon(isShowingMore ? Icons.expand_less : Icons.expand_more),
-            label: Text(isShowingMore ? 'Fewer nutrients' : 'More nutrients'),
+    final type = TypeScale.of(context);
+    return ListRow(
+      name: name,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          NumberEntry(
+            controller: controller,
+            width: 80,
+            placeholder: '--',
+            hasProblem: hasProblem,
+            semanticLabel: '$name, $unit',
           ),
-        ),
-      ],
+          const SizedBox(width: Space.x4),
+          SizedBox(
+            width: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.5).scale(32),
+            child: Text(unit, style: type.small),
+          ),
+        ],
+      ),
     );
   }
 }

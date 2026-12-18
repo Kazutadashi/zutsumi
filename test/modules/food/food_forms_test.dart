@@ -7,6 +7,9 @@ library;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zutsumi/core/ui/entry.dart';
+import 'package:zutsumi/core/ui/screen_header.dart';
+import 'package:zutsumi/core/ui/section.dart';
 import 'package:zutsumi/core/app_state.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/clock_time.dart';
@@ -79,7 +82,7 @@ void main() {
 
     expect(find.widgetWithText(TextField, 'Potato chips'), findsOneWidget);
     expect(find.widgetWithText(TextField, '9 chips'), findsOneWidget);
-    expect(find.text('Per serving (28 g)'), findsOneWidget);
+    expect(find.text('PER SERVING (28 G)'), findsOneWidget);
     expect(find.text('Filled in 5 values from the label.'), findsOneWidget);
 
     await tester.runAsync(() async {
@@ -123,7 +126,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(TextField, 'Rolled oats'), findsOneWidget);
-    expect(find.text('Per 100 g'), findsOneWidget);
+    expect(find.text('PER 100 G'), findsOneWidget);
     expect(find.widgetWithText(TextField, '389'), findsOneWidget);
   });
 
@@ -162,7 +165,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
     // The row shows what one serving comes to.
-    expect(find.text('9 chips (28 g) · 140 kcal'), findsOneWidget);
+    expect(find.text('9 chips (28 g)   140 kcal'), findsOneWidget);
 
     await tester.runAsync(() async {
       await tester.tap(find.byTooltip('Log 9 chips now'));
@@ -256,20 +259,20 @@ void main() {
     );
 
     // Pieces first, because the food has a serving size.
-    await tester.enterText(find.widgetWithText(TextField, 'Amount'), '9');
+    await tester.enterText(fieldNamed('Amount'), '9');
     await tester.pump();
-    expect(find.textContaining('That is 28 g.'), findsOneWidget);
+    expect(find.textContaining('= 28 g'), findsOneWidget);
     expect(find.text('150 kcal'), findsOneWidget);
 
     // Switching to grams converts what was typed.
     await tester.tap(find.text('g'));
     await tester.pump();
     expect(find.widgetWithText(TextField, '28'), findsOneWidget);
-    expect(find.textContaining('That is about 9 chips.'), findsOneWidget);
+    expect(find.textContaining('≈ 9 chips'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Amount'), '56');
+    await tester.enterText(fieldNamed('Amount'), '56');
     await tester.pump();
-    expect(find.textContaining('That is about 18 chips.'), findsOneWidget);
+    expect(find.textContaining('≈ 18 chips'), findsOneWidget);
   });
 
   testWidgets('a new entry starts with the amount logged last time', (
@@ -307,7 +310,7 @@ void main() {
 
     expect(find.widgetWithText(TextField, '60'), findsOneWidget);
     // Another day: the time is not known, so it starts empty.
-    expect(find.text('Not set'), findsOneWidget);
+    expect(find.text('--:--'), findsOneWidget);
   });
 
   test('the time a new entry starts with', () {
@@ -428,7 +431,10 @@ void main() {
     );
 
     expect(
-      find.descendant(of: find.byType(AppBar), matching: find.text('Save')),
+      find.descendant(
+        of: find.byType(ScreenHeader),
+        matching: find.text('Save'),
+      ),
       findsOneWidget,
     );
     expect(find.text('Sugars'), findsNothing);
@@ -442,10 +448,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: FoodFormScreen.add(appState: appState)),
     );
-    expect(find.text('Per 100 g'), findsOneWidget);
+    expect(find.text('PER 100 G'), findsOneWidget);
 
-    await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Oats');
-    await tester.enterText(find.widgetWithText(TextField, 'Energy'), '389');
+    await tester.enterText(fieldNamed('Name'), 'Oats');
+    await tester.enterText(fieldNamed('Energy'), '389');
     await tester.runAsync(() async {
       await tester.tap(find.text('Save'));
       await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -457,3 +463,16 @@ void main() {
     expect(food.nutrientsPer100.energyKcal, 389);
   });
 }
+
+/// The text field in the form row named [name], such as `Energy`.
+Finder fieldNamed(String name) => find.descendant(
+  of: find
+      .ancestor(
+        of: find.text(name),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is ListRow || widget is TextEntryRow,
+        ),
+      )
+      .first,
+  matching: find.byType(TextField),
+);

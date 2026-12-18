@@ -15,7 +15,12 @@ import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/discard_guard.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/choice_tabs.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../food.dart';
 import '../food_actions.dart';
 import '../food_serving.dart';
@@ -23,7 +28,6 @@ import '../nutrients.dart';
 import '../nutrition_label.dart';
 import 'label_paste_screen.dart';
 import 'nutrition_fields.dart';
-import '../../../core/widgets/buttons.dart';
 
 /// The form for a food. When adding, closes with the new food's id.
 class FoodFormScreen extends StatefulWidget {
@@ -389,165 +393,152 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
   @override
   Widget build(BuildContext context) {
     final isEditing = widget.food != null;
-
+    final type = TypeScale.of(context);
+    final unitName = _unit == 'ml' ? 'Milliliters' : 'Grams';
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close without saving',
-            icon: const Icon(Icons.close),
-            // Through the discard guard, like the back button.
-            onPressed: () => Navigator.of(context).maybePop(),
+        body: LandscapePage(
+          headerHeight: ScreenHeader.heightFor(hasDay: false),
+          header: ScreenHeader(
+            title: isEditing ? 'Edit food' : 'New food',
+            hasBack: true,
+            action: HeaderSaveButton(onPressed: _save),
           ),
-          title: Text(isEditing ? 'Edit food' : 'New food'),
-          actions: [AppBarSaveButton(onPressed: _save)],
-        ),
-        body: ListView(
-          padding: belowNavigationBar(
-            context,
-            const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          ),
-          children: [
-            // Tonal, so it reads as a button, never as an empty field.
-            FilledButton.tonalIcon(
-              onPressed: _pasteLabel,
-              icon: const Icon(Icons.document_scanner_outlined),
-              label: const Text('Fill in from a label'),
+          body: ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
             ),
-            SectionCard(
-              children: [
-                const CardHeader(icon: Icons.edit_note, title: 'Food'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _nameField,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.next,
-                  decoration: InputDecoration(
-                    labelText: 'Name',
-                    errorText: _nameProblem,
+            children: [
+              // Its name, and a way to fill in everything from a label.
+              Section(
+                label: 'Food',
+                isFirst: true,
+                children: [
+                  TextEntryRow(
+                    name: 'Name',
+                    controller: _nameField,
+                    problem: _nameProblem,
                   ),
-                ),
-              ],
-            ),
-            SectionCard(
-              children: [
-                const CardHeader(icon: Icons.straighten, title: 'Serving size'),
-                const SizedBox(height: 8),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _servingField,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Serving',
-                          hintText: '2 slices',
+                  ListRow.action(
+                    icon: Icons.document_scanner_outlined,
+                    name: 'Fill in from a label',
+                    onTap: _pasteLabel,
+                  ),
+                ],
+              ),
+              // One serving: what it is called, what it weighs, and
+              // whether the food is weighed or measured.
+              Section(
+                label: 'Serving size',
+                children: [
+                  TextEntryRow(
+                    name: 'Serving',
+                    controller: _servingField,
+                    hint: '2 slices',
+                  ),
+                  ListRow(
+                    name: 'Weight',
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        NumberEntry(
+                          controller: _weightField,
+                          width: 80,
+                          placeholder: '--',
+                          semanticLabel: 'Serving weight, $_unit',
+                          // Redraw: the nutrition section says what its
+                          // values are per.
+                          onChanged: (_) => setState(() {}),
                         ),
-                      ),
+                        const SizedBox(width: Space.x4),
+                        Text(_unit, style: type.small),
+                      ],
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: _weightField,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        textInputAction: TextInputAction.next,
-                        decoration: InputDecoration(
-                          labelText: 'Weight',
-                          suffixText: _unit,
-                        ),
-                        // Redraw: the nutrition card says what its values
-                        // are per.
-                        onChanged: (_) => setState(() {}),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                SegmentedButton<String>(
-                  expandedInsets: EdgeInsets.zero,
-                  segments: const [
-                    ButtonSegment(value: 'g', label: Text('Grams')),
-                    ButtonSegment(value: 'ml', label: Text('Milliliters')),
-                  ],
-                  selected: {_unit},
-                  showSelectedIcon: false,
+                  ),
                   // Fixed once saved: past entries were logged in it.
-                  onSelectionChanged: isEditing
-                      ? null
-                      : (choice) => setState(() => _unit = choice.single),
-                ),
-                if (_servingProblem != null) ...[
-                  const SizedBox(height: 8),
-                  ProblemText(_servingProblem!),
+                  if (isEditing)
+                    ListRow(
+                      name: 'Measured in',
+                      trailing: Text(unitName, style: type.body),
+                    )
+                  else
+                    ChoiceRow<String>(
+                      name: 'Measured in',
+                      choices: const [('g', 'Grams'), ('ml', 'Milliliters')],
+                      selected: _unit,
+                      onChanged: (unit) => setState(() => _unit = unit),
+                    ),
+                  if (_servingProblem != null) ProblemRow(_servingProblem!),
                 ],
-              ],
-            ),
-            SectionCard(
-              children: [
-                const CardHeader(
-                  icon: Icons.pie_chart_outline,
-                  title: 'Nutrition',
-                ),
-                NoteText(_basisText),
-                // Only with a serving size can values be per serving.
-                if (_servingWeight != null) ...[
-                  const SizedBox(height: 12),
-                  SegmentedButton<bool>(
-                    expandedInsets: EdgeInsets.zero,
-                    segments: [
-                      const ButtonSegment(
-                        value: false,
-                        label: Text('Per serving'),
-                      ),
-                      ButtonSegment(value: true, label: Text('Per 100 $_unit')),
-                    ],
-                    selected: {_isPer100},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (choice) =>
-                        setState(() => _isPer100 = choice.single),
+              ),
+              // The label's values, per 100 g or per serving.
+              Section(
+                label: 'Nutrition',
+                figure: _basisText,
+                children: [
+                  // Only with a serving size can values be per serving.
+                  if (_servingWeight != null)
+                    ChoiceRow<bool>(
+                      name: 'Values per',
+                      choices: [(false, 'Serving'), (true, '100 $_unit')],
+                      selected: _isPer100,
+                      onChanged: (isPer100) =>
+                          setState(() => _isPer100 = isPer100),
+                    ),
+                  ...nutritionRows(
+                    fields: {energyKey: _energyField, ..._nutrientFields},
+                    problems: {energyKey: _energyProblem, ..._nutrientProblems},
+                    isShowingMore: _isShowingMore,
+                    onShowMoreChanged: (show) =>
+                        setState(() => _isShowingMore = show),
                   ),
                 ],
-                const SizedBox(height: 16),
-                NutritionFields(
-                  fields: {energyKey: _energyField, ..._nutrientFields},
-                  problems: {energyKey: _energyProblem, ..._nutrientProblems},
-                  isShowingMore: _isShowingMore,
-                  onShowMoreChanged: (show) =>
-                      setState(() => _isShowingMore = show),
-                ),
-              ],
-            ),
-            SectionCard(
-              children: [
-                const CardHeader(icon: Icons.list_alt, title: 'Ingredients'),
-                TextField(
-                  controller: _ingredientsField,
-                  minLines: 2,
-                  maxLines: 6,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Ingredients, as on the label',
+              ),
+              Section(
+                label: 'Ingredients',
+                children: [
+                  TextEntryRow(
+                    name: 'As on the label',
+                    controller: _ingredientsField,
+                    maxLines: 6,
                   ),
+                  // Checked against a label or other source (ticked), an
+                  // estimate (empty), or not said (a dash).
+                  ListRow(
+                    name: 'Values verified',
+                    onTap: () => setState(
+                      () => _verified = switch (_verified) {
+                        null => true,
+                        true => false,
+                        false => null,
+                      },
+                    ),
+                    trailing: Checkbox(
+                      tristate: true,
+                      value: _verified,
+                      onChanged: (value) => setState(() => _verified = value),
+                    ),
+                  ),
+                ],
+              ),
+              if (isEditing)
+                Section(
+                  label: 'This food',
+                  children: [
+                    ListRow(
+                      icon: Icons.delete_outline,
+                      name: 'Delete this food',
+                      isDestructive: true,
+                      onTap: _delete,
+                    ),
+                  ],
                 ),
-                // Checked against a label or other source (ticked), an
-                // estimate (empty), or not said (a dash). Square, as the
-                // app has no round shapes.
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  tristate: true,
-                  title: const Text('Values verified'),
-                  value: _verified,
-                  onChanged: (value) => setState(() => _verified = value),
-                ),
-              ],
-            ),
-            if (isEditing)
-              DeleteButton(label: 'Delete this food', onPressed: _delete),
-          ],
+            ],
+          ),
         ),
       ),
     );

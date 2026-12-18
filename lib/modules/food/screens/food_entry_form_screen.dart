@@ -6,15 +6,19 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
-import '../../../core/theme.dart';
 import '../../../core/clock_time.dart';
 import '../../../core/dates.dart';
 import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/discard_guard.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/time_fields.dart';
+import '../../../core/ui/choice_tabs.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/ui/when_rows.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../../body/body_log.dart';
 import '../daily_references.dart';
 import '../food.dart';
@@ -24,7 +28,6 @@ import '../food_entry.dart';
 import '../nutrients.dart';
 import 'food_form_screen.dart';
 import 'nutrient_summary.dart';
-import '../../../core/widgets/buttons.dart';
 
 /// The form for an entry made from a food: the amount.
 ///
@@ -78,6 +81,9 @@ class _FoodEntryFormScreenState extends State<FoodEntryFormScreen> {
     text: _startingAmountText(),
   );
   String? _amountProblem;
+
+  /// Whether every nutrient is shown, not only the main three.
+  bool _showsAllNutrients = false;
 
   /// When it was eaten: now for a new entry today, "Not set" for another
   /// day (the time is not known), or the entry's own time.
@@ -210,8 +216,8 @@ class _FoodEntryFormScreenState extends State<FoodEntryFormScreen> {
         : entry.nutrients.scaledBy(amount / oldAmount);
   }
 
-  /// The other unit, worked out from what is typed: "That is 28 g." or
-  /// "That is about 12.9 chips."
+  /// The other unit, worked out from what is typed: `= 28 g` or
+  /// `≈ 12.9 chips`.
   String? _conversionNote(double grams) {
     final perPiece = _amountPerPiece;
     final pieceName = _pieceName;
@@ -219,9 +225,9 @@ class _FoodEntryFormScreenState extends State<FoodEntryFormScreen> {
       return null;
     }
     if (_inPieces) {
-      return 'That is ${formatAmount(grams)} $_unit.';
+      return '= ${formatAmount(grams)} $_unit';
     }
-    return 'That is about ${formatAmount(grams / perPiece)} $pieceName.';
+    return '≈ ${formatAmount(grams / perPiece)} $pieceName';
   }
 
   Future<void> _save() async {
@@ -359,119 +365,172 @@ class _FoodEntryFormScreenState extends State<FoodEntryFormScreen> {
     final pieceName = _pieceName;
     final conversion = _conversionNote(grams);
     final serving = widget.food?.serving;
+    final nutrients = _nutrientsFor(grams);
+    final others = otherNutrientKeys(nutrients);
+    final ingredients = _ingredients;
+    final type = TypeScale.of(context);
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close without saving',
-            icon: const Icon(Icons.close),
-            // Through the discard guard, like the back button.
-            onPressed: () => Navigator.of(context).maybePop(),
-          ),
-          title: Text(_name),
+        body: LandscapePage(
+          headerHeight: ScreenHeader.heightFor(hasDay: false),
           // This form changes this entry only: its amount, day and time.
-          // The food itself is changed from its own card below.
-          actions: [AppBarSaveButton(onPressed: _save)],
-        ),
-        body: ListView(
-          padding: belowNavigationBar(context, const EdgeInsets.all(16)),
-          children: [
-            if (pieceName != null) ...[
-              const FieldLabel('Amount in'),
-              SegmentedButton<bool>(
-                expandedInsets: EdgeInsets.zero,
-                segments: [
-                  ButtonSegment(value: true, label: Text(pieceName)),
-                  ButtonSegment(value: false, label: Text(_unit)),
+          // The food itself is changed from its own row below.
+          header: ScreenHeader(
+            title: _name,
+            hasBack: true,
+            action: HeaderSaveButton(onPressed: _save),
+          ),
+          body: ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
+            ),
+            children: [
+              // How much: in pieces or in grams, then the amount, with
+              // what it comes to in the other unit and the serving size
+              // under its name.
+              Section(
+                label: 'Amount',
+                isFirst: true,
+                children: [
+                  if (pieceName != null)
+                    ChoiceRow<bool>(
+                      name: 'In',
+                      choices: [(true, pieceName), (false, _unit)],
+                      selected: _inPieces,
+                      onChanged: _switchUnit,
+                    ),
+                  ListRow(
+                    name: 'Amount',
+                    detail: [
+                      ?conversion,
+                      if (serving != null)
+                        'serving ${serving.describe(_unit)}',
+                    ].join('   '),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        NumberEntry(
+                          controller: _amountField,
+                          autofocus: widget.entry == null,
+                          width: 88,
+                          hasProblem: _amountProblem != null,
+                          semanticLabel: 'Amount',
+                          textInputAction: TextInputAction.done,
+                          // Redraw so the help line and the nutrients
+                          // follow the amount.
+                          onChanged: (_) =>
+                              setState(() => _amountProblem = null),
+                          onSubmitted: (_) => _save(),
+                        ),
+                        const SizedBox(width: Space.x4),
+                        Text(
+                          _inPieces ? pieceName ?? _unit : _unit,
+                          style: type.small,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (_amountProblem != null) ProblemRow(_amountProblem!),
                 ],
-                selected: {_inPieces},
-                showSelectedIcon: false,
-                onSelectionChanged: (choice) => _switchUnit(choice.single),
               ),
-              const SizedBox(height: 16),
+              // When it was eaten: the day it counts for (changed to
+              // move the meal) and the time.
+              Section(
+                label: 'When',
+                children: [
+                  DayRow(
+                    day: _day,
+                    onChanged: (day) => setState(() => _day = day),
+                  ),
+                  TimeRow(
+                    name: 'Eaten at',
+                    time: _time,
+                    onChanged: (time) => setState(() => _time = time),
+                  ),
+                ],
+              ),
+              // What this amount comes to, against a whole day's normal
+              // amounts, as the day's total is shown on Food.
+              Section(
+                label: 'Nutrients',
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Figure(
+                        number: formatThousands(nutrients.energyKcal.round()),
+                        unit: 'kcal',
+                        isHero: true,
+                      ),
+                    ),
+                  ),
+                  NutrientTable(
+                    keys: const ['proteins_g', 'carbohydrates_g', 'fat_g'],
+                    nutrients: nutrients,
+                    references: _references,
+                  ),
+                  if (others.isNotEmpty) ...[
+                    ListRow.action(
+                      icon: _showsAllNutrients
+                          ? Icons.expand_less
+                          : Icons.expand_more,
+                      name: _showsAllNutrients
+                          ? 'Fewer nutrients'
+                          : 'All nutrients · ${others.length} more',
+                      onTap: () => setState(
+                        () => _showsAllNutrients = !_showsAllNutrients,
+                      ),
+                    ),
+                    if (_showsAllNutrients)
+                      NutrientTable(
+                        keys: others,
+                        nutrients: nutrients.withSaltAndSodium(),
+                        references: _references,
+                      ),
+                  ],
+                ],
+              ),
+              if (ingredients != null)
+                Section(
+                  label: 'Ingredients',
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                      child: SelectableText(ingredients, style: type.body),
+                    ),
+                  ],
+                ),
+              // The food itself (its name and label values) is a
+              // separate thing, shared by every entry of it: changed on
+              // its own screen, so it is never mistaken for this entry.
+              if (_food != null || widget.entry != null)
+                Section(
+                  label: 'More',
+                  children: [
+                    if (_food != null)
+                      ListRow(
+                        icon: Icons.edit_outlined,
+                        name: 'Edit food details',
+                        opens: true,
+                        onTap: _editFood,
+                      ),
+                    if (widget.entry != null)
+                      ListRow(
+                        icon: Icons.delete_outline,
+                        name: 'Delete this entry',
+                        isDestructive: true,
+                        onTap: _delete,
+                      ),
+                  ],
+                ),
             ],
-            // Under the amount: what it comes to in the other unit, then
-            // the serving size, as the field's own help line.
-            TextField(
-              controller: _amountField,
-              autofocus: widget.entry == null,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              decoration: InputDecoration(
-                labelText: 'Amount',
-                suffixText: _inPieces ? pieceName : _unit,
-                helperText: [
-                  if (conversion != null) conversion,
-                  if (serving != null)
-                    'One serving is ${serving.describe(_unit)}.',
-                ].join(' '),
-                errorText: _amountProblem,
-              ),
-              // Redraw so the help line and nutrients follow the amount.
-              onChanged: (_) => setState(() => _amountProblem = null),
-              onSubmitted: (_) => _save(),
-            ),
-            const SizedBox(height: 16),
-            // When it was eaten: the day it counts for and the time,
-            // side by side. The day can be changed to move the meal.
-            DayAndTimeFields(
-              day: _day,
-              time: _time,
-              onDayChanged: (day) => setState(() => _day = day),
-              onTimeChanged: (time) => setState(() => _time = time),
-            ),
-            const SizedBox(height: 16),
-            // This amount against a whole day's normal amounts, then every
-            // other nutrient the food has, and its ingredients.
-            NutrientInfoRow(
-              nutrients: _nutrientsFor(grams),
-              references: _references,
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'All nutrients',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            const SizedBox(height: 8),
-            AllNutrientsList(
-              nutrients: _nutrientsFor(grams),
-              references: _references,
-            ),
-            if (_ingredients != null) ...[
-              const SizedBox(height: 8),
-              _IngredientsBox(ingredients: _ingredients!),
-            ],
-            // The food itself (its name and label values) is a separate
-            // thing, shared by every entry of it: changed on its own
-            // screen, said plainly, so it is never mistaken for this entry.
-            if (_food != null) _EditFoodButton(onEdit: _editFood),
-            if (widget.entry != null)
-              DeleteButton(label: 'Delete this entry', onPressed: _delete),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-/// The button that opens the food an entry was made from, to change the
-/// food's own details (its name and label values), which every entry of
-/// it shares. Plain and full width, apart from this entry's fields.
-class _EditFoodButton extends StatelessWidget {
-  const _EditFoodButton({required this.onEdit});
-
-  final VoidCallback onEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: Spacing.small),
-      child: OutlinedButton.icon(
-        onPressed: onEdit,
-        icon: const Icon(Icons.edit_outlined),
-        label: const Text('Edit food details'),
       ),
     );
   }
@@ -498,38 +557,4 @@ ClockTime? startingEntryTime({
   }
   final now = DateTime.now();
   return ClockTime(now.hour, now.minute);
-}
-
-/// The ingredients as on the label, in a soft box under a small title.
-class _IngredientsBox extends StatelessWidget {
-  const _IngredientsBox({required this.ingredients});
-
-  final String ingredients;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(cardRadius),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.list_alt, size: 18, color: colors.primary),
-              const SizedBox(width: 8),
-              Text('Ingredients', style: textTheme.titleSmall),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SelectableText(ingredients, style: textTheme.bodyMedium),
-        ],
-      ),
-    );
-  }
 }

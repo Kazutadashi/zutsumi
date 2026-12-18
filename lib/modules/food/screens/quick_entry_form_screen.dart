@@ -246,7 +246,7 @@ class _QuickEntryFormScreenState extends State<QuickEntryFormScreen> {
                   title: 'Nutrition',
                 ),
                 const SizedBox(height: 8),
-                NutritionFields(
+                ...nutritionRows(
                   fields: _nutrientFields,
                   problems: {energyKey: _energyProblem, ..._nutrientProblems},
                   isShowingMore: _isShowingMore,
