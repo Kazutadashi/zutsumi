@@ -10,7 +10,8 @@ import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/goal_number_field.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/choice_tabs.dart';
+import '../../../core/ui/section.dart';
 import '../day_goals.dart';
 import '../exercise_actions.dart';
 import '../exercise_log.dart';
@@ -49,30 +50,32 @@ class ExerciseDayGoalFields extends StatelessWidget {
       ExerciseDayRule.atLeast => _Choice.atLeast,
       null => _Choice.off,
     };
+    void choose(_Choice picked) {
+      switch (picked) {
+        case _Choice.allPlanned:
+          _save(context, ExerciseDayRule.allPlanned);
+        case _Choice.atLeast:
+          _save(context, ExerciseDayRule.atLeast, sets: 1);
+        case _Choice.off:
+          _save(context, null);
+      }
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<_Choice>(
-          showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: _Choice.allPlanned, label: Text('Planned')),
-            ButtonSegment(value: _Choice.atLeast, label: Text('At least')),
-            ButtonSegment(value: _Choice.off, label: Text('Off')),
+        ChoiceRow<_Choice>(
+          name: 'Needs',
+          choices: const [
+            (_Choice.allPlanned, 'Planned'),
+            (_Choice.atLeast, 'At least'),
+            (_Choice.off, 'Off'),
           ],
-          selected: {choice},
-          onSelectionChanged: (picked) {
-            switch (picked.single) {
-              case _Choice.allPlanned:
-                _save(context, ExerciseDayRule.allPlanned);
-              case _Choice.atLeast:
-                _save(context, ExerciseDayRule.atLeast, sets: 1);
-              case _Choice.off:
-                _save(context, null);
-            }
-          },
+          selected: choice,
+          onChanged: choose,
         ),
         if (choice == _Choice.atLeast) ...[
-          const SizedBox(height: Spacing.medium),
+          const RowDivider(),
           GoalNumberField(
             label: 'Sets, any exercise',
             suffix: 'sets',
@@ -102,6 +105,7 @@ class StepsGoalField extends StatelessWidget {
     return GoalNumberField(
       label: 'Steps a day',
       suffix: 'steps',
+      hint: '-----',
       value: ExerciseLog.of(appState).stepsGoalOn(todayDate),
       most: maximumStepsGoal,
       onCommit: (steps) => saveOrShowError(

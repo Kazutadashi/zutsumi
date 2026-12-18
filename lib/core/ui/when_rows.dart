@@ -10,6 +10,7 @@ import '../clock_time.dart';
 import '../dates.dart';
 import 'entry.dart';
 import 'section.dart';
+import 'tokens.dart';
 
 /// The day something counts for, such as `Thu 17 Dec`. Pressed, the
 /// calendar; no day after today, unless [allowsFuture].
@@ -77,7 +78,13 @@ class TimeRow extends StatelessWidget {
     required this.time,
     required this.onChanged,
     this.suggestion,
+    this.onCleared,
   });
+
+  /// Called when the quiet clear button is pressed; the button shows
+  /// only while a time is set, and only for a time that may be left
+  /// empty (this not null).
+  final VoidCallback? onCleared;
 
   /// What the time is, such as `Eaten at`.
   final String name;
@@ -110,16 +117,32 @@ class TimeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = this.time;
+    final onCleared = this.onCleared;
+    final value = EntryValue(
+      text: time == null ? '--:--' : time.shown,
+      isEmpty: time == null,
+      onTap: () => _pick(context),
+      semanticLabel: '$name, ${time == null ? 'not set' : time.shown}',
+    );
     return ListRow(
       icon: icon,
       name: name,
       onTap: () => _pick(context),
-      trailing: EntryValue(
-        text: time == null ? '--:--' : time.shown,
-        isEmpty: time == null,
-        onTap: () => _pick(context),
-        semanticLabel: '$name, ${time == null ? 'not set' : time.shown}',
-      ),
+      trailing: time == null || onCleared == null
+          ? value
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Clear $name',
+                  iconSize: 18,
+                  color: Palette.of(context).text3,
+                  icon: const Icon(Icons.close),
+                  onPressed: onCleared,
+                ),
+                value,
+              ],
+            ),
     );
   }
 }

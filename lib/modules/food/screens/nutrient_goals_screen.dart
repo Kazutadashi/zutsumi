@@ -12,14 +12,17 @@ import '../../../core/dates.dart';
 import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/discard_guard.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../../body/body_actions.dart';
 import '../../body/body_log.dart';
 import '../../body/bmr.dart';
 import '../../body/screens/body_screen.dart';
 import '../daily_references.dart';
 import '../nutrients.dart';
-import '../../../core/widgets/buttons.dart';
 
 /// The calorie limit, with what the body uses as a guide, then one field
 /// per nutrient in [goalNutrients]. An empty field means the reference
@@ -139,45 +142,39 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            tooltip: 'Close without saving',
-            icon: const Icon(Icons.close),
-            onPressed: () => Navigator.of(context).maybePop(),
+        body: LandscapePage(
+          headerHeight: ScreenHeader.heightFor(hasDay: false),
+          header: ScreenHeader(
+            title: 'Daily goals',
+            hasBack: true,
+            action: HeaderSaveButton(onPressed: _save),
           ),
-          title: const Text('Food goals'),
-          actions: [AppBarSaveButton(onPressed: _save)],
-        ),
-        body: ListView(
-          padding: belowNavigationBar(
-            context,
-            const EdgeInsets.all(Spacing.screen),
-          ),
-          children: [
-            _caloriesCard(context),
-            SectionCard(
-              children: [
-                const CardHeader(
-                  icon: Icons.pie_chart_outline,
-                  title: 'Nutrients',
-                ),
-                const SizedBox(height: Spacing.small),
-                for (final nutrient in goalNutrients)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Spacing.medium),
-                    child: _goalField(nutrient, references[nutrient]),
-                  ),
-              ],
+          body: ListView(
+            padding: belowNavigationBar(
+              context,
+              const EdgeInsets.only(bottom: Space.x32),
             ),
-          ],
+            children: [
+              _caloriesSection(context),
+              // One row per nutrient; an empty one keeps the reference
+              // amount, shown quietly in it.
+              Section(
+                label: 'Nutrients',
+                children: [
+                  for (final nutrient in goalNutrients)
+                    _goalRow(nutrient, references[nutrient]),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  /// The calorie limit, and what the body uses a day as a guide to
-  /// choosing it, worked out on the Body and calories screen.
-  Widget _caloriesCard(BuildContext context) {
+  /// The calorie limit, with what the body uses a day as a guide to
+  /// choosing it, worked out from the body details, a row below.
+  Widget _caloriesSection(BuildContext context) {
     final birthYear = _body.birthYear;
     final bmr = basalMetabolicRate(
       sex: _body.sex,
@@ -185,67 +182,56 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
       heightCm: _body.heightCm,
       ageYears: birthYear == null ? null : DateTime.now().year - birthYear,
     );
-    String kcal(double value) => '${formatThousands(value.round())} kcal';
-    return SectionCard(
+    String kcal(double value) => formatThousands(value.round());
+    return Section(
+      label: 'Calories',
+      isFirst: true,
       children: [
-        CardHeader(
-          icon: Icons.local_fire_department_outlined,
-          title: 'Calories',
-          action: ActionButton(
-            icon: Icons.person_outline,
-            label: 'Body details',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (context) => BodyScreen(appState: widget.appState),
-              ),
+        NumberEntryRow(
+          name: 'Limit',
+          // What the body uses, as a guide for the limit.
+          detail: bmr == null
+              ? 'at most'
+              : 'at most   used ${kcal(bmr * ActivityLevel.sedentary.factor)}'
+                    '–${kcal(bmr * ActivityLevel.active.factor)} a day',
+          controller: _energyField,
+          unit: 'kcal',
+          placeholder: '2000',
+          allowsDecimals: false,
+          problem: _problems[energyKey],
+          onChanged: (_) => setState(() {}),
+        ),
+        ListRow(
+          icon: Icons.person_outline,
+          name: 'Body details',
+          opens: true,
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (context) => BodyScreen(appState: widget.appState),
             ),
           ),
         ),
-        const SizedBox(height: Spacing.small),
-        TextField(
-          controller: _energyField,
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(
-            labelText: 'Daily limit, at most',
-            hintText: '2000',
-            suffixText: 'kcal',
-            errorText: _problems[energyKey],
-          ),
-          onChanged: (_) => setState(() {}),
-        ),
-        // What the body uses, as a guide for the limit.
-        if (bmr != null) ...[
-          const SizedBox(height: Spacing.small),
-          NoteText(
-            'Used a day: ${kcal(bmr * ActivityLevel.sedentary.factor)} '
-            'to ${kcal(bmr * ActivityLevel.active.factor)}',
-          ),
-        ],
       ],
     );
   }
 
-  Widget _goalField(String nutrient, double? reference) {
+  Widget _goalRow(String nutrient, double? reference) {
     final kind = nutrientKindOf(nutrient)!;
-    final isLimit = isLimitNutrient(nutrient);
-    return TextField(
-      controller: _fields[nutrient],
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    return NumberEntryRow(
+      name: kind.label,
+      detail: isLimitNutrient(nutrient) ? 'at most' : 'at least',
+      controller: _fields[nutrient]!,
+      unit: kind.unit,
+      // The reference amount, quiet: it applies while this is empty.
+      placeholder: reference == null
+          ? '--'
+          : formatAmount(
+              reference >= 10 ? reference.roundToDouble() : reference,
+            ),
+      problem: _problems[nutrient],
       textInputAction: nutrient == goalNutrients.last
           ? TextInputAction.done
           : TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: '${kind.label}, ${isLimit ? 'at most' : 'at least'}',
-        // The reference amount, as a number: the unit is beside it.
-        hintText: reference == null
-            ? null
-            : formatAmount(
-                reference >= 10 ? reference.roundToDouble() : reference,
-              ),
-        suffixText: kind.unit,
-        errorText: _problems[nutrient],
-      ),
       onChanged: (_) => setState(() {}),
     );
   }

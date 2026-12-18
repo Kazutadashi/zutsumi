@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/ui/entry.dart';
 import '../../../core/ui/section.dart';
-import '../../../core/ui/tokens.dart';
 import '../nutrients.dart';
 
 /// The nutrients shown straight away: they are on every label and are
@@ -72,15 +71,13 @@ List<Widget> nutritionRows({
       energyKey,
       ...mainNutrientKeys,
       if (isShowingMore) ...moreNutrientKeys,
-    ]) ...[
-      _NutrientEntryRow(
+    ])
+      NumberEntryRow(
         name: _rowName(key),
         unit: nutrientKindOf(key)?.unit ?? '',
         controller: fields[key]!,
-        hasProblem: problems[key] != null,
+        problem: problems[key],
       ),
-      if (problems[key] != null) ProblemRow(problems[key]!),
-    ],
     ListRow.action(
       icon: isShowingMore ? Icons.expand_less : Icons.expand_more,
       name: isShowingMore ? 'Fewer nutrients' : 'More nutrients',
@@ -95,49 +92,4 @@ String _rowName(String key) {
     return 'Energy';
   }
   return nutrientKindOf(key)?.label.trim() ?? nutrientFieldName(key);
-}
-
-/// One nutrient to type: its name, the value, and the unit in a column
-/// of its own, so the values line up down the form.
-class _NutrientEntryRow extends StatelessWidget {
-  const _NutrientEntryRow({
-    required this.name,
-    required this.unit,
-    required this.controller,
-    required this.hasProblem,
-  });
-
-  final String name;
-  final String unit;
-  final TextEditingController controller;
-  final bool hasProblem;
-
-  @override
-  Widget build(BuildContext context) {
-    final type = TypeScale.of(context);
-    return ListRow(
-      name: name,
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          NumberEntry(
-            controller: controller,
-            width: 80,
-            placeholder: '--',
-            hasProblem: hasProblem,
-            semanticLabel: '$name, $unit',
-          ),
-          const SizedBox(width: Space.x4),
-          SizedBox(
-            width: MediaQuery.textScalerOf(
-              context,
-            ).clamp(maxScaleFactor: 1.5).scale(32),
-            child: Text(unit, style: type.small),
-          ),
-        ],
-      ),
-    );
-  }
 }

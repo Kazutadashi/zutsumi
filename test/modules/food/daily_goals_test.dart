@@ -62,7 +62,7 @@ void main() {
   ) async {
     final appState = await openGoals(tester);
     final todayText = formatDate(today());
-    expect(find.text('Daily limit, at most'), findsOneWidget);
+    expect(find.text('Limit'), findsOneWidget);
 
     await tester.enterText(find.byType(TextField).first, '1800');
     await save(tester);

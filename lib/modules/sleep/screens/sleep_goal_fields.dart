@@ -9,13 +9,13 @@ import '../../../core/app_state.dart';
 import '../../../core/clock_time.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/time_fields.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/when_rows.dart';
 import '../sleep_actions.dart';
 import '../sleep_log.dart';
 
-/// "Asleep by" and "Up by", side by side, each clearable from inside
-/// the field. A change saves at once, from today on.
+/// "Asleep by" and "Up by", one row each, each clearable. A change
+/// saves at once, from today on.
 class SleepGoalFields extends StatelessWidget {
   /// Creates the fields.
   const SleepGoalFields({super.key, required this.appState});
@@ -35,55 +35,27 @@ class SleepGoalFields extends StatelessWidget {
           () => SleepActions(appState)
               .setGoal(date: todayDate, asleepBy: newAsleepBy, upBy: newUpBy),
         );
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: _ClearableTime(
-            label: 'Asleep by',
-            time: asleepBy,
-            suggestion: const ClockTime(23, 0),
-            onChanged: (time) => save(time, upBy),
-          ),
+        TimeRow(
+          name: 'Asleep by',
+          icon: Icons.bedtime_outlined,
+          time: asleepBy,
+          suggestion: const ClockTime(23, 0),
+          onChanged: (time) => save(time, upBy),
+          onCleared: () => save(null, upBy),
         ),
-        const SizedBox(width: Spacing.small),
-        Expanded(
-          child: _ClearableTime(
-            label: 'Up by',
-            time: upBy,
-            suggestion: const ClockTime(7, 0),
-            onChanged: (time) => save(asleepBy, time),
-          ),
+        const RowDivider(),
+        TimeRow(
+          name: 'Up by',
+          icon: Icons.wb_sunny_outlined,
+          time: upBy,
+          suggestion: const ClockTime(7, 0),
+          onChanged: (time) => save(asleepBy, time),
+          onCleared: () => save(asleepBy, null),
         ),
       ],
-    );
-  }
-}
-
-/// A [TimeField] that can be cleared, with the small clear button inside
-/// it, shown while it is set.
-class _ClearableTime extends StatelessWidget {
-  const _ClearableTime({
-    required this.label,
-    required this.time,
-    required this.suggestion,
-    required this.onChanged,
-  });
-
-  final String label;
-  final ClockTime? time;
-  final ClockTime suggestion;
-
-  /// Called with the new time, or null when cleared.
-  final ValueChanged<ClockTime?> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return TimeField(
-      label: label,
-      time: time,
-      suggestion: suggestion,
-      onChanged: onChanged,
-      onCleared: () => onChanged(null),
     );
   }
 }

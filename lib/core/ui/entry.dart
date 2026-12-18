@@ -8,6 +8,7 @@ library;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'section.dart';
 import 'tokens.dart';
 
 /// [text] in the value style over a line, at least [width] wide;
@@ -501,6 +502,94 @@ class TextEntryRow extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// A number to type in a form, as a row: its [name] (and a quieter
+/// [detail] under it), the value at the right, and its [unit] in a
+/// column of its own, so the values line up down the form. A [problem]
+/// with what is typed is said in a row under it.
+class NumberEntryRow extends StatelessWidget {
+  /// Creates the row.
+  const NumberEntryRow({
+    super.key,
+    required this.name,
+    this.detail,
+    required this.controller,
+    required this.unit,
+    this.placeholder = '--',
+    this.problem,
+    this.onChanged,
+    this.allowsDecimals = true,
+    this.textInputAction = TextInputAction.next,
+  });
+
+  /// What the number is, such as `Protein`.
+  final String name;
+
+  /// A quieter line under the name, if any, such as `at least`.
+  final String? detail;
+
+  /// What is typed.
+  final TextEditingController controller;
+
+  /// The number's unit, such as `g`.
+  final String unit;
+
+  /// Shown quietly while the field is empty: `--`, or a suggestion.
+  final String placeholder;
+
+  /// What is wrong with what is typed, if anything.
+  final String? problem;
+
+  /// Called with each change.
+  final ValueChanged<String>? onChanged;
+
+  /// Whether a decimal point can be typed.
+  final bool allowsDecimals;
+
+  /// The keyboard's action key.
+  final TextInputAction textInputAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = TypeScale.of(context);
+    final problem = this.problem;
+    final row = ListRow(
+      name: name,
+      detail: detail,
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          NumberEntry(
+            controller: controller,
+            width: 80,
+            placeholder: placeholder,
+            hasProblem: problem != null,
+            allowsDecimals: allowsDecimals,
+            textInputAction: textInputAction,
+            onChanged: onChanged,
+            semanticLabel: '$name, $unit',
+          ),
+          const SizedBox(width: Space.x4),
+          SizedBox(
+            width: MediaQuery.textScalerOf(
+              context,
+            ).clamp(maxScaleFactor: 1.5).scale(32),
+            child: Text(unit, style: type.small),
+          ),
+        ],
+      ),
+    );
+    if (problem == null) {
+      return row;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [row, ProblemRow(problem)],
     );
   }
 }

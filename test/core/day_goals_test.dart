@@ -359,7 +359,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(DayGoalsScreen), findsOneWidget);
-      for (final title in ['Food', 'Habits', 'Exercise', 'Steps', 'Sleep']) {
+      for (final title in ['FOOD', 'HABITS', 'EXERCISE', 'STEPS', 'SLEEP']) {
         expect(find.text(title), findsOneWidget);
       }
     });
@@ -369,7 +369,10 @@ void main() {
       await tester.tap(find.text('Day goals'));
       await tester.pumpAndSettle();
 
-      final field = find.widgetWithText(TextField, 'Steps a day');
+      final field = find.descendant(
+        of: find.widgetWithText(ListRow, 'Steps a day'),
+        matching: find.byType(TextField),
+      );
       await tester.enterText(field, '8000');
       await tester.runAsync(() async {
         FocusManager.instance.primaryFocus?.unfocus();

@@ -11,15 +11,19 @@ import '../../../core/dates.dart';
 import '../../../core/number_input.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/units.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/choice_tabs.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart' show belowNavigationBar;
 import '../body_actions.dart';
 import '../body_log.dart';
 import '../bmr.dart';
 import 'sources_screen.dart';
-import 'weight_card.dart';
+import 'weight_row.dart';
 import '../../../core/ui/section.dart';
 
-/// Three cards, top to bottom: about you (sex, year of birth, height);
+/// Three sections, top to bottom: about you (sex, year of birth, height);
 /// your weight today, with the last few weighings; and the daily
 /// calories: the BMR worked out from them, the energy used in a day at
 /// each activity level, and the limit you set.
@@ -33,55 +37,101 @@ class BodyScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Body and calories')),
-      body: ListenableBuilder(
-        listenable: appState,
-        builder: (context, _) {
-          final log = BodyLog.of(appState);
-          final date = formatDate(today());
-          return ListView(
-            padding: belowNavigationBar(
-              context,
-              const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: ScreenHeader(
+          title: 'Body and calories',
+          hasBack: true,
+          // How the numbers are worked out, with sources.
+          action: HeaderAction(
+            icon: Icons.info_outline,
+            tooltip: 'How these are worked out',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const SourcesScreen(),
+              ),
             ),
-            children: [
-              _ProfileCard(appState: appState, log: log),
-              WeightCard(appState: appState, log: log, date: date),
-              _CaloriesCard(log: log, date: date),
-            ],
-          );
-        },
+          ),
+        ),
+        body: ListenableBuilder(
+          listenable: appState,
+          builder: (context, _) {
+            final log = BodyLog.of(appState);
+            final date = formatDate(today());
+            return ListView(
+              padding: belowNavigationBar(
+                context,
+                const EdgeInsets.only(bottom: Space.x32),
+              ),
+              children: [
+                _ProfileSection(appState: appState, log: log),
+                _WeightSection(appState: appState, log: log, date: date),
+                _CaloriesSection(log: log, date: date),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-/// An ⓘ that opens how the numbers are worked out, with sources.
-class _SourcesButton extends StatelessWidget {
+/// Today's weight, typed in as on the Food tab, and the last few
+/// weighings under it.
+class _WeightSection extends StatelessWidget {
+  const _WeightSection({
+    required this.appState,
+    required this.log,
+    required this.date,
+  });
+
+  final AppState appState;
+  final BodyLog log;
+  final String date;
+
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'How these are worked out',
-      icon: const Icon(Icons.info_outline),
-      onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (context) => const SourcesScreen()),
-      ),
+    final earlier = [
+      for (final weight in log.weights.reversed)
+        if (!weight.isDeleted && weight.date.compareTo(date) < 0) weight,
+    ].take(5);
+    return Section(
+      label: 'Weight',
+      children: [
+        WeightRow(
+          key: ValueKey('weight $date'),
+          appState: appState,
+          log: log,
+          date: date,
+        ),
+        for (final weight in earlier)
+          ListRow(
+            name: describeDayOf(weight.date),
+            isMuted: true,
+            trailing: Figure(
+              number: formatAmount(
+                roundToTenth(weightInShownUnit(weight.weightKg)),
+              ),
+              unit: weightUnit,
+            ),
+          ),
+      ],
     );
   }
 }
 
 /// Sex, year of birth and height: set once, changed rarely.
-class _ProfileCard extends StatefulWidget {
-  const _ProfileCard({required this.appState, required this.log});
+class _ProfileSection extends StatefulWidget {
+  const _ProfileSection({required this.appState, required this.log});
 
   final AppState appState;
   final BodyLog log;
 
   @override
-  State<_ProfileCard> createState() => _ProfileCardState();
+  State<_ProfileSection> createState() => _ProfileSectionState();
 }
 
-class _ProfileCardState extends State<_ProfileCard> {
+class _ProfileSectionState extends State<_ProfileSection> {
   late Sex? _sex = widget.log.sex;
   late final TextEditingController _birthYear = TextEditingController(
     text: widget.log.birthYear?.toString() ?? '',
@@ -120,18 +170,6 @@ class _ProfileCardState extends State<_ProfileCard> {
       return null;
     }
     return centimetersFrom(feet, inches);
-  }
-
-  /// A number field with a [label] and a [unit] after the number.
-  Widget _number(TextEditingController field, String label, String unit) {
-    return TextField(
-      controller: field,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textInputAction: TextInputAction.next,
-      decoration: InputDecoration(labelText: label, suffixText: unit),
-      // Redraw, so the button turns from "Saved" back to "Save".
-      onChanged: (_) => setState(() {}),
-    );
   }
 
   /// Whether what is on screen is what was last saved, so the button
@@ -182,56 +220,52 @@ class _ProfileCardState extends State<_ProfileCard> {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
+    // Redraw on each change, so Saved turns back into Save.
+    void changed(String _) => setState(() {});
+    return Section(
+      label: 'About you',
+      isFirst: true,
       children: [
-        CardHeader(
-          icon: Icons.person_outline,
-          title: 'About you',
-          action: _SourcesButton(),
+        ChoiceRow<Sex?>(
+          name: 'Sex',
+          choices: const [(Sex.female, 'Female'), (Sex.male, 'Male')],
+          selected: _sex,
+          onChanged: (sex) => setState(() => _sex = sex),
         ),
-        const FieldLabel('Sex'),
-        SegmentedButton<Sex>(
-          expandedInsets: EdgeInsets.zero,
-          emptySelectionAllowed: true,
-          segments: const [
-            ButtonSegment(value: Sex.female, label: Text('Female')),
-            ButtonSegment(value: Sex.male, label: Text('Male')),
-          ],
-          selected: _sex == null ? const {} : {_sex!},
-          showSelectedIcon: false,
-          onSelectionChanged: (choice) =>
-              setState(() => _sex = choice.isEmpty ? null : choice.single),
+        NumberEntryRow(
+          name: 'Year of birth',
+          controller: _birthYear,
+          unit: '',
+          placeholder: '----',
+          allowsDecimals: false,
+          onChanged: changed,
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _birthYear,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(labelText: 'Year of birth'),
-                onChanged: (_) => setState(() {}),
-              ),
-            ),
-            const SizedBox(width: 12),
-            if (showImperialUnits) ...[
-              Expanded(child: _number(_feet, 'Height', 'ft')),
-              const SizedBox(width: 12),
-              Expanded(child: _number(_inches, '', 'in')),
-            ] else
-              Expanded(child: _number(_height, 'Height', 'cm')),
-          ],
-        ),
-        if (_problem != null) ...[
-          const SizedBox(height: 8),
-          ProblemText(_problem!),
-        ],
-        const SizedBox(height: 12),
-        FilledButton.tonal(
-          onPressed: _isSaved ? null : _save,
-          child: Text(_isSaved ? 'Saved' : 'Save'),
-        ),
+        if (showImperialUnits) ...[
+          NumberEntryRow(
+            name: 'Height',
+            controller: _feet,
+            unit: 'ft',
+            allowsDecimals: false,
+            onChanged: changed,
+          ),
+          NumberEntryRow(
+            name: 'and',
+            controller: _inches,
+            unit: 'in',
+            onChanged: changed,
+          ),
+        ] else
+          NumberEntryRow(
+            name: 'Height',
+            controller: _height,
+            unit: 'cm',
+            onChanged: changed,
+          ),
+        if (_problem != null) ProblemRow(_problem!),
+        if (_isSaved)
+          const ListRow(icon: Icons.check, name: 'Saved', isMuted: true)
+        else
+          ListRow.action(icon: Icons.check, name: 'Save', onTap: _save),
       ],
     );
   }
@@ -240,15 +274,14 @@ class _ProfileCardState extends State<_ProfileCard> {
 /// The BMR and the energy used in a day at each activity level: the
 /// numbers that help choose a daily calorie limit. The limit itself is
 /// set with the other daily goals, on the Food tab.
-class _CaloriesCard extends StatelessWidget {
-  const _CaloriesCard({required this.log, required this.date});
+class _CaloriesSection extends StatelessWidget {
+  const _CaloriesSection({required this.log, required this.date});
 
   final BodyLog log;
   final String date;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final birthYear = log.birthYear;
     final bmr = basalMetabolicRate(
       sex: log.sex,
@@ -256,34 +289,20 @@ class _CaloriesCard extends StatelessWidget {
       heightCm: log.heightCm,
       ageYears: birthYear == null ? null : DateTime.now().year - birthYear,
     );
-    return SectionCard(
+    Widget kcal(double value) =>
+        Figure(number: formatThousands(value.round()), unit: 'kcal');
+    return Section(
+      label: 'Daily calories',
       children: [
-        CardHeader(
-          icon: Icons.local_fire_department_outlined,
-          title: 'Daily calories',
-          action: _SourcesButton(),
-        ),
-        if (bmr != null) ...[
-          InfoValue(
-            label: 'Burned at rest (BMR)',
-            value: '${formatThousands(bmr.round())} kcal',
-          ),
-          const SizedBox(height: Spacing.small),
-          const FieldLabel('Energy used in a day, by activity'),
+        if (bmr == null)
+          const ListRow(name: 'Needs the details above', isMuted: true)
+        else ...[
+          ListRow(name: 'Burned at rest (BMR)', trailing: kcal(bmr)),
+          // The energy used in a day, by activity.
           for (final level in ActivityLevel.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Spacing.tight),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(level.description, style: textTheme.bodyMedium),
-                  ),
-                  Text(
-                    '${formatThousands((bmr * level.factor).round())} kcal',
-                    style: textTheme.titleSmall,
-                  ),
-                ],
-              ),
+            ListRow(
+              name: level.description,
+              trailing: kcal(bmr * level.factor),
             ),
         ],
       ],

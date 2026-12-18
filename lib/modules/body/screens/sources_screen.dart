@@ -6,8 +6,11 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/theme.dart';
-import '../../../core/widgets/section_card.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/widgets/section_card.dart'
+    show Spacing, belowNavigationBar;
 
 /// One symbol in a formula: how it is written (see [_FormulaText]),
 /// what it means, and its unit.
@@ -31,170 +34,176 @@ class SourcesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('How these are worked out')),
-      body: ListView(
-        padding: belowNavigationBar(
-          context,
-          const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: const ScreenHeader(
+          title: 'How these are worked out',
+          hasBack: true,
         ),
-        children: const [
-          _Source(
-            icon: Icons.local_fire_department,
-            title: 'Basal metabolic rate (BMR)',
-            what:
-                'The energy your body uses in a day at complete rest, in '
-                'kilocalories.',
-            formulas: [
-              'BMR_{men} = 10 *m* + 6.25 *h* − 5 *a* + 5',
-              'BMR_{women} = 10 *m* + 6.25 *h* − 5 *a* − 161',
-            ],
-            symbols: [
-              (
-                tex: '*m*',
-                meaning: 'Weight, the latest you logged',
-                unit: 'kg',
-              ),
-              (tex: '*h*', meaning: 'Height', unit: 'cm'),
-              (
-                tex: '*a*',
-                meaning: 'Age: this year minus your year of birth',
-                unit: 'years',
-              ),
-            ],
-            why:
-                'This is the Mifflin-St Jeor equation. A systematic review '
-                'of the common equations found it the most accurate: within '
-                '10 % of the measured rate in most healthy adults. That is '
-                'why dietitians use it most.',
-            sources: [
-              'Mifflin MD, St Jeor ST, Hill LA, Scott BJ, Daugherty SA, Koh '
-                  'YO. A new predictive equation for resting energy '
-                  'expenditure in healthy individuals. Am J Clin Nutr. '
-                  '1990;51(2):241-247. doi:10.1093/ajcn/51.2.241',
-              'Frankenfield D, Roth-Yousey L, Compher C. Comparison of '
-                  'predictive equations for resting metabolic rate in '
-                  'healthy nonobese and obese adults: a systematic review. '
-                  'J Am Diet Assoc. 2005;105(5):775-789. '
-                  'doi:10.1016/j.jada.2005.02.005',
-            ],
+        body: ListView(
+          padding: belowNavigationBar(
+            context,
+            const EdgeInsets.only(bottom: Space.x32),
           ),
-          _Source(
-            icon: Icons.directions_run,
-            title: 'Energy used in a day',
-            what: 'Your BMR plus what moving about adds, in kilocalories.',
-            formulas: ['*E* = BMR × PAL'],
-            symbols: [
-              (
-                tex: 'BMR',
-                meaning: 'Basal metabolic rate, above',
-                unit: 'kcal',
-              ),
-              (
-                tex: 'PAL',
-                meaning: 'Physical activity level, from the table below',
-                unit: '–',
-              ),
-            ],
-            valuesTitle: 'Activity levels',
-            values: [
-              ('Little or no exercise', '1.2'),
-              ('Light, 1–3 days a week', '1.375'),
-              ('Moderate, 3–5 days a week', '1.55'),
-              ('Hard, 6–7 days a week', '1.725'),
-            ],
-            why:
-                'These four levels are a widely used rule of thumb, not the '
-                'result of one study, so treat the result as an estimate. '
-                'For comparison, the FAO, WHO and UNU give 1.40–1.69 for a '
-                'sedentary or light way of life, 1.70–1.99 for an active '
-                'one and 2.00–2.40 for a vigorous one.',
-            sources: [
-              'FAO/WHO/UNU. Human energy requirements: report of a joint '
-                  'FAO/WHO/UNU expert consultation. FAO Food and Nutrition '
-                  'Technical Report Series 1. Rome: FAO; 2004.',
-            ],
-          ),
-          _Source(
-            icon: Icons.restaurant,
-            title: 'Daily amounts of nutrients',
-            what:
-                'The bars on the Food page and on Home: how much of an '
-                'average adult\'s daily amount you have eaten.',
-            formulas: [
-              '*R* = *R*_{2000} × *E*_{limit} ÷ 2000',
-              '*R*_{protein} = 0.83 × *m*',
-            ],
-            symbols: [
-              (
-                tex: '*R*',
-                meaning: 'Your daily amount of a nutrient',
-                unit: 'g',
-              ),
-              (
-                tex: '*R*_{2000}',
-                meaning: 'Its amount for 2000 kcal a day, below',
-                unit: 'g',
-              ),
-              (
-                tex: '*E*_{limit}',
-                meaning: 'Your daily calorie limit, if set (else 2000)',
-                unit: 'kcal',
-              ),
-              (
-                tex: r'\mathit{m}',
-                meaning: 'Your weight, if logged',
-                unit: 'kg',
-              ),
-            ],
-            valuesTitle: 'Amounts for 2000 kcal a day',
-            values: [
-              ('Fat (scales with the limit)', '70 g'),
-              ('Saturates (scales)', '20 g'),
-              ('Carbohydrate (scales)', '260 g'),
-              ('Sugars (scales)', '90 g'),
-              ('Protein (or 0.83 g per kg)', '50 g'),
-              ('Fiber', '25 g'),
-              ('Salt', '6 g'),
-              ('Cholesterol', '300 mg'),
-              ('Added sugars (scales)', '50 g'),
-            ],
-            why:
-                'These are the amounts on food labels across the EU: '
-                'averages for adults, not targets for any one person. '
-                'Vitamins and minerals use the EU nutrient reference '
-                'values. The EU has none for fiber, cholesterol and added '
-                'sugars, so those come from EFSA and the US.',
-            sources: [
-              'Regulation (EU) No 1169/2011 on the provision of food '
-                  'information to consumers, Annex XIII.',
-              'EFSA Panel on Dietetic Products, Nutrition and Allergies. '
-                  'Scientific Opinion on Dietary Reference Values for '
-                  'protein. EFSA Journal. 2012;10(2):2557. '
-                  'doi:10.2903/j.efsa.2012.2557',
-              'EFSA Panel on Dietetic Products, Nutrition and Allergies. '
-                  'Scientific Opinion on Dietary Reference Values for '
-                  'carbohydrates and dietary fibre. EFSA Journal. '
-                  '2010;8(3):1462. doi:10.2903/j.efsa.2010.1462',
-              'US Code of Federal Regulations, 21 CFR 101.9(c): daily '
-                  'values for cholesterol and added sugars.',
-            ],
-          ),
-          _Source(
-            icon: Icons.science_outlined,
-            title: 'Salt and energy on labels',
-            what: 'How label values are turned into the units Zutsumi keeps.',
-            formulas: ['salt = 2.5 × sodium', '1 kcal = 4.184 kJ'],
-            symbols: [],
-            why:
-                'A label that gives only sodium (as in the US) gets salt '
-                'worked out from it, and a label in kJ only, kilocalories. '
-                'Both are the definitions used on EU food labels.',
-            sources: [
-              'Regulation (EU) No 1169/2011, Annex I, point 11 (salt), and '
-                  'Annex XIV (energy).',
-            ],
-          ),
-        ],
+          children: const [
+            _Source(
+              icon: Icons.local_fire_department,
+              title: 'Basal metabolic rate (BMR)',
+              what:
+                  'The energy your body uses in a day at complete rest, in '
+                  'kilocalories.',
+              formulas: [
+                'BMR_{men} = 10 *m* + 6.25 *h* − 5 *a* + 5',
+                'BMR_{women} = 10 *m* + 6.25 *h* − 5 *a* − 161',
+              ],
+              symbols: [
+                (
+                  tex: '*m*',
+                  meaning: 'Weight, the latest you logged',
+                  unit: 'kg',
+                ),
+                (tex: '*h*', meaning: 'Height', unit: 'cm'),
+                (
+                  tex: '*a*',
+                  meaning: 'Age: this year minus your year of birth',
+                  unit: 'years',
+                ),
+              ],
+              why:
+                  'This is the Mifflin-St Jeor equation. A systematic review '
+                  'of the common equations found it the most accurate: within '
+                  '10 % of the measured rate in most healthy adults. That is '
+                  'why dietitians use it most.',
+              sources: [
+                'Mifflin MD, St Jeor ST, Hill LA, Scott BJ, Daugherty SA, Koh '
+                    'YO. A new predictive equation for resting energy '
+                    'expenditure in healthy individuals. Am J Clin Nutr. '
+                    '1990;51(2):241-247. doi:10.1093/ajcn/51.2.241',
+                'Frankenfield D, Roth-Yousey L, Compher C. Comparison of '
+                    'predictive equations for resting metabolic rate in '
+                    'healthy nonobese and obese adults: a systematic review. '
+                    'J Am Diet Assoc. 2005;105(5):775-789. '
+                    'doi:10.1016/j.jada.2005.02.005',
+              ],
+            ),
+            _Source(
+              icon: Icons.directions_run,
+              title: 'Energy used in a day',
+              what: 'Your BMR plus what moving about adds, in kilocalories.',
+              formulas: ['*E* = BMR × PAL'],
+              symbols: [
+                (
+                  tex: 'BMR',
+                  meaning: 'Basal metabolic rate, above',
+                  unit: 'kcal',
+                ),
+                (
+                  tex: 'PAL',
+                  meaning: 'Physical activity level, from the table below',
+                  unit: '–',
+                ),
+              ],
+              valuesTitle: 'Activity levels',
+              values: [
+                ('Little or no exercise', '1.2'),
+                ('Light, 1–3 days a week', '1.375'),
+                ('Moderate, 3–5 days a week', '1.55'),
+                ('Hard, 6–7 days a week', '1.725'),
+              ],
+              why:
+                  'These four levels are a widely used rule of thumb, not the '
+                  'result of one study, so treat the result as an estimate. '
+                  'For comparison, the FAO, WHO and UNU give 1.40–1.69 for a '
+                  'sedentary or light way of life, 1.70–1.99 for an active '
+                  'one and 2.00–2.40 for a vigorous one.',
+              sources: [
+                'FAO/WHO/UNU. Human energy requirements: report of a joint '
+                    'FAO/WHO/UNU expert consultation. FAO Food and Nutrition '
+                    'Technical Report Series 1. Rome: FAO; 2004.',
+              ],
+            ),
+            _Source(
+              icon: Icons.restaurant,
+              title: 'Daily amounts of nutrients',
+              what:
+                  'The bars on the Food page and on Home: how much of an '
+                  'average adult\'s daily amount you have eaten.',
+              formulas: [
+                '*R* = *R*_{2000} × *E*_{limit} ÷ 2000',
+                '*R*_{protein} = 0.83 × *m*',
+              ],
+              symbols: [
+                (
+                  tex: '*R*',
+                  meaning: 'Your daily amount of a nutrient',
+                  unit: 'g',
+                ),
+                (
+                  tex: '*R*_{2000}',
+                  meaning: 'Its amount for 2000 kcal a day, below',
+                  unit: 'g',
+                ),
+                (
+                  tex: '*E*_{limit}',
+                  meaning: 'Your daily calorie limit, if set (else 2000)',
+                  unit: 'kcal',
+                ),
+                (
+                  tex: r'\mathit{m}',
+                  meaning: 'Your weight, if logged',
+                  unit: 'kg',
+                ),
+              ],
+              valuesTitle: 'Amounts for 2000 kcal a day',
+              values: [
+                ('Fat (scales with the limit)', '70 g'),
+                ('Saturates (scales)', '20 g'),
+                ('Carbohydrate (scales)', '260 g'),
+                ('Sugars (scales)', '90 g'),
+                ('Protein (or 0.83 g per kg)', '50 g'),
+                ('Fiber', '25 g'),
+                ('Salt', '6 g'),
+                ('Cholesterol', '300 mg'),
+                ('Added sugars (scales)', '50 g'),
+              ],
+              why:
+                  'These are the amounts on food labels across the EU: '
+                  'averages for adults, not targets for any one person. '
+                  'Vitamins and minerals use the EU nutrient reference '
+                  'values. The EU has none for fiber, cholesterol and added '
+                  'sugars, so those come from EFSA and the US.',
+              sources: [
+                'Regulation (EU) No 1169/2011 on the provision of food '
+                    'information to consumers, Annex XIII.',
+                'EFSA Panel on Dietetic Products, Nutrition and Allergies. '
+                    'Scientific Opinion on Dietary Reference Values for '
+                    'protein. EFSA Journal. 2012;10(2):2557. '
+                    'doi:10.2903/j.efsa.2012.2557',
+                'EFSA Panel on Dietetic Products, Nutrition and Allergies. '
+                    'Scientific Opinion on Dietary Reference Values for '
+                    'carbohydrates and dietary fibre. EFSA Journal. '
+                    '2010;8(3):1462. doi:10.2903/j.efsa.2010.1462',
+                'US Code of Federal Regulations, 21 CFR 101.9(c): daily '
+                    'values for cholesterol and added sugars.',
+              ],
+            ),
+            _Source(
+              icon: Icons.science_outlined,
+              title: 'Salt and energy on labels',
+              what: 'How label values are turned into the units Zutsumi keeps.',
+              formulas: ['salt = 2.5 × sodium', '1 kcal = 4.184 kJ'],
+              symbols: [],
+              why:
+                  'A label that gives only sodium (as in the US) gets salt '
+                  'worked out from it, and a label in kJ only, kilocalories. '
+                  'Both are the definitions used on EU food labels.',
+              sources: [
+                'Regulation (EU) No 1169/2011, Annex I, point 11 (salt), and '
+                    'Annex XIV (energy).',
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -237,50 +246,60 @@ class _Source extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
     final valuesTitle = this.valuesTitle;
-    return SectionCard(
+    return Section(
+      label: title,
       children: [
-        CardHeader(icon: icon, title: title),
-        Text(what, style: textTheme.bodyLarge),
-        const SizedBox(height: Spacing.medium),
-        for (final formula in formulas) _FormulaPanel(tex: formula),
-        if (symbols.isNotEmpty) ...[
-          const SizedBox(height: Spacing.small),
-          _Heading('Where'),
-          _SymbolTable(symbols: symbols),
-        ],
-        if (valuesTitle != null) ...[
-          const SizedBox(height: Spacing.medium),
-          _Heading(valuesTitle),
-          _ValuesTable(values: values),
-        ],
-        const SizedBox(height: Spacing.medium),
-        _WhyBox(text: why),
-        const SizedBox(height: Spacing.medium),
-        _Heading(sources.length == 1 ? 'Source' : 'Sources'),
-        for (var index = 0; index < sources.length; index++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: Spacing.small),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 28,
-                  child: Text(
-                    '[${index + 1}]',
-                    style: textTheme.bodySmall?.copyWith(color: colors.primary),
-                  ),
-                ),
-                Expanded(
-                  child: SelectableText(
-                    sources[index],
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(what, style: textTheme.bodyLarge),
+              const SizedBox(height: Spacing.medium),
+              for (final formula in formulas) _FormulaPanel(tex: formula),
+              if (symbols.isNotEmpty) ...[
+                const SizedBox(height: Spacing.small),
+                _Heading('Where'),
+                _SymbolTable(symbols: symbols),
               ],
-            ),
+              if (valuesTitle != null) ...[
+                const SizedBox(height: Spacing.medium),
+                _Heading(valuesTitle),
+                _ValuesTable(values: values),
+              ],
+              const SizedBox(height: Spacing.medium),
+              _WhyBox(text: why),
+              const SizedBox(height: Spacing.medium),
+              _Heading(sources.length == 1 ? 'Source' : 'Sources'),
+              for (var index = 0; index < sources.length; index++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: Spacing.small),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 28,
+                        child: Text(
+                          '[${index + 1}]',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.primary,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: SelectableText(
+                          sources[index],
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }
@@ -322,10 +341,7 @@ class _FormulaPanel extends StatelessWidget {
         horizontal: Spacing.medium,
         vertical: Spacing.medium,
       ),
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(cardRadius),
-      ),
+      decoration: BoxDecoration(color: colors.surfaceContainerHighest),
       // Too wide for the screen: shrunk to fit, so it is read whole.
       child: FittedBox(
         fit: BoxFit.scaleDown,
@@ -439,10 +455,7 @@ class _WhyBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    // Rounded corners come from the clip: a border on one side only
-    // cannot have rounded corners of its own.
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(cardRadius),
+    return ClipRect(
       child: Container(
         padding: const EdgeInsets.all(Spacing.medium),
         decoration: BoxDecoration(
