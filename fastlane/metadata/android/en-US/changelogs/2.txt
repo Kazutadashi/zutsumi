@@ -1,0 +1,4 @@
+A new look: every screen redesigned for quick logging, over one calm landscape. Your two colors are back.
+Sleep: went to bed, fell asleep and woke up; hours slept count from falling asleep. Nights logged with 0.1.0 keep their bedtime but show no hours slept, and the sleep goal needs setting again.
+Exercise: a weight beside each set, and named links.
+Food: every vitamin and mineral on US labels, caffeine and % Daily Values; foods counted in pieces.

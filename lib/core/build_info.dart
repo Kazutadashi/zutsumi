@@ -11,7 +11,7 @@ library;
 
 /// The app's version. Keep it the same as `version` in `pubspec.yaml`
 /// (a test checks this).
-const String appVersion = '0.1.0';
+const String appVersion = '0.2.0';
 
 /// The short id of the git commit this build was made from, such as
 /// `e42cd7f`, with `+changes` if the code had uncommitted changes; empty

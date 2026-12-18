@@ -3,7 +3,7 @@
 name: zutsumi
 description: "A personal health app: habits, food, exercise and sleep. Plain files, no network."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.0
