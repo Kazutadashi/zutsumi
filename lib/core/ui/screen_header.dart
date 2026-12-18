@@ -11,69 +11,96 @@ import '../dates.dart';
 import '../widgets/sky_header.dart';
 import 'tokens.dart';
 
-/// The landscape behind a header: the sky, then the land rising below
-/// it, fading into the page at its foot. [contentHeight] is kept as open
-/// sky for the header's text (under the status bar); [landHeight] of
-/// land shows under it before the page.
-class LandscapeHeader extends StatelessWidget {
-  /// Creates the header with [child] over its open sky.
-  const LandscapeHeader({
+/// A screen in the landscape: the land behind the whole screen, open
+/// sky under the [header], and under the [body] a veil of the page's
+/// color, nearly opaque, so the land shows only faintly through it and
+/// never hinders reading. [headerHeight] is the header's height under
+/// the status bar.
+class LandscapePage extends StatelessWidget {
+  /// Creates the page.
+  const LandscapePage({
     super.key,
-    required this.contentHeight,
-    this.landHeight = 56,
-    required this.child,
+    required this.headerHeight,
+    required this.header,
+    required this.body,
   });
 
-  /// The height kept for the header's text, under the status bar.
-  final double contentHeight;
+  /// The header's height under the status bar.
+  final double headerHeight;
 
-  /// How much land shows under the text before it fades into the page.
-  final double landHeight;
+  /// The title and the day bar, on the open sky.
+  final Widget header;
 
-  /// The header's text and buttons.
-  final Widget child;
+  /// The screen's content, scrolling under the header.
+  final Widget body;
+
+  /// How much of the page's color veils the land under the content:
+  /// enough that every text keeps its contrast on the brightest land.
+  static const double veil = 0.86;
 
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     final page = Palette.of(context).page;
-    final height = topInset + contentHeight + landHeight;
-    return SizedBox(
-      height: height,
+    final top = topInset + headerHeight;
+    return ColoredBox(
+      color: page,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ClipRect(
-            child: SkyHeader(
-              phase: SkyPhase.of(DateTime.now()),
-              skyHeight: height,
-              clearTop: topInset + contentHeight,
-              seed: SkyHeader.seedFor(today()),
-            ),
+          SkyHeader(
+            phase: SkyPhase.of(DateTime.now()),
+            skyHeight: top + 48,
+            clearTop: top,
+            seed: SkyHeader.seedFor(today()),
           ),
-          // The land fades into the page, so the page under it starts
-          // on a plain ground.
-          IgnorePointer(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  stops: [(topInset + contentHeight) / height, 1],
-                  colors: [page.withValues(alpha: 0), page],
-                ),
+          // The veil: eased in over the header's last [_veilFade], so
+          // the land does not stop at a hard edge, and full from where
+          // the content starts, so no text sits on bright land.
+          Padding(
+            padding: EdgeInsets.only(top: top - _veilFade),
+            child: IgnorePointer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SizedBox(
+                    height: _veilFade,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            page.withValues(alpha: 0),
+                            page.withValues(alpha: veil),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ColoredBox(color: page.withValues(alpha: veil)),
+                  ),
+                ],
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.only(top: topInset),
-            child: SizedBox(height: contentHeight, child: child),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(height: topInset),
+              SizedBox(height: headerHeight, child: header),
+              Expanded(child: body),
+            ],
           ),
         ],
       ),
     );
   }
 }
+
+/// Over how much of a header's foot the veil eases in.
+const double _veilFade = 32;
 
 /// A tab's header: its [title] and up to one [action] on the sky, and,
 /// for a tab about one day, the [DayBar] under them. The same on every
@@ -103,40 +130,41 @@ class ScreenHeader extends StatelessWidget {
   /// The height of the title's line.
   static const double titleHeight = 56;
 
+  /// The header's height, with a day bar or without.
+  static double heightFor({required bool hasDay}) =>
+      titleHeight + (hasDay ? DayBar.height : 0);
+
   @override
   Widget build(BuildContext context) {
     final type = TypeScale.of(context);
     final day = this.day;
     final action = this.action;
-    return LandscapeHeader(
-      contentHeight: titleHeight + (day == null ? 0 : DayBar.height),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: titleHeight,
-            child: Row(
-              children: [
-                const SizedBox(width: Space.x16),
-                Expanded(
-                  child: Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: type.title.copyWith(color: _onSky),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: titleHeight,
+          child: Row(
+            children: [
+              const SizedBox(width: Space.x16),
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    title,
+                    style: type.title.copyWith(color: _onSky),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                ?action,
-                const SizedBox(width: Space.x4),
-              ],
-            ),
+              ),
+              ?action,
+              const SizedBox(width: Space.x4),
+            ],
           ),
-          if (day != null) DayBar(day: day, onChanged: onDayChanged!),
-        ],
-      ),
+        ),
+        if (day != null) DayBar(day: day, onChanged: onDayChanged!),
+      ],
     );
   }
 }
