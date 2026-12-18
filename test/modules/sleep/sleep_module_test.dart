@@ -15,7 +15,6 @@ import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/modules/sleep/sleep_actions.dart';
 import 'package:zutsumi/modules/sleep/sleep_log.dart';
 import 'package:zutsumi/modules/sleep/sleep_module.dart';
-import 'package:zutsumi/modules/sleep/time_span_bar.dart';
 import 'package:zutsumi/modules/sleep/sleep_moment.dart';
 import 'package:zutsumi/modules/sleep/sleep_times.dart';
 
@@ -156,18 +155,18 @@ void main() {
     ]);
   });
 
-  group('home tile', () {
+  group('home row', () {
     const module = SleepModule();
 
     test('shows "–" until something is logged', () {
       expect(
-        describeTile(module.homeTile(appState, currentDay(monday), monday)),
+        describeRow(module.homeRow(appState, currentDay(monday), monday)),
         '– | Not logged yet',
       );
       expect(module.weekRows(appState, currentDay(monday)), isEmpty);
     });
 
-    test('the night before, awake since, and the usual', () async {
+    test('the night before: hours slept, and its times', () async {
       await fellAsleep(
         DateTime(2026, 11, 15),
         const ClockTime(22, 0),
@@ -178,13 +177,8 @@ void main() {
       await wokeUp(tuesday, const ClockTime(6, 30));
 
       final morning = DateTime(2026, 11, 17, 9, 15);
-      final tile = module.homeTile(appState, currentDay(morning), morning);
-      expect(
-        describeTile(tile),
-        '7 h 30 min slept | Awake for 2 h 45 min, Avg (7 nights) 8 h',
-      );
-      // The night is drawn as a bar.
-      expect(tile.mark, isNotNull);
+      final tile = module.homeRow(appState, currentDay(morning), morning);
+      expect(describeRow(tile), '7.5 h | 23:00 – 06:30');
       final row = module.weekRows(appState, currentDay(morning)).single;
       expect(row.label, 'Sleep (h)');
       expect(row.cells.last, '7.5');
@@ -200,10 +194,8 @@ void main() {
       final lateNight = DateTime(2026, 11, 17, 1, 0);
 
       expect(
-        describeTile(
-          module.homeTile(appState, currentDay(lateNight), lateNight),
-        ),
-        '– | Not logged yet, Avg (7 nights) 8 h',
+        describeRow(module.homeRow(appState, currentDay(lateNight), lateNight)),
+        '– | Not logged yet',
       );
     });
 
@@ -218,10 +210,8 @@ void main() {
       final lateNight = DateTime(2026, 11, 17, 2, 0);
 
       expect(
-        describeTile(
-          module.homeTile(appState, currentDay(lateNight), lateNight),
-        ),
-        '– | Wake-up not logged, Avg (7 nights) 8 h',
+        describeRow(module.homeRow(appState, currentDay(lateNight), lateNight)),
+        '– | Wake-up not logged',
       );
     });
   });
@@ -261,11 +251,7 @@ void main() {
   });
 }
 
-/// Writes a home tile as `value note | its note (or what its empty bar
-/// says), then each row as "label value"`, for comparing.
-String describeTile(HomeTile tile) {
-  final mark = tile.mark;
-  final note = tile.note ?? (mark is TimeSpanBar ? mark.emptyLabel : null);
-  return '${tile.value}${tile.valueNote == null ? '' : ' ${tile.valueNote}'} | '
-      '${[if (note != null) note, for (final row in tile.rows) '${row.label} ${row.value}'].join(', ')}';
-}
+/// Writes a Home row as `number unit | detail`, for comparing.
+String describeRow(HomeRow row) =>
+    '${row.number ?? '–'}${row.unit == null ? '' : ' ${row.unit}'} | '
+    '${row.detail ?? ''}';

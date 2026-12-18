@@ -4,7 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zutsumi/core/app_state.dart';
-import 'package:zutsumi/core/charts/chart_card.dart';
+import 'package:zutsumi/core/charts/chart_view.dart';
 import 'package:zutsumi/core/charts/chart_screen.dart';
 import 'package:zutsumi/core/charts/charts_screen.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
@@ -76,14 +76,15 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ChartsScreen(appState: appState)),
     );
-    expect(find.text('Habits'), findsOneWidget);
+    expect(find.text('HABITS'), findsOneWidget);
+    expect(find.text('7-DAY MEAN'), findsWidgets);
     expect(find.text('Weight (kg)'), findsOneWidget);
-    expect(find.textContaining('per week'), findsWidgets);
+    expect(find.textContaining('/ week'), findsWidgets);
 
     await tester.tap(find.text('Weight (kg)'));
     await tester.pumpAndSettle();
     expect(find.byType(ChartScreen), findsOneWidget);
-    expect(find.byType(ChartCard), findsOneWidget);
+    expect(find.byType(ChartView), findsOneWidget);
 
     for (final period in ['Week', 'Month', 'Year', 'All', '3 mo']) {
       await tester.tap(find.text(period));
@@ -108,7 +109,7 @@ void main() {
 
     // Tapping near the right edge of the plot reads out a day.
     final plot = find.descendant(
-      of: find.byType(ChartCard),
+      of: find.byType(ChartView),
       matching: find.byType(CustomPaint),
     );
     final box = tester.getRect(plot.at(1));
@@ -133,6 +134,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ChartsScreen(appState: appState)),
     );
-    expect(find.text('Nothing logged yet.'), findsOneWidget);
+    expect(find.text('Nothing logged yet'), findsOneWidget);
   });
 }

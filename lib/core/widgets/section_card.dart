@@ -10,7 +10,7 @@
 /// - Each section is a [SectionCard] that starts with a [CardHeader]:
 ///   icon and title on the left, the card's action button on the right.
 /// - Buttons are in `buttons.dart`; the rows of Settings in
-///   `settings_rows.dart`.
+///   the design system's `ui/section.dart`.
 ///
 /// Spacing comes from one small scale, so gaps inside a card are always
 /// smaller than gaps between cards: see [Spacing].

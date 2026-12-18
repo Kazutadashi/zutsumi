@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Tests for the goals of a full day: each module's goals, the thin bar
-/// on Home, its gold finish, and the Day goals screen.
+/// Tests for the goals of a full day: each module's goals, their marks
+/// and count on Home, and the Day goals screen.
 library;
 
 import 'dart:convert';
@@ -14,8 +14,7 @@ import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/day_goal.dart';
 import 'package:zutsumi/core/day_goals_screen.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
-import 'package:zutsumi/core/widgets/day_goals_bar.dart';
-import 'package:zutsumi/core/widgets/info_tile.dart';
+import 'package:zutsumi/core/ui/section.dart';
 import 'package:zutsumi/main.dart';
 import 'package:zutsumi/modules/body/body_actions.dart';
 import 'package:zutsumi/modules/exercise/day_goals.dart';
@@ -330,17 +329,7 @@ void main() {
       return state;
     }
 
-    /// The accent of the tiles on Home.
-    Color homeAccent(WidgetTester tester) => Theme.of(
-      tester.element(
-        find.descendant(
-          of: find.byType(HomeTileCard),
-          matching: find.text('Habits'),
-        ),
-      ),
-    ).colorScheme.primary;
-
-    testWidgets('turns gold once every goal is met', (tester) async {
+    testWidgets('counts the goals met, with a mark per goal', (tester) async {
       final semantics = tester.ensureSemantics();
       final todayDate = formatDate(today());
       late String habitId;
@@ -348,24 +337,25 @@ void main() {
         final habit = await HabitActions(state).createHabit('Read 10 pages');
         habitId = habit.id;
       });
-      expect(find.byType(DayGoalsBar), findsOneWidget);
-      final before = homeAccent(tester);
+      Finder dayGoalsCount(String count) => find.descendant(
+        of: find.widgetWithText(ListRow, 'Day goals'),
+        matching: find.text(count, findRichText: true),
+      );
+      expect(dayGoalsCount('0 / 1'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('0 of 1 goals met')), findsOneWidget);
 
       await tester.runAsync(
         () => HabitActions(state).recordDay(habitId, todayDate, done: true),
       );
       await tester.pumpAndSettle();
-      expect(homeAccent(tester), isNot(before));
-      expect(
-        tester.getSemantics(find.byType(DayGoalsBar)).label,
-        'Day goals, all 1 met',
-      );
+      expect(dayGoalsCount('1 / 1'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('1 of 1 goals met')), findsOneWidget);
       semantics.dispose();
     });
 
-    testWidgets('the bar opens the Day goals screen', (tester) async {
+    testWidgets('the Day goals row opens the Day goals screen', (tester) async {
       await startApp(tester, (_) async {});
-      await tester.tap(find.byType(DayGoalsBar));
+      await tester.tap(find.text('Day goals'));
       await tester.pumpAndSettle();
 
       expect(find.byType(DayGoalsScreen), findsOneWidget);
@@ -376,7 +366,7 @@ void main() {
 
     testWidgets('a steps goal typed on Day goals is saved', (tester) async {
       final state = await startApp(tester, (_) async {});
-      await tester.tap(find.byType(DayGoalsBar));
+      await tester.tap(find.text('Day goals'));
       await tester.pumpAndSettle();
 
       final field = find.widgetWithText(TextField, 'Steps a day');

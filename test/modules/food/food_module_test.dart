@@ -19,7 +19,6 @@ import 'package:zutsumi/modules/food/food_table.dart';
 import 'package:zutsumi/modules/food/food_module.dart';
 import 'package:zutsumi/modules/food/food_serving.dart';
 import 'package:zutsumi/modules/food/nutrients.dart';
-import 'package:zutsumi/modules/food/screens/nutrient_bars.dart';
 
 const String day = '2026-11-17';
 
@@ -388,11 +387,11 @@ apple,g,serving,apples,1,180,94,,2
     expect(diary.entries, isEmpty);
   });
 
-  test('home tile: energy so far, the last meal, and the usual', () async {
+  test('home row: energy, and protein, carbs and fat', () async {
     const module = FoodModule();
     final now = DateTime(2026, 11, 17, 15, 30);
     expect(
-      describeTile(module.homeTile(appState, currentDay(now), now)),
+      describeRow(module.homeRow(appState, currentDay(now), now)),
       '– | Nothing logged yet',
     );
 
@@ -417,13 +416,12 @@ apple,g,serving,apples,1,180,94,,2
       nutrients: const Nutrients({'energy_kcal': 900}),
     );
 
-    final tile = module.homeTile(appState, currentDay(now), now);
+    // Grams only where known: the oats have no carbs, the soup no
+    // values but energy.
     expect(
-      describeTile(tile),
-      '689 kcal so far | Last meal 3 h ago, Avg (7 days) 900 kcal',
+      describeRow(module.homeRow(appState, currentDay(now), now)),
+      '689 kcal | P 13  F 7',
     );
-    // Protein, carbs and fat are the mark, each against its daily amount.
-    expect(tile.mark, isA<NutrientBars>());
     final row = module.weekRows(appState, currentDay(now)).single;
     expect(row.label, 'Food (kcal)');
     expect(row.cells, [null, null, null, null, '900', null, '689']);
@@ -507,8 +505,7 @@ apple,g,serving,apples,1,180,94,,2
   });
 }
 
-/// Writes a home tile as `value note | its note, then each row as
-/// "label value"`, for comparing.
-String describeTile(HomeTile tile) =>
-    '${tile.value}${tile.valueNote == null ? '' : ' ${tile.valueNote}'} | '
-    '${[if (tile.note != null) tile.note!, for (final row in tile.rows) '${row.label} ${row.value}'].join(', ')}';
+/// Writes a Home row as `number unit | detail`, for comparing.
+String describeRow(HomeRow row) =>
+    '${row.number ?? '–'}${row.unit == null ? '' : ' ${row.unit}'} | '
+    '${row.detail ?? ''}';

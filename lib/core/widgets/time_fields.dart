@@ -359,3 +359,46 @@ class DateTimeField extends StatelessWidget {
     );
   }
 }
+
+/// Asks for a clock time with the time picker, opening at [start], and
+/// turns it into a moment with [momentFor]; null if cancelled.
+Future<DateTime?> pickMomentTime(
+  BuildContext context, {
+  required String label,
+  required DateTime start,
+  required DateTime Function(ClockTime time) momentFor,
+}) async {
+  final picked = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay(hour: start.hour, minute: start.minute),
+    helpText: label,
+  );
+  return picked == null
+      ? null
+      : momentFor(ClockTime(picked.hour, picked.minute));
+}
+
+/// Asks for another date for [start] with the date picker, keeping its
+/// clock time; null if cancelled.
+Future<DateTime?> pickMomentDate(
+  BuildContext context, {
+  required String label,
+  required DateTime start,
+}) async {
+  final picked = await showDatePicker(
+    context: context,
+    initialDate: start,
+    firstDate: DateTime(2000),
+    lastDate: DateTime(start.year + 1),
+    helpText: label,
+  );
+  return picked == null
+      ? null
+      : DateTime(
+          picked.year,
+          picked.month,
+          picked.day,
+          start.hour,
+          start.minute,
+        );
+}

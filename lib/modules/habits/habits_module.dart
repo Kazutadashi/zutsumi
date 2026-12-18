@@ -10,7 +10,6 @@ import '../../core/dates.dart';
 import '../../core/module.dart';
 import 'habit.dart';
 import 'habit_log.dart';
-import 'habit_marks.dart';
 import 'screens/habits_screen.dart';
 import 'habits_demo.dart';
 import 'habit_order.dart';
@@ -36,45 +35,39 @@ class HabitsModule extends ZutsumiModule {
   /// best streak of any habit, and how many were done a day on average
   /// over the week before.
   @override
-  HomeTile homeTile(AppState appState, DateTime day, DateTime now) {
+  HomeRow homeRow(AppState appState, DateTime day, DateTime now) {
     final log = HabitLog.of(appState);
     final habits = habitsInOrder(appState, log);
     if (habits.isEmpty) {
-      return const HomeTile(
-        value: HomeTile.unknownValue,
-        note: 'No habits yet',
-      );
+      return const HomeRow(detail: 'No habits yet');
     }
     final date = formatDate(day);
     final streak = _longestStreak(log, habits, day);
     final average = _averagePercent(log, habits, day);
-    return HomeTile(
+    return HomeRow(
       // Of the habits that count today: due, or done anyway. A habit
       // waiting for its next turn is not "not done".
-      value:
-          '${_doneOn(log, habits, date)} of ${_countingOn(log, habits, date)}',
-      valueNote: 'done',
-      mark: HabitBar(habits: habits, log: log, date: date),
-      rows: [
-        // The longest run of days in a row of any habit; one day is not a
-        // run yet.
-        if (streak.days >= 2) TileRow('Best streak', '${streak.days} days'),
-        if (average != null)
-          TileRow('Avg (7 days)', '${average.round()} % done'),
-      ],
+      number:
+          '${habitsDoneOn(log, habits, date)} / ${habitsCountingOn(log, habits, date)}',
+      detail: [
+        // The longest run of days in a row of any habit; one day is not
+        // a run yet.
+        if (streak.days >= 2) 'Streak ${streak.days} days',
+        if (average != null) 'avg ${average.round()} %',
+      ].join(' · '),
     );
   }
 
   /// Every habit that counts on the day done: those due, and any done
-  /// although not due (see [_countingOn]). Nothing to set: a habit's
+  /// although not due (see [habitsCountingOn]). Nothing to set: a habit's
   /// frequency already says when it is due.
   @override
   List<DayGoal> dayGoals(AppState appState, DateTime day) {
     final log = HabitLog.of(appState);
     final habits = habitsInOrder(appState, log);
     final date = formatDate(day);
-    final counting = _countingOn(log, habits, date);
-    final done = _doneOn(log, habits, date);
+    final counting = habitsCountingOn(log, habits, date);
+    final done = habitsDoneOn(log, habits, date);
     return [
       DayGoal(
         title: 'Habits',
@@ -180,14 +173,14 @@ double? _percentIfMarked(HabitLog log, List<Habit> habits, String date) {
 }
 
 /// How many of [habits] are done on [date] (`YYYY-MM-DD`).
-int _doneOn(HabitLog log, List<Habit> habits, String date) =>
+int habitsDoneOn(HabitLog log, List<Habit> habits, String date) =>
     habits.where((habit) => log.markOn(habit.id, date) == DayMark.done).length;
 
 /// How many of [habits] count on [date]: those due that day (and made
 /// by then, see `HabitLog.existsOn`), and any done although not due. A
 /// habit waiting for its next turn, or not made yet, does not count, so
 /// it never looks missed.
-int _countingOn(HabitLog log, List<Habit> habits, String date) => habits
+int habitsCountingOn(HabitLog log, List<Habit> habits, String date) => habits
     .where(
       (habit) =>
           (log.existsOn(habit, date) && log.isDueOn(habit, date)) ||
@@ -195,11 +188,13 @@ int _countingOn(HabitLog log, List<Habit> habits, String date) => habits
     )
     .length;
 
-/// The share of the habits that count on [date] (see [_countingOn])
+/// The share of the habits that count on [date] (see [habitsCountingOn])
 /// that were done, from 0 to 100; null when none count.
 double? _percentOn(HabitLog log, List<Habit> habits, String date) {
-  final counting = _countingOn(log, habits, date);
-  return counting == 0 ? null : 100 * _doneOn(log, habits, date) / counting;
+  final counting = habitsCountingOn(log, habits, date);
+  return counting == 0
+      ? null
+      : 100 * habitsDoneOn(log, habits, date) / counting;
 }
 
 /// The average share of habits done a day over the week before [day]

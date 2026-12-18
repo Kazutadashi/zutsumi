@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The part of the settings screen for the background (day, night or
-/// black) and the two colors of the isometric world (see
-/// `iso_palette.dart`).
+/// The Appearance section of Settings: the background (day, night or
+/// black), the two colors, the moving landscape, units and the clock.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,12 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../iso_palette.dart';
 import '../theme.dart';
+import '../ui/choice_tabs.dart';
+import '../ui/section.dart';
+import '../ui/tokens.dart';
 import '../widgets/color_circles.dart';
 import '../widgets/color_wheel.dart';
-import '../widgets/section_card.dart';
 
-/// Lets the user pick the background, the primary color and the
-/// secondary color.
+/// The Appearance section, as rows.
 class AppearanceSection extends StatelessWidget {
   /// Creates the section.
   const AppearanceSection({super.key, required this.appState});
@@ -26,163 +26,192 @@ class AppearanceSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = appState.settings;
-    final themeMode = parseThemeMode(settings?.themeMode);
-    final systemAccent = appState.systemAccentColor;
-    final isSystemChosen = usesSystemAccent(
-      settings?.accentColor,
-      systemAccent,
-    );
-    final accent = chooseAccentColor(settings?.accentColor, systemAccent);
-
-    final swatches = <Widget>[
-      // The phone's own color comes first, when it has one.
-      if (systemAccent != null)
-        ColorCircle(
-          choice: AccentChoice('System', systemAccent),
-          purpose: 'accent color',
-          isSelected: isSystemChosen,
-          icon: Icons.smartphone,
-          onTap: () => appState.setAccentColor(systemAccentSetting),
-        ),
-      // Each color as it is: the app shows the color chosen.
-      for (final choice in accentChoices)
-        ColorCircle(
-          choice: choice,
-          purpose: 'accent color',
-          isSelected:
-              !isSystemChosen && choice.color.toARGB32() == accent.toARGB32(),
-          onTap: () => appState.setAccentColor(accentColorToHex(choice.color)),
-        ),
-      // Any other color, from a wheel.
-      CustomColorCircle(
-        color: isSystemChosen || isPresetColor(accent) ? null : accent,
-        purpose: 'accent color',
-        onPicked: (color) => appState.setAccentColor(accentColorToHex(color)),
-        asShown: (color) => color,
-      ),
-    ];
-
-    // The secondary color: the sides of blocks, the void and the sky.
-    // Shown as it is, since it is used as it is.
-    final secondary =
-        parseHexColor(settings?.secondaryColor) ?? defaultSecondaryColor;
-    final secondaryChoices = [
-      const AccentChoice('Blue', defaultSecondaryColor),
-      for (final choice in accentChoices)
-        if (choice.color != silverColor && choice.name != 'Blue') choice,
-    ];
-    final secondarySwatches = <Widget>[
-      for (final choice in secondaryChoices)
-        ColorCircle(
-          choice: choice,
-          purpose: 'secondary color',
-          isSelected: choice.color.toARGB32() == secondary.toARGB32(),
-          onTap: () =>
-              appState.setSecondaryColor(accentColorToHex(choice.color)),
-        ),
-      CustomColorCircle(
-        color:
-            secondaryChoices.any(
-              (choice) => choice.color.toARGB32() == secondary.toARGB32(),
-            )
-            ? null
-            : secondary,
-        purpose: 'secondary color',
-        onPicked: (color) =>
-            appState.setSecondaryColor(accentColorToHex(color)),
-        asShown: (color) => color,
-      ),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Section(
+      label: 'Appearance',
       children: [
-        const FieldLabel('Background'),
-        SegmentedButton<ThemeMode>(
-          // Fill the card's width, like every other control.
-          expandedInsets: EdgeInsets.zero,
-          segments: const [
-            ButtonSegment(
-              value: ThemeMode.system,
-              icon: Icon(Icons.brightness_auto),
-              label: Text('System'),
-            ),
-            ButtonSegment(
-              value: ThemeMode.light,
-              icon: Icon(Icons.light_mode),
-              label: Text('Day'),
-            ),
-            ButtonSegment(
-              value: ThemeMode.dark,
-              icon: Icon(Icons.dark_mode),
-              label: Text('Night'),
-            ),
+        ChoiceRow<ThemeMode>(
+          name: 'Background',
+          choices: const [
+            (ThemeMode.system, 'System'),
+            (ThemeMode.light, 'Day'),
+            (ThemeMode.dark, 'Night'),
           ],
-          selected: {themeMode},
-          showSelectedIcon: false,
-          onSelectionChanged: (choice) =>
-              appState.setThemeMode(choice.single.name),
+          selected: parseThemeMode(settings?.themeMode),
+          onChanged: (mode) => appState.setThemeMode(mode.name),
+        ),
+        _ColorRow(
+          name: 'Color',
+          purpose: 'color',
+          choices: [
+            // The app's own color first: in use until another is chosen.
+            AccentChoice('Default', Palette.dark().accent),
+            for (final choice in accentChoices)
+              if (choice.color != silverColor) choice,
+          ],
+          systemColor: appState.systemAccentColor,
+          saved: settings?.accentColor,
+          fallback: Palette.dark().accent,
+          onChosen: appState.setAccentColor,
+        ),
+        _ColorRow(
+          name: 'Landscape',
+          purpose: 'landscape color',
+          choices: [
+            const AccentChoice('Blue', defaultSecondaryColor),
+            for (final choice in accentChoices)
+              if (choice.color != silverColor && choice.name != 'Blue') choice,
+          ],
+          saved: settings?.secondaryColor,
+          fallback: defaultSecondaryColor,
+          onChosen: appState.setSecondaryColor,
         ),
         // For OLED screens: true black instead of the night's navy.
-        // A square check box, not a round switch: the app has no round
-        // shapes.
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Black at night'),
-          subtitle: const Text('For OLED screens: saves power'),
+        _CheckRow(
+          name: 'Black at night',
+          detail: 'For OLED screens: saves power',
           value: settings?.usesTrueBlack ?? false,
-          onChanged: (value) => appState.setTrueBlack(value ?? false),
+          onChanged: appState.setTrueBlack,
         ),
         // Waves across the landscape now and then; off for slower phones.
-        CheckboxListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Moving landscape'),
-          subtitle: const Text('Off for slower phones'),
+        _CheckRow(
+          name: 'Moving landscape',
+          detail: 'Off for slower phones',
           value: settings?.movesLandscape ?? true,
-          onChanged: (value) => appState.setMovingLandscape(value ?? true),
+          onChanged: appState.setMovingLandscape,
         ),
-        const SizedBox(height: 20),
-        const FieldLabel('Primary color'),
-        ColorCircleGrid(circles: swatches),
-        const SizedBox(height: 20),
-        const FieldLabel('Secondary color'),
-        ColorCircleGrid(circles: secondarySwatches),
-        const SizedBox(height: 20),
-        const FieldLabel('Units for body measurements'),
-        SegmentedButton<bool>(
-          expandedInsets: EdgeInsets.zero,
-          segments: const [
-            ButtonSegment(value: false, label: Text('Metric (kg, cm)')),
-            ButtonSegment(value: true, label: Text('Imperial (lb, ft)')),
-          ],
-          selected: {settings?.usesImperialUnits ?? false},
-          showSelectedIcon: false,
-          onSelectionChanged: (choice) =>
-              appState.setUnits(choice.single ? 'imperial' : 'metric'),
+        ChoiceRow<bool>(
+          name: 'Units',
+          choices: const [(false, 'kg, cm'), (true, 'lb, ft')],
+          selected: settings?.usesImperialUnits ?? false,
+          onChanged: (isImperial) =>
+              appState.setUnits(isImperial ? 'imperial' : 'metric'),
         ),
-        const SizedBox(height: 20),
-        const FieldLabel('Clock'),
-        SegmentedButton<bool>(
-          expandedInsets: EdgeInsets.zero,
-          segments: [
-            ButtonSegment(
-              value: false,
-              label: Text('24-hour (${_example(24)})'),
-            ),
-            ButtonSegment(
-              value: true,
-              label: Text('12-hour (${_example(12)})'),
-            ),
-          ],
-          selected: {settings?.uses12HourClock ?? false},
-          showSelectedIcon: false,
-          onSelectionChanged: (choice) =>
-              appState.setClockStyle(choice.single ? '12h' : '24h'),
+        ChoiceRow<bool>(
+          name: 'Clock',
+          choices: const [(false, '19:30'), (true, '7:30 pm')],
+          selected: settings?.uses12HourClock ?? false,
+          onChanged: (is12Hour) =>
+              appState.setClockStyle(is12Hour ? '12h' : '24h'),
         ),
       ],
     );
   }
 }
 
-/// An example time for the clock choice: `19:30` or `7:30 pm`.
-String _example(int hours) => hours == 24 ? '19:30' : '7:30 pm';
+/// A row that is on or off: its name, a quieter line, and a square
+/// check box at the right (the app has no round switches). Pressing
+/// anywhere on the row turns it over.
+class _CheckRow extends StatelessWidget {
+  const _CheckRow({
+    required this.name,
+    required this.detail,
+    required this.value,
+    required this.onChanged,
+  });
+
+  final String name;
+  final String detail;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    // One thing for a screen reader: "Black at night, checked".
+    return MergeSemantics(
+      child: ListRow(
+        name: name,
+        detail: detail,
+        onTap: () => onChanged(!value),
+        trailing: Checkbox(
+          value: value,
+          onChanged: (checked) => onChanged(checked ?? false),
+        ),
+      ),
+    );
+  }
+}
+
+/// A color to choose: its [name], then the colors in a grid, the one in
+/// use marked, and last any other color from a wheel. With
+/// [systemColor], the phone's own color comes first.
+class _ColorRow extends StatelessWidget {
+  const _ColorRow({
+    required this.name,
+    required this.purpose,
+    required this.choices,
+    required this.saved,
+    required this.onChosen,
+    this.systemColor,
+    this.fallback,
+  });
+
+  final String name;
+
+  /// What the color is for, read out with each one: `landscape color`.
+  final String purpose;
+
+  final List<AccentChoice> choices;
+
+  /// The saved setting: `#RRGGBB`, `system`, or null if never chosen.
+  final String? saved;
+
+  /// Called with the setting to save.
+  final ValueChanged<String> onChosen;
+
+  /// The phone's own color, if it has one.
+  final Color? systemColor;
+
+  /// The color in use while none was chosen, if one of [choices] is.
+  final Color? fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final systemColor = this.systemColor;
+    final isSystem = saved == systemAccentSetting && systemColor != null;
+    final chosen = parseHexColor(saved) ?? fallback;
+    bool isChosen(Color color) =>
+        !isSystem && chosen?.toARGB32() == color.toARGB32();
+    final isOther =
+        chosen != null && !isSystem && !choices.any((c) => isChosen(c.color));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        Space.x16,
+        Space.x12,
+        Space.x16,
+        Space.x16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(name, style: TypeScale.of(context).body),
+          const SizedBox(height: Space.x12),
+          ColorCircleGrid(
+            circles: [
+              if (systemColor != null)
+                ColorCircle(
+                  choice: AccentChoice('System', systemColor),
+                  purpose: purpose,
+                  isSelected: isSystem,
+                  icon: Icons.smartphone,
+                  onTap: () => onChosen(systemAccentSetting),
+                ),
+              for (final choice in choices)
+                ColorCircle(
+                  choice: choice,
+                  purpose: purpose,
+                  isSelected: isChosen(choice.color),
+                  onTap: () => onChosen(accentColorToHex(choice.color)),
+                ),
+              CustomColorCircle(
+                color: isOther ? chosen : null,
+                purpose: purpose,
+                onPicked: (color) => onChosen(accentColorToHex(color)),
+                asShown: (color) => color,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

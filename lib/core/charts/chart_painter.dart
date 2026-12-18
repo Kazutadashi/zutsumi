@@ -299,8 +299,10 @@ class ChartPainter extends CustomPainter {
         ..color = colors.axis
         ..strokeWidth = 1,
     );
+    // Fainter than the grid across: 60 % of its own opacity (the grid's
+    // color may itself be see-through, so the alpha is scaled, not set).
     final gridPaint = Paint()
-      ..color = colors.grid.withValues(alpha: 0.6)
+      ..color = colors.grid.withValues(alpha: colors.grid.a * 0.6)
       ..strokeWidth = 1;
     final tickPaint = Paint()
       ..color = colors.axis

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// Checks the settings screen: information is shown as text, and the
-/// device is renamed through the Edit button.
+/// device is renamed by pressing its name.
 library;
 
 import 'dart:io';
@@ -53,17 +53,18 @@ void main() {
     expect(find.text('Name'), findsOneWidget);
     expect(find.text('my-desktop'), findsOneWidget);
     expect(find.text('Device id'), findsOneWidget);
-    // The name is not a text field until Edit is tapped.
+    // The name is not a text field until it is pressed.
     expect(find.widgetWithText(TextField, 'my-desktop'), findsNothing);
   });
 
-  testWidgets('Edit renames the device', (tester) async {
+  testWidgets('pressing the name renames the device', (tester) async {
     await openSettings(tester);
 
-    // Saving writes a real file. The rename starts when Edit is tapped,
+    // Saving writes a real file. The rename starts when the name is
+    // pressed,
     // so the whole interaction runs outside the test clock.
     await tester.runAsync(() async {
-      await tester.tap(find.text('Edit'));
+      await tester.tap(find.text('my-desktop'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       await tester.enterText(find.byType(TextField).last, 'my-laptop');
@@ -80,7 +81,7 @@ void main() {
   testWidgets('Cancel keeps the old name', (tester) async {
     await openSettings(tester);
 
-    await tester.tap(find.text('Edit'));
+    await tester.tap(find.text('my-desktop'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, 'something else');
     await tester.tap(find.text('Cancel'));

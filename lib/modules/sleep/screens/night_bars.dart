@@ -68,36 +68,8 @@ class NightBars extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // What the bars are, and what the dashed line is: a key, not a
-          // sentence.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: Spacing.small,
-            children: [
-              Text(
-                'Hours slept',
-                style: textTheme.labelLarge?.copyWith(color: muted),
-              ),
-              if (average != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(
-                      width: 16,
-                      child: CustomPaint(
-                        size: const Size(16, 2),
-                        painter: _Dashes(color: colors.onSurface),
-                      ),
-                    ),
-                    const SizedBox(width: Spacing.tight + 2),
-                    Text('Avg ', style: labelStyle),
-                    Text(_hours(average), style: textTheme.titleSmall),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: Spacing.small),
+          // The section's label names the chart and its average; the
+          // dashed line across the bars is that average.
           Stack(
             children: [
               Row(

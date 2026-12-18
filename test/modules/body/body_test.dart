@@ -124,11 +124,10 @@ void main() {
     );
     await appState.reloadEvents();
 
-    final tile = const FoodModule().homeTile(appState, currentDay(now), now);
-    expect(tile.value, '500 kcal');
-    expect(tile.valueNote, 'of 2,000');
-    expect(tile.rows.first.label, 'Left today');
-    expect(tile.rows.first.value, '1,500 kcal');
+    final row = const FoodModule().homeRow(appState, currentDay(now), now);
+    expect(row.number, '500');
+    expect(row.unit, 'kcal');
+    expect(row.detail, startsWith('1,500 left'));
   });
 
   test('own nutrient goals replace the references from their day on', () async {

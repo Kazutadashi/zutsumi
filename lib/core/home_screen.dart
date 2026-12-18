@@ -11,6 +11,7 @@ import 'app_state.dart';
 import 'charts/charts_screen.dart';
 import 'settings/settings_screen.dart';
 import 'today_screen.dart';
+import 'ui/tokens.dart';
 
 /// The app's frame. The tabs are, in order: Home, then each module from
 /// `lib/modules/all_modules.dart`. Android recommends at most five tabs,
@@ -104,11 +105,11 @@ class _HomeScreenState extends State<HomeScreen> {
             // access taken back): said on every tab, until it can be.
             ? _FolderProblemStrip(onOpenSettings: _openSettings)
             : null;
-        // Each tab's icon: an outline while closed, filled when open.
-        final destinations = [
-          (const Icon(Icons.home_outlined), const Icon(Icons.home), 'Home'),
+        // Each tab's icon, in outline, and its name.
+        final destinations = <(Widget, String)>[
+          (const Icon(Icons.home_outlined), 'Home'),
           for (final module in allModules)
-            (module.buildOutlinedIcon(), module.buildIcon(), module.title),
+            (module.buildOutlinedIcon(), module.title),
         ];
         // On a wide window (a desktop or a tablet on its side), and on
         // any phone on its side, the tabs go down the left side: a bar
@@ -135,12 +136,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? NavigationRailLabelType.selected
                       : NavigationRailLabelType.all,
                   destinations: [
-                    for (final (icon, selectedIcon, label) in destinations)
-                      NavigationRailDestination(
-                        icon: icon,
-                        selectedIcon: selectedIcon,
-                        label: Text(label),
-                      ),
+                    for (final (icon, label) in destinations)
+                      NavigationRailDestination(icon: icon, label: Text(label)),
                   ],
                 ),
                 Expanded(
@@ -164,49 +161,38 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           );
         }
+        // The same outlined icon whether open or not: the open tab is
+        // told by the accent and the line above it, not by a fill.
         final navigationBar = NavigationBar(
           selectedIndex: _selectedTab,
           onDestinationSelected: (index) =>
               setState(() => _selectedTab = index),
           destinations: [
-            const NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home),
-              label: 'Home',
-            ),
-            for (final module in allModules)
-              NavigationDestination(
-                icon: module.buildOutlinedIcon(),
-                selectedIcon: module.buildIcon(),
-                label: module.title,
-              ),
+            for (final (icon, label) in destinations)
+              NavigationDestination(icon: icon, label: label),
           ],
         );
-        final colors = Theme.of(context).colorScheme;
+        final palette = Palette.of(context);
         return Scaffold(
           body: tabs,
-          // A hairline and a soft shadow above the bar, so a card going
-          // under it is clearly cut off by the bar, not blended into it.
+          // On the page's own color, set off by one hairline: no raised
+          // slab, no shadow, as every section on the page.
           bottomNavigationBar: DecoratedBox(
             decoration: BoxDecoration(
-              color: Theme.of(context).navigationBarTheme.backgroundColor,
-              border: Border(
-                top: BorderSide(color: colors.outline.withValues(alpha: 0.5)),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.shadow.withValues(alpha: 0.12),
-                  blurRadius: 8,
-                  offset: const Offset(0, -2),
+              color: palette.page,
+              border: Border(top: BorderSide(color: palette.line)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ?demoStrip,
+                _OpenTabLine(
+                  index: _selectedTab,
+                  count: destinations.length,
+                  child: navigationBar,
                 ),
               ],
             ),
-            child: demoStrip == null
-                ? navigationBar
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [demoStrip, navigationBar],
-                  ),
           ),
         );
       },
@@ -392,30 +378,24 @@ class _DemoStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.colorScheme.onSurfaceVariant;
-    final small = theme.textTheme.labelMedium;
-    return Material(
-      // The navigation bar's color, so the two read as one.
-      color:
-          theme.navigationBarTheme.backgroundColor ??
-          theme.colorScheme.surfaceContainer,
+    final palette = Palette.of(context);
+    final small = TypeScale.of(context).small;
+    // On the tab bar's own ground, a hairline under it: one quiet line
+    // of text, so screen recordings of the demo stay about the app.
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: palette.line)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+        padding: const EdgeInsets.fromLTRB(Space.x16, 0, Space.x8, 0),
         child: Row(
           children: [
-            Expanded(
-              child: Text(
-                'Example data, not saved',
-                style: small?.copyWith(color: muted),
-              ),
-            ),
+            Expanded(child: Text('Example data, not saved', style: small)),
             TextButton(
               style: TextButton.styleFrom(
-                foregroundColor: muted,
+                foregroundColor: palette.text2,
                 textStyle: small,
-                visualDensity: VisualDensity.compact,
-                minimumSize: const Size(48, 32),
+                minimumSize: const Size(48, 40),
               ),
               onPressed: onLeave,
               child: const Text('Leave'),
@@ -423,6 +403,48 @@ class _DemoStrip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// [child], the tab bar, with a 2 px line in the accent along the top of
+/// the open tab: it slides to the tab opened, so the change is easy to
+/// follow.
+class _OpenTabLine extends StatelessWidget {
+  const _OpenTabLine({
+    required this.index,
+    required this.count,
+    required this.child,
+  });
+
+  /// The open tab.
+  final int index;
+
+  /// How many tabs there are, side by side in equal widths.
+  final int count;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth / count;
+        return Stack(
+          children: [
+            child,
+            AnimatedPositioned(
+              duration: Motion.move,
+              curve: Curves.easeOutCubic,
+              top: 0,
+              left: width * index + width * 0.25,
+              width: width * 0.5,
+              height: 2,
+              child: ColoredBox(color: Palette.of(context).accent),
+            ),
+          ],
+        );
+      },
     );
   }
 }

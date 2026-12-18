@@ -513,25 +513,21 @@ void main() {
 
     const module = ExerciseModule();
     final now = DateTime.parse('${day1}T20:00:00');
-    final tile = module.homeTile(appState, currentDay(now), now);
-    expect(
-      tile.rows.map((row) => '${row.label} ${row.value}'),
-      contains('Steps 6,500'),
-    );
+    final homeRow = module.homeRow(appState, currentDay(now), now);
+    expect(homeRow.detail, contains('6,500 steps'));
     final row = module.weekRows(appState, currentDay(now)).single;
     expect(row.label, 'Steps (k)');
     expect(row.cells.last, '6.5');
   });
 
-  test('home tile: sets of the plan, exercises done, steps', () async {
+  test('home row: sets of the plan, and steps', () async {
     const module = ExerciseModule();
     // A Wednesday evening.
     final now = DateTime(2026, 11, 18, 20);
     final day = currentDay(now);
     expect(
-      describeTile(module.homeTile(appState, day, now)),
-      '– No sets yet | Nothing planned today, Last workout none yet, '
-      'Steps –',
+      describeRow(module.homeRow(appState, day, now)),
+      '– | No workouts yet',
     );
 
     final pushUp = await createExercise('Push-up', MeasuredIn.reps);
@@ -539,18 +535,17 @@ void main() {
     await addSets(pushUp, '2026-11-16', 15, 1);
     await actions.saveSteps(date: '2026-11-16', steps: 8000, existing: null);
     expect(
-      describeTile(module.homeTile(appState, day, now)),
-      '– No sets yet | Nothing planned today, Last workout 2 days ago, '
-      'Steps –',
+      describeRow(module.homeRow(appState, day, now)),
+      '– | Last workout 2 days ago',
     );
 
-    // Sets without a plan: how many, and of how many exercises.
+    // Sets without a plan: how many, and the day's steps.
     await addSets(pushUp, '2026-11-18', 20, 1);
     await addSets(plank, '2026-11-18', 41, 1);
     await actions.saveSteps(date: '2026-11-18', steps: 10500, existing: null);
     expect(
-      describeTile(module.homeTile(appState, day, now)),
-      '2 sets | Nothing planned, Exercises done 2, Steps 10,500',
+      describeRow(module.homeRow(appState, day, now)),
+      '2 sets | 10,500 steps',
     );
 
     // Push-ups planned on Wednesdays, 3 × 20: one of three sets done.
@@ -566,13 +561,13 @@ void main() {
     );
     await logFromDisk();
     expect(
-      describeTile(module.homeTile(appState, day, now)),
-      '1 of 3 sets | Exercises done 0 of 1, Steps 10,500',
+      describeRow(module.homeRow(appState, day, now)),
+      '1 / 3 sets | 10,500 steps',
     );
     await addSets(currentLog().exercises[pushUp.id]!, '2026-11-18', 18, 2);
     expect(
-      describeTile(module.homeTile(appState, day, now)),
-      '3 of 3 sets | Exercises done 1 of 1, Steps 10,500',
+      describeRow(module.homeRow(appState, day, now)),
+      '3 / 3 sets | 10,500 steps',
     );
     expect(module.weekRows(appState, day).first.cells, [
       null,
@@ -586,8 +581,7 @@ void main() {
   });
 }
 
-/// Writes a home tile as `value note | its note, then each row as
-/// "label value"`, for comparing.
-String describeTile(HomeTile tile) =>
-    '${tile.value}${tile.valueNote == null ? '' : ' ${tile.valueNote}'} | '
-    '${[if (tile.note != null) tile.note!, for (final row in tile.rows) '${row.label} ${row.value}'].join(', ')}';
+/// Writes a Home row as `number unit | detail`, for comparing.
+String describeRow(HomeRow row) =>
+    '${row.number ?? '–'}${row.unit == null ? '' : ' ${row.unit}'} | '
+    '${row.detail ?? ''}';

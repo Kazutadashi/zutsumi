@@ -6,6 +6,8 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/number_input.dart';
+import '../../../core/ui/tokens.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/value_text.dart';
 import '../daily_references.dart';
@@ -193,4 +195,152 @@ class AllNutrientsList extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nutrients as a small table, one line each: the name, a thin bar of
+/// how much of its daily amount it is, and the amount against that
+/// amount, such as `77 / 120 g`, the digits right-aligned in one
+/// column. A part of the nutrient above (sugars of carbohydrates) is
+/// indented under it. A nutrient not known shows `–`.
+class NutrientTable extends StatelessWidget {
+  /// Creates the table of [keys] (field names, in order) from
+  /// [nutrients], against [references].
+  const NutrientTable({
+    super.key,
+    required this.keys,
+    required this.nutrients,
+    required this.references,
+  });
+
+  /// The nutrients to show, by field name, in order.
+  final List<String> keys;
+
+  /// The day's nutrients.
+  final Nutrients nutrients;
+
+  /// The normal amount a day of each nutrient.
+  final Map<String, double> references;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: Space.x16,
+        vertical: Space.x4,
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // The name and the amount grow with the text, each to at most
+          // about a third of the row; the bar takes what is left.
+          final scaler = MediaQuery.textScalerOf(context);
+          final most = constraints.maxWidth * 0.38;
+          double fit(double width) {
+            final scaled = scaler.scale(width);
+            return scaled < most ? scaled : most;
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final key in keys)
+                _line(context, key, nameWidth: fit(112), amountWidth: fit(88)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _line(
+    BuildContext context,
+    String key, {
+    required double nameWidth,
+    required double amountWidth,
+  }) {
+    final type = TypeScale.of(context);
+    final palette = Palette.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final kind = nutrientKindOf(key);
+    final label = kind?.label ?? key;
+    final unit = kind?.unit ?? '';
+    final amount = nutrients.values[key];
+    final reference = references[key];
+    final style = type.small.copyWith(fontSize: 13);
+    String number(double value) =>
+        value >= 10 ? '${value.round()}' : formatAmount(value);
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: scaler.scale(28)),
+      child: Row(
+        children: [
+          SizedBox(
+            width: nameWidth,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: kind?.partOf == null ? 0 : Space.x12,
+              ),
+              child: Text(
+                label,
+                style: style.copyWith(color: palette.text1),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          const SizedBox(width: Space.x8),
+          Expanded(
+            child: amount != null && reference != null
+                ? ShareBar(
+                    share: amount / reference,
+                    height: 3,
+                    isLimit: isLimitNutrient(key),
+                  )
+                : const SizedBox(),
+          ),
+          const SizedBox(width: Space.x12),
+          SizedBox(
+            width: amountWidth,
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text.rich(
+                  TextSpan(
+                    children: [
+                      TextSpan(
+                        text: amount == null ? '–' : number(amount),
+                        style: style.copyWith(
+                          color: amount == null ? palette.text3 : palette.text1,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      TextSpan(
+                        text: reference == null
+                            ? ' $unit'
+                            : ' / ${number(reference)} $unit',
+                        style: style,
+                      ),
+                    ],
+                  ),
+                  textAlign: TextAlign.right,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The field names of every nutrient known in [nutrients] besides
+/// energy, protein, carbs and fat, in the usual label order; sodium is
+/// left out, as it is salt in another unit.
+List<String> otherNutrientKeys(Nutrients nutrients) {
+  const shownAbove = {energyKey, 'proteins_g', 'carbohydrates_g', 'fat_g'};
+  return [
+    for (final key in orderedNutrientKeys(
+      nutrients.withSaltAndSodium().values.keys,
+    ))
+      if (!shownAbove.contains(key) && key != sodiumKey) key,
+  ];
 }

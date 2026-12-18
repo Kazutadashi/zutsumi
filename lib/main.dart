@@ -14,11 +14,13 @@ import 'package:material_ui/material_ui.dart';
 import 'core/app_state.dart';
 import 'core/dates.dart';
 import 'core/home_screen.dart';
-import 'core/iso_palette.dart';
 import 'core/storage/data_folder.dart';
 import 'core/storage/settings_file.dart';
 import 'core/system_colors.dart';
 import 'core/theme.dart';
+import 'core/iso_palette.dart' show defaultSecondaryColor;
+import 'core/ui/app_theme.dart';
+import 'core/ui/screen_header.dart' show LandscapeBackdrop;
 import 'core/units.dart';
 import 'core/widgets/sky_header.dart' show landscapeMoves;
 
@@ -75,7 +77,7 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
   // The themes built last, and what they were built from. Building a
   // theme takes a moment, so it is only done again when the color or
   // mode changes, not on every save.
-  String? _themeKey;
+  ({bool trueBlack, Color? accent, Color secondary})? _themeKey;
   ThemeData? _lightTheme;
   ThemeData? _darkTheme;
 
@@ -94,24 +96,33 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
   }
 
   void _updateThemes() {
-    final saved = widget.appState.settings?.accentColor;
-    final system = widget.appState.systemAccentColor;
-    final accent = chooseAccentColor(saved, system);
-    final trueBlack = widget.appState.settings?.usesTrueBlack ?? false;
+    final settings = widget.appState.settings;
+    final trueBlack = settings?.usesTrueBlack ?? false;
+    // The user's color, once they chose one; until then the designed
+    // accent (null here).
+    final saved = settings?.accentColor;
+    final accent = saved == null
+        ? null
+        : chooseAccentColor(saved, widget.appState.systemAccentColor);
     final secondary =
-        parseHexColor(widget.appState.settings?.secondaryColor) ??
-        defaultSecondaryColor;
-    final key = '${accent.toARGB32()} ${secondary.toARGB32()} $trueBlack';
+        parseHexColor(settings?.secondaryColor) ?? defaultSecondaryColor;
+    // Compared as values, never as text: a release build strips the
+    // colors' toString, so as text every color would read the same.
+    final key = (trueBlack: trueBlack, accent: accent, secondary: secondary);
     if (key == _themeKey) {
       return;
     }
     _themeKey = key;
-    _lightTheme = buildTheme(accent, Brightness.light, secondary: secondary);
-    _darkTheme = buildTheme(
-      accent,
-      Brightness.dark,
+    _lightTheme = buildAppTheme(
+      Brightness.light,
+      accent: accent,
       secondary: secondary,
+    );
+    _darkTheme = buildAppTheme(
+      Brightness.dark,
       trueBlack: trueBlack,
+      accent: accent,
+      secondary: secondary,
     );
   }
 
@@ -150,7 +161,9 @@ class _ZutsumiAppState extends State<ZutsumiApp> {
             // current light or dark theme.
             child: AnnotatedRegion<SystemUiOverlayStyle>(
               value: _systemBarsFor(Theme.of(context).brightness),
-              child: child!,
+              // One landscape behind every screen, so it never moves
+              // or starts over when the screen changes.
+              child: LandscapeBackdrop(child: child!),
             ),
           ),
           home: HomeScreen(appState: widget.appState),

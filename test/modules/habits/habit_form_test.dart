@@ -37,12 +37,12 @@ void main() {
     // Today starts empty, the three days before done.
     final today = find.bySemanticsLabel('Preview, today: not recorded');
     expect(today, findsOneWidget);
-    expect(find.byType(BoldCheck), findsNWidgets(3));
+    expect(find.byType(DoneMark), findsNWidgets(3));
 
     await tester.tap(today);
     await tester.pump(const Duration(seconds: 1));
     expect(find.bySemanticsLabel('Preview, today: done'), findsOneWidget);
-    expect(find.byType(BoldCheck), findsNWidgets(4));
+    expect(find.byType(DoneMark), findsNWidgets(4));
 
     await tester.tap(find.bySemanticsLabel('Preview, today: done'));
     await tester.pump(const Duration(seconds: 1));

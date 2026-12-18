@@ -568,7 +568,7 @@ class _PreviewDay extends StatelessWidget {
         icon = CoveredMark(size: 18, color: color);
         meaning = 'covered';
       case DayMark.done:
-        icon = BoldCheck(size: 18, color: color);
+        icon = DoneMark(size: 14, color: color);
         meaning = 'done';
       case DayMark.notDone:
         icon = Icon(

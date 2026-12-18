@@ -200,6 +200,31 @@ class ExerciseLog {
     return last;
   }
 
+  /// The sets of [exerciseId] on the last day before [date] that has
+  /// any, in the order logged (empty if there is none): last time's
+  /// sets, shown as ghosts in the day's empty fields.
+  List<ExerciseSet> lastSessionBefore(String exerciseId, String date) {
+    var lastDate = '';
+    for (final day in _datesByExercise[exerciseId] ?? const <String>{}) {
+      if (day.compareTo(date) < 0 && day.compareTo(lastDate) > 0) {
+        lastDate = day;
+      }
+    }
+    return lastDate.isEmpty ? const [] : setsOn(lastDate, exerciseId);
+  }
+
+  /// The days with sets that are not deleted, by exercise. Built once,
+  /// the first time it is needed.
+  late final Map<String, Set<String>> _datesByExercise = () {
+    final byExercise = <String, Set<String>>{};
+    for (final set in sets) {
+      if (!set.isDeleted) {
+        (byExercise[set.exerciseId] ??= {}).add(set.date);
+      }
+    }
+    return byExercise;
+  }();
+
   /// The sets with a weight that are not deleted, by exercise, in the
   /// order logged. Built once, the first time it is needed.
   late final Map<String, List<ExerciseSet>> _weightedSets = () {

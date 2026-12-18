@@ -5,7 +5,7 @@
 ///
 /// A module only says *what* to plot: one value per day, and a few
 /// optional extras such as a limit or a recommended band. The core draws
-/// every chart the same way (see `chart_card.dart`), works out the
+/// every chart the same way (see `chart_view.dart`), works out the
 /// running mean and the summary numbers (see `chart_math.dart`), and
 /// handles the period shown. So a new chart is a few lines in its
 /// module, and every chart reads the same.

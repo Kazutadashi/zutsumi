@@ -3,186 +3,18 @@
 /// Logging sets by typing them: one small number field per set.
 library;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/number_input.dart';
-import '../../../core/units.dart';
-import '../../../core/widgets/section_card.dart' show Spacing;
-import '../../../core/theme.dart';
 import '../../../core/save_or_show_error.dart';
+import '../../../core/ui/entry.dart';
+import '../../../core/ui/tokens.dart';
+import '../../../core/units.dart';
 import '../../../core/undo_message.dart';
 import '../exercise.dart';
 import '../exercise_actions.dart';
 import '../exercise_set.dart';
-
-/// A number field that saves itself: it shows [text], and when it loses
-/// focus with something else typed in, calls [onCommit] with what was
-/// typed. Pressing Next or Done on the keyboard moves the focus on, so
-/// that saves too.
-///
-/// While it has focus, a change to [text] (from a sync, say) does not
-/// overwrite what is being typed.
-class CommitField extends StatefulWidget {
-  /// Creates the field.
-  const CommitField({
-    super.key,
-    required this.text,
-    required this.onCommit,
-    this.hint,
-    this.isFilled = false,
-    this.allowsDecimals = false,
-    this.isLast = true,
-    this.semanticLabel,
-    this.isEnabled = true,
-    this.autofocus = false,
-    this.onLeftEmpty,
-    this.onFocusChanged,
-  });
-
-  /// The saved value, as shown when the field is not being edited.
-  final String text;
-
-  /// Called with the typed text when it differs from [text].
-  final ValueChanged<String> onCommit;
-
-  /// Faint text shown while the field is empty, such as the goal.
-  final String? hint;
-
-  /// Whether the field shows a saved value (tinted) rather than an empty
-  /// one (outlined).
-  final bool isFilled;
-
-  /// Whether a decimal point can be typed (for weights).
-  final bool allowsDecimals;
-
-  /// Whether this is the last field of its row: the keyboard then shows
-  /// Done instead of Next.
-  final bool isLast;
-
-  /// What the field is, for screen readers, such as "Set 2, reps".
-  final String? semanticLabel;
-
-  /// Whether the field can be typed in.
-  final bool isEnabled;
-
-  /// Whether the field takes the focus as soon as it appears.
-  final bool autofocus;
-
-  /// Called when the field loses focus still empty and nothing was
-  /// saved in it: for a field that should then go away.
-  final VoidCallback? onLeftEmpty;
-
-  /// Called with whether the field has the focus, each time that
-  /// changes (after any [onCommit]).
-  final ValueChanged<bool>? onFocusChanged;
-
-  @override
-  State<CommitField> createState() => _CommitFieldState();
-}
-
-class _CommitFieldState extends State<CommitField> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.text,
-  );
-  final FocusNode _focus = FocusNode();
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_onFocusChange);
-  }
-
-  @override
-  void didUpdateWidget(CommitField old) {
-    super.didUpdateWidget(old);
-    if (!_focus.hasFocus && _controller.text != widget.text) {
-      _controller.text = widget.text;
-    }
-  }
-
-  void _onFocusChange() {
-    if (!mounted) {
-      return;
-    }
-    if (_focus.hasFocus) {
-      widget.onFocusChanged?.call(true);
-      return;
-    }
-    final typed = _controller.text.trim();
-    if (typed != widget.text) {
-      widget.onCommit(typed);
-    } else if (typed.isEmpty) {
-      widget.onLeftEmpty?.call();
-    }
-    widget.onFocusChanged?.call(false);
-  }
-
-  @override
-  void dispose() {
-    _focus.removeListener(_onFocusChange);
-    _focus.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final filled = widget.isFilled;
-    return Semantics(
-      label: widget.semanticLabel,
-      textField: true,
-      child: TextField(
-        controller: _controller,
-        focusNode: _focus,
-        autofocus: widget.autofocus,
-        enabled: widget.isEnabled,
-        keyboardType: TextInputType.numberWithOptions(
-          decimal: widget.allowsDecimals,
-        ),
-        inputFormatters: [
-          widget.allowsDecimals
-              ? FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))
-              : FilteringTextInputFormatter.digitsOnly,
-        ],
-        textAlign: TextAlign.center,
-        textInputAction: widget.isLast
-            ? TextInputAction.done
-            : TextInputAction.next,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          fontWeight: filled ? FontWeight.w600 : null,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-        decoration: InputDecoration(
-          hintText: widget.hint,
-          // Faint, so a goal shown in an empty field never looks like a
-          // logged set.
-          hintStyle: TextStyle(
-            color: colors.onSurfaceVariant.withValues(alpha: 0.45),
-            fontWeight: FontWeight.w400,
-          ),
-          // Every set is a field (an outline means "can be typed in"):
-          // a saved one has a firm outline and bold digits, an empty one
-          // a faint outline and at most a faint goal.
-          filled: true,
-          fillColor: colors.surfaceContainer,
-          contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(controlRadius),
-            borderSide: BorderSide(
-              color: filled ? colors.outline : colors.outlineVariant,
-            ),
-          ),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(controlRadius),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// The sets of one exercise on one day, as a row of number fields: one
 /// per saved set, then empty ones for the sets still to do, then a +
@@ -192,8 +24,12 @@ class _CommitFieldState extends State<CommitField> {
 /// saved set can be retyped to change it, or emptied to delete it (with
 /// Undo), or deleted with the bin that takes the place of + while it is
 /// being edited. A field added with + takes the focus at once and goes
-/// away if it is left empty. Nothing is logged that was not typed: [hint] (the goal's reps
-/// or seconds) is only shown faintly in the empty fields.
+/// away if it is left empty.
+///
+/// Each empty field shows a ghost: the same set last time ([lastTime]),
+/// else the goal's reps or seconds ([hint]). Pressing the field and
+/// then Done on the keyboard accepts it; nothing is logged that was not
+/// typed or accepted (see [EntryField]).
 ///
 /// For an exercise done with weight, each set is its reps (or seconds)
 /// over its weight, typed in kilograms or pounds as the units setting
@@ -209,6 +45,7 @@ class SetFields extends StatefulWidget {
     required this.sets,
     required this.slots,
     required this.hint,
+    this.lastTime = const [],
     this.weightHint,
   });
 
@@ -228,8 +65,13 @@ class SetFields extends StatefulWidget {
   /// a planned day, else 1. Saved sets fill them first.
   final int slots;
 
-  /// The goal's reps (or seconds), shown faintly in empty fields.
+  /// The goal's reps (or seconds), the ghost of an empty field that
+  /// has none from [lastTime].
   final int? hint;
+
+  /// The sets last time, in order: each one the ghost of the field in
+  /// its place.
+  final List<ExerciseSet> lastTime;
 
   /// The weight last used, in kilograms, shown faintly in empty weight
   /// fields.
@@ -446,46 +288,53 @@ class _SetFieldsState extends State<SetFields> {
     });
   }
 
+  /// The ghost of the empty field at [index]: the same set last time,
+  /// else the goal's value.
+  String? _ghost(int index) {
+    final lastTime = widget.lastTime;
+    if (index < lastTime.length) {
+      return '${lastTime[index].value}';
+    }
+    return widget.hint?.toString();
+  }
+
   /// The set at [index]: its [reps] field, and for an exercise done with
   /// weight, its weight field under it.
   Widget _set(int index, Widget reps) {
     if (!widget.exercise.withWeight) {
-      return SizedBox(width: _boxWidth, child: reps);
+      return reps;
     }
     final sets = widget.sets;
     final isSaved = index < sets.length;
     final saved = isSaved ? sets[index].weightKg : null;
     final pending = _pendingWeights[index];
     final weightHint = widget.weightHint;
-    return SizedBox(
-      width: _weightedBoxWidth,
-      child: Column(
-        children: [
-          reps,
-          const SizedBox(height: 4),
-          CommitField(
-            key: ValueKey('weight-$index'),
-            text: isSaved
-                ? (saved == null ? '' : _showWeight(saved))
-                : (pending == null ? '' : _showWeight(pending)),
-            // The weight last used, faintly (the unit is at the left).
-            hint: weightHint == null ? null : _showWeight(weightHint),
-            isFilled: isSaved ? saved != null : pending != null,
-            allowsDecimals: true,
-            isLast: index == sets.length + _emptyCount - 1,
-            semanticLabel: 'Set ${index + 1}, weight in $weightUnit',
-            onLeftEmpty: !isSaved && index >= sets.length + _emptyCount - _extra
-                ? () => _leftEmpty(index)
-                : null,
-            onCommit: (text) {
-              if (_discarding != index) {
-                _commitWeight(index, text);
-              }
-            },
-            onFocusChanged: (hasFocus) => _focusChanged(index, hasFocus),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        reps,
+        EntryField(
+          key: ValueKey('weight-$index'),
+          width: _weightWidth,
+          text: isSaved
+              ? (saved == null ? '' : _showWeight(saved))
+              : (pending == null ? '' : _showWeight(pending)),
+          // The weight last used, as a ghost (the unit is at the left).
+          hint: weightHint == null ? null : _showWeight(weightHint),
+          allowsDecimals: true,
+          isLast: index == sets.length + _emptyCount - 1,
+          semanticLabel: 'Set ${index + 1}, weight in $weightUnit',
+          onLeftEmpty: !isSaved && index >= sets.length + _emptyCount - _extra
+              ? () => _leftEmpty(index)
+              : null,
+          onCommit: (text) {
+            if (_discarding != index) {
+              _commitWeight(index, text);
+            }
+          },
+          onFocusChanged: (hasFocus) => _focusChanged(index, hasFocus),
+        ),
+      ],
     );
   }
 
@@ -494,20 +343,49 @@ class _SetFieldsState extends State<SetFields> {
     final sets = widget.sets;
     final total = sets.length + _emptyCount;
     final weighted = widget.exercise.withWeight;
-    final setRow = Wrap(
-      spacing: 6,
-      runSpacing: 6,
+    final palette = Palette.of(context);
+    // Its icon level with the digits, which sit low in their fields.
+    final button = Container(
+      width: Space.row,
+      height: Space.row,
+      margin: const EdgeInsets.only(top: 10),
+      child: _isDeletable(total)
+          // While a set is being edited, a bin to delete it. Part of the
+          // field's tap region, so pressing it does not first take the
+          // focus away from the field.
+          ? TextFieldTapRegion(
+              child: IconButton(
+                tooltip: 'Delete set ${_focused! + 1}',
+                color: palette.error,
+                onPressed: _deleteFocused,
+                icon: const Icon(Icons.delete_outline),
+              ),
+            )
+          : IconButton(
+              tooltip: 'Another set of ${widget.exercise.name}',
+              color: palette.text2,
+              onPressed: () => setState(() {
+                _extra++;
+                _focusNewField = true;
+              }),
+              icon: const Icon(Icons.add),
+            ),
+    );
+    final fields = Wrap(
+      alignment: WrapAlignment.end,
+      spacing: Space.x8,
+      runSpacing: Space.x4,
       children: [
         for (var index = 0; index < total; index++)
           _set(
             index,
-            CommitField(
+            EntryField(
               // By position, so the focus stays put when a set is saved
               // and its field turns from empty to filled.
               key: ValueKey('slot-$index'),
+              width: weighted ? _weightWidth : _setWidth,
               text: index < sets.length ? '${sets[index].value}' : '',
-              hint: index < sets.length ? null : widget.hint?.toString(),
-              isFilled: index < sets.length,
+              hint: index < sets.length ? null : _ghost(index),
               isLast: index == total - 1 && !weighted,
               autofocus: _focusNewField && index == total - 1,
               onLeftEmpty: index >= total - _extra
@@ -527,81 +405,63 @@ class _SetFieldsState extends State<SetFields> {
               onFocusChanged: (hasFocus) => _focusChanged(index, hasFocus),
             ),
           ),
-        SizedBox(
-          width: _boxHeight,
-          height: _boxHeight,
-          child: _isDeletable(total)
-              // While a set is being edited, a bin to delete it. Part of
-              // the field's tap region, so pressing it does not first
-              // take the focus away from the field.
-              ? TextFieldTapRegion(
-                  child: IconButton.outlined(
-                    style: _squareButton,
-                    tooltip: 'Delete set ${_focused! + 1}',
-                    color: Theme.of(context).colorScheme.error,
-                    onPressed: _deleteFocused,
-                    icon: const Icon(Icons.delete_outline),
-                  ),
-                )
-              : IconButton.outlined(
-                  style: _squareButton,
-                  tooltip: 'Another set of ${widget.exercise.name}',
-                  onPressed: () => setState(() {
-                    _extra++;
-                    _focusNewField = true;
-                  }),
-                  icon: const Icon(Icons.add),
-                ),
-        ),
+        button,
       ],
     );
     if (!weighted) {
-      return setRow;
+      return fields;
     }
-    // With weight, what each row of fields is, at the left: the reps (or
-    // seconds) above, the weight under them, so a set reads at a glance.
-    final label = Theme.of(context).textTheme.labelMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    Widget rowLabel(String text) => SizedBox(
-      height: _boxHeight,
-      child: Align(
-        alignment: Alignment.centerLeft,
-        child: Text(text, style: label),
-      ),
-    );
+    // With weight, what each line of fields is, at the left: the reps
+    // (or seconds) above, the weight under them.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            rowLabel(_unit),
-            const SizedBox(height: 4),
-            rowLabel(weightUnit),
-          ],
-        ),
-        const SizedBox(width: Spacing.small),
-        Expanded(child: setRow),
+        _UnitColumn(unit: _unit),
+        const SizedBox(width: Space.x8),
+        Expanded(child: fields),
       ],
     );
   }
 }
 
-/// The + and bin beside the sets: square like the set fields beside
-/// them, not round.
-final ButtonStyle _squareButton = IconButton.styleFrom(
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(controlRadius),
-  ),
-);
+/// The units of a weighted exercise's two lines of fields, at their
+/// left: its reps (or seconds) and the weight unit.
+class _UnitColumn extends StatelessWidget {
+  const _UnitColumn({required this.unit});
 
-/// The width of a set's field: room for three digits, compact.
-const double _boxWidth = 56;
+  /// What the sets are counted in: reps or seconds.
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TypeScale.of(context).small;
+    Widget line(String text) => SizedBox(
+      height: _lineHeight(context),
+      child: Align(
+        alignment: Alignment.bottomLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Text(text, style: style),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [line(unit), line(weightUnit)],
+    );
+  }
+}
+
+/// The height of one line of fields at the current text size: the
+/// value's line, which grows with the text, and the field's fixed
+/// padding and line (48 in all at the normal size; see [EntryField]).
+double _lineHeight(BuildContext context) =>
+    MediaQuery.textScalerOf(context).scale(24) + 24;
+
+/// The width of a set's field: room for three digits, and the least a
+/// tap target may be.
+const double _setWidth = 48;
 
 /// The width of a set done with weight: room for a weight such as
 /// `102.5`.
-const double _weightedBoxWidth = 68;
-
-/// The height of a set's field, and the size of the + beside it: the
-/// smallest a tap target may be.
-const double _boxHeight = 48;
+const double _weightWidth = 60;

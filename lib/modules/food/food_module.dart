@@ -10,19 +10,16 @@ import '../../core/dates.dart';
 import '../../core/module.dart';
 import 'screens/nutrient_goals_screen.dart';
 import '../body/body_log.dart';
-import 'daily_references.dart';
-import 'screens/nutrient_bars.dart';
 import '../body/screens/body_screen.dart';
 import 'nutrients.dart';
 import 'food_diary.dart';
 import 'food_table.dart';
-import 'food_entry.dart';
 import 'screens/food_diary_screen.dart';
 import 'food_charts.dart';
 import 'food_demo.dart';
 import '../../core/number_input.dart';
 import '../../core/units.dart';
-import '../../core/widgets/settings_rows.dart';
+import '../../core/ui/section.dart';
 
 /// The food module, as seen by the core app.
 class FoodModule extends ZutsumiModule {
@@ -43,78 +40,43 @@ class FoodModule extends ZutsumiModule {
   /// then how much is left (or when the last meal was, without a
   /// limit), and the daily average over the week before.
   @override
-  HomeTile homeTile(AppState appState, DateTime day, DateTime now) {
+  HomeRow homeRow(AppState appState, DateTime day, DateTime now) {
     final diary = FoodDiary.of(appState);
     final date = formatDate(day);
     final entries = diary.entriesOn(date);
-    final average = _averageEnergy(diary, day);
-    final averageRow = average == null
-        ? null
-        : TileRow('Avg (7 days)', formatEnergy(average));
     if (entries.isEmpty) {
-      return HomeTile(
-        value: HomeTile.unknownValue,
-        note: 'Nothing logged yet',
-        rows: [if (averageRow != null) averageRow],
+      final average = _averageEnergy(diary, day);
+      return HomeRow(
+        detail: average == null
+            ? 'Nothing logged yet'
+            : 'avg ${formatEnergy(average)}',
       );
     }
     final values = diary.totalOn(date).values;
-    final body = BodyLog.of(appState);
-    final references = dailyReferencesOn(body, date);
-    final target = body.energyTargetOn(date);
+    final target = BodyLog.of(appState).energyTargetOn(date);
     final energy = values[energyKey] ?? 0;
-    const names = {
-      'proteins_g': 'Protein',
-      'carbohydrates_g': 'Carbs',
-      'fat_g': 'Fat',
-    };
-    final hasMacros = names.keys.any(values.containsKey);
-    final isToday = day == currentDay(now);
-    // With a limit, how much is left matters more than the last meal
-    // (which the Food page shows). Over the limit is in red.
-    final TileRow? firstRow;
-    if (target == null) {
-      firstRow = _lastMealRow(latestTimedEntry(entries), day, now, isToday);
-    } else if (energy <= target) {
-      firstRow = TileRow(
-        isToday ? 'Left today' : 'Under the limit',
-        formatEnergy(target - energy),
-      );
-    } else {
-      firstRow = TileRow(
-        'Over the limit',
-        formatEnergy(energy - target),
-        isWarning: true,
-      );
+    // With a limit, how much is left (or over); then protein, carbs and
+    // fat, when known (quick entries have none).
+    String grams(String key, String letter) {
+      final amount = values[key];
+      return amount == null ? '' : '$letter ${amount.round()}';
     }
-    return HomeTile(
-      value: formatEnergy(energy),
-      // Against the limit when there is one; otherwise "so far": today is
-      // not over, which is why it is usually below the average.
-      valueNote: target != null
-          ? 'of ${formatThousands(target.round())}'
-          : isToday
-          ? 'so far'
-          : null,
-      // Protein, carbs and fat, each with a bar of its daily amount.
-      // Only quick entries have none; then no mark.
-      mark: hasMacros
-          ? NutrientBars(
-              amounts: [
-                for (final name in names.entries)
-                  NutrientAmount(
-                    name.key,
-                    name.value,
-                    values[name.key],
-                    references[name.key],
-                  ),
-              ],
-            )
-          : null,
-      rows: [
-        if (firstRow != null) firstRow,
-        if (averageRow != null) averageRow,
-      ],
+
+    final macros = [
+      grams('proteins_g', 'P'),
+      grams('carbohydrates_g', 'C'),
+      grams('fat_g', 'F'),
+    ].where((part) => part.isNotEmpty).join('  ');
+    return HomeRow(
+      number: formatThousands(energy.round()),
+      unit: 'kcal',
+      detail: [
+        if (target != null)
+          energy <= target
+              ? '${formatThousands((target - energy).round())} left'
+              : '${formatThousands((energy - target).round())} over',
+        if (macros.isNotEmpty) macros,
+      ].join(' · '),
     );
   }
 
@@ -131,7 +93,7 @@ class FoodModule extends ZutsumiModule {
         if (diary.entriesOn(formatDate(column)).isEmpty)
           null
         else
-          formatThousands(diary.totalOn(formatDate(column)).energyKcal.round()),
+          '${diary.totalOn(formatDate(column)).energyKcal.round()}',
     ];
     return [
       WeekRow(
@@ -233,26 +195,6 @@ double? _averageEnergy(FoodDiary diary, DateTime day) {
   return loggedDays == 0 ? null : total / loggedDays;
 }
 
-/// "Last meal" with "8 h ago" today, or "7:15 pm" on another day;
-/// null without an entry that has a time.
-TileRow? _lastMealRow(
-  FoodEntry? lastMeal,
-  DateTime day,
-  DateTime now,
-  bool isToday,
-) {
-  final time = lastMeal?.time;
-  final eatenAt = time == null ? null : momentOnDay(day, time);
-  if (time == null || eatenAt == null) {
-    return null;
-  }
-  final elapsed = now.difference(eatenAt);
-  if (!isToday || elapsed.isNegative) {
-    return TileRow('Last meal', showSavedTime(time));
-  }
-  return TileRow('Last meal', formatTimeAgo(elapsed));
-}
-
 /// The calorie limit, as a row that opens the food goals: the one place
 /// it is set, with the other nutrition goals.
 class _CalorieLimitField extends StatelessWidget {
@@ -263,12 +205,11 @@ class _CalorieLimitField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final limit = BodyLog.of(appState).energyTargetOn(formatDate(today()));
-    return SettingsRow(
+    return ListRow(
       icon: Icons.local_fire_department_outlined,
-      title: 'Calorie limit',
-      subtitle: limit == null ? 'None' : formatEnergy(limit),
-      opensScreen: true,
-      isInset: false,
+      name: 'Calorie limit',
+      detail: limit == null ? 'None' : formatEnergy(limit),
+      opens: true,
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (context) => NutrientGoalsScreen(appState: appState),

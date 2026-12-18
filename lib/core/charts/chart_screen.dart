@@ -9,8 +9,12 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../dates.dart';
 import '../module.dart';
+import '../ui/choice_tabs.dart';
+import '../ui/screen_header.dart';
+import '../ui/section.dart';
+import '../ui/tokens.dart';
 import '../widgets/section_card.dart';
-import 'chart_card.dart';
+import 'chart_view.dart';
 
 /// The usual periods, each ending today.
 enum ChartPeriod {
@@ -79,85 +83,69 @@ class _ChartScreenState extends State<ChartScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.title)),
-      body: ListenableBuilder(
-        listenable: widget.appState,
-        builder: (context, _) {
-          final spec = widget.module
-              .charts(widget.appState)
-              .where((chart) => chart.title == widget.title)
-              .firstOrNull;
-          if (spec == null) {
-            return const Padding(
-              padding: EdgeInsets.all(Spacing.screen),
-              child: NoteText('Nothing is logged for this chart any more.'),
-            );
-          }
-          final days = _daysShown(spec);
-          final isToday = days.end == today();
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              Spacing.screen,
-              Spacing.small,
-              Spacing.screen,
-              24,
-            ),
-            children: [
-              SegmentedButton<ChartPeriod>(
-                expandedInsets: EdgeInsets.zero,
-                showSelectedIcon: false,
-                // Picked days are none of the usual periods.
-                emptySelectionAllowed: true,
-                segments: [
-                  for (final period in ChartPeriod.values)
-                    ButtonSegment(value: period, label: Text(period.label)),
-                ],
-                selected: _period == null ? const {} : {_period!},
-                onSelectionChanged: (chosen) {
-                  if (chosen.isEmpty) {
-                    return;
-                  }
-                  setState(() {
-                    _period = chosen.first;
-                    _customDays = null;
-                  });
-                },
-              ),
-              const SizedBox(height: Spacing.small),
-              Row(
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: false),
+        header: ScreenHeader(title: widget.title, hasBack: true),
+        body: ListenableBuilder(
+          listenable: widget.appState,
+          builder: (context, _) {
+            final spec = widget.module
+                .charts(widget.appState)
+                .where((chart) => chart.title == widget.title)
+                .firstOrNull;
+            if (spec == null) {
+              return const Section(
+                label: 'Chart',
+                isFirst: true,
                 children: [
-                  IconButton(
-                    tooltip: 'Earlier',
-                    icon: const Icon(Icons.chevron_left),
-                    onPressed: () => _show(_stepped(days, back: true)),
-                  ),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.date_range),
-                      label: Text(describeDays(days.start, days.end)),
-                      onPressed: () => _pickDays(days),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Later',
-                    icon: const Icon(Icons.chevron_right),
-                    onPressed: isToday
-                        ? null
-                        : () => _show(_stepped(days, back: false)),
+                  ListRow(
+                    name: 'Nothing is logged for this chart any more',
+                    isMuted: true,
                   ),
                 ],
+              );
+            }
+            final days = _daysShown(spec);
+            return ListView(
+              padding: belowNavigationBar(
+                context,
+                const EdgeInsets.only(bottom: Space.x32),
               ),
-              const SizedBox(height: Spacing.small),
-              ChartCard(
-                spec: spec,
-                icon: widget.module.buildIcon(),
-                first: days.start,
-                last: days.end,
-                plotHeight: _plotHeight,
-              ),
-            ],
-          );
-        },
+              children: [
+                Padding(
+                  // The words' own padding lines them up with the edge.
+                  padding: const EdgeInsets.symmetric(horizontal: Space.x8),
+                  child: ChoiceTabs<ChartPeriod?>(
+                    choices: [
+                      for (final period in ChartPeriod.values)
+                        (period, period.label),
+                    ],
+                    // Picked days are none of the usual periods.
+                    selected: _period,
+                    onChanged: (period) => setState(() {
+                      _period = period;
+                      _customDays = null;
+                    }),
+                  ),
+                ),
+                _DaysBar(
+                  days: days,
+                  onEarlier: () => _show(_stepped(days, back: true)),
+                  onLater: days.end == today()
+                      ? null
+                      : () => _show(_stepped(days, back: false)),
+                  onPick: () => _pickDays(days),
+                ),
+                ChartView(
+                  spec: spec,
+                  first: days.start,
+                  last: days.end,
+                  plotHeight: _plotHeight,
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -235,4 +223,51 @@ String describeDays(DateTime first, DateTime last) {
   }
   return '${dayAndMonth(first)} ${first.year} – '
       '${dayAndMonth(last)} ${last.year}';
+}
+
+/// The days shown, in one line: back by as many days, the days
+/// themselves (pressed, a calendar to pick others), and forward.
+class _DaysBar extends StatelessWidget {
+  const _DaysBar({
+    required this.days,
+    required this.onEarlier,
+    required this.onLater,
+    required this.onPick,
+  });
+
+  final DateTimeRange days;
+  final VoidCallback onEarlier;
+
+  /// Null on days ending today: there is nothing later.
+  final VoidCallback? onLater;
+  final VoidCallback onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    return Row(
+      children: [
+        IconButton(
+          tooltip: 'Earlier',
+          color: palette.text2,
+          icon: const Icon(Icons.chevron_left),
+          onPressed: onEarlier,
+        ),
+        Expanded(
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: palette.text1),
+            icon: Icon(Icons.date_range, size: 18, color: palette.text2),
+            label: Text(describeDays(days.start, days.end)),
+            onPressed: onPick,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Later',
+          color: palette.text2,
+          icon: const Icon(Icons.chevron_right),
+          onPressed: onLater,
+        ),
+      ],
+    );
+  }
 }

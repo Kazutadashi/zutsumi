@@ -11,9 +11,7 @@ import 'package:zutsumi/core/app_state.dart';
 import 'package:zutsumi/core/dates.dart';
 import 'package:zutsumi/core/storage/settings_file.dart';
 import 'package:zutsumi/core/today_screen.dart';
-import 'package:zutsumi/core/widgets/day_goals_bar.dart';
-import 'package:zutsumi/core/widgets/info_tile.dart';
-import 'package:zutsumi/core/widgets/lately_card.dart';
+import 'package:zutsumi/core/ui/section.dart';
 import 'package:zutsumi/core/widgets/week_grid.dart';
 import 'package:zutsumi/main.dart';
 import 'package:material_ui/material_ui.dart';
@@ -67,10 +65,8 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
-    // Home shows more tiles per row: the first three share one row.
-    final tiles = find.byType(HomeTileCard);
-    final firstTop = tester.getTopLeft(tiles.at(0)).dy;
-    expect(tester.getTopLeft(tiles.at(2)).dy, firstTop);
+    // Home keeps a readable width beside the rail.
+    expect(tester.getSize(find.byType(TodayScreen)).width, lessThan(1200));
   });
 
   testWidgets('on first run, the app asks for a data folder', (tester) async {
@@ -84,17 +80,14 @@ void main() {
 
     await tester.tap(find.text('Choose a data folder'));
     await tester.pumpAndSettle();
-    expect(find.text('Data folder'), findsOneWidget);
+    expect(find.text('DATA FOLDER'), findsOneWidget);
   });
 
-  testWidgets('tapping a Home tile opens its tab', (tester) async {
+  testWidgets('tapping a Home row opens its tab', (tester) async {
     await startApp(tester);
 
     await tester.tap(
-      find.descendant(
-        of: find.byType(HomeTileCard),
-        matching: find.text('Sleep'),
-      ),
+      find.descendant(of: find.byType(ListRow), matching: find.text('Sleep')),
     );
     await tester.pumpAndSettle();
 
@@ -108,7 +101,7 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Data folder'), findsOneWidget);
+    expect(find.text('DATA FOLDER'), findsOneWidget);
   });
 
   testWidgets('with a data folder, the app opens on Home', (tester) async {
@@ -116,32 +109,16 @@ void main() {
 
     expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
     expect(find.text(describeToday(today())), findsOneWidget);
-    // A tile per module, all waiting for data, and no week yet: three
-    // quiet dashes, and Exercise says no sets yet, with a dash for its
-    // steps.
-    expect(find.byType(HomeTileCard), findsNWidgets(4));
-    expect(find.text('–'), findsNWidgets(4));
-    expect(find.text('No sets yet'), findsOneWidget);
+    // A row per module, all waiting for data (a quiet em dash each,
+    // never 0), the Day goals row, and no week yet.
+    for (final name in ['Habits', 'Food', 'Exercise', 'Sleep', 'Day goals']) {
+      expect(
+        find.descendant(of: find.byType(ListRow), matching: find.text(name)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('—', findRichText: true), findsNWidgets(4));
     expect(find.byType(WeekGrid), findsNothing);
-    // Everything tappable is an icon on the sky (Charts, Settings), the
-    // date, the goals card, or a tile (which opens its tab).
-    bool isTappable(Widget widget) =>
-        widget is ButtonStyleButton || widget is InkWell;
-    final tappable = find.descendant(
-      of: find.byType(TodayScreen),
-      matching: find.byWidgetPredicate(isTappable),
-    );
-    final expected = find.descendant(
-      of: find.byWidgetPredicate(
-        (widget) =>
-            widget is IconButton ||
-            widget is DayHeading ||
-            widget is HomeTileCard ||
-            widget is DayGoalsBar,
-      ),
-      matching: find.byWidgetPredicate(isTappable),
-    );
-    expect(tappable.evaluate().length, expected.evaluate().length);
   });
 
   testWidgets('Home shows what was logged today', (tester) async {
@@ -161,20 +138,10 @@ void main() {
       },
     );
 
-    // The Food tile shows today's total so far and the week grid a row
-    // for food. Lately is not shown: it leaves out today, which is not
-    // over, so with only today logged it has nothing to say yet.
-    expect(
-      find.descendant(
-        of: find.byType(HomeTileCard),
-        matching: find.text('Food'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.text('80 kcal'), findsOneWidget);
-    expect(find.text('so far'), findsOneWidget);
+    // The Food row shows today's total, and the week table a row for
+    // food.
+    expect(find.text('80 kcal', findRichText: true), findsOneWidget);
     expect(find.byType(WeekGrid), findsOneWidget);
-    expect(find.byType(LatelyCard), findsNothing);
   });
 
   testWidgets('tapping a day in the week grid shows that day', (tester) async {
@@ -199,7 +166,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // The grid keeps its seven days: today is still its last column.
+    // The table keeps its seven days: today is still its last column.
     expect(
       find.bySemanticsLabel('Show ${formatShortDate(today())}'),
       findsOneWidget,
@@ -207,7 +174,7 @@ void main() {
     // The heading now shows yesterday, with a way back to today.
     expect(find.text('Looking back'), findsOneWidget);
     expect(find.text(describeToday(yesterday)), findsOneWidget);
-    expect(find.text('Back to today'), findsOneWidget);
+    expect(find.text('Today'), findsOneWidget);
   });
 
   /// Writes an event file for another device, last heard from [ago].
