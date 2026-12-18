@@ -49,10 +49,9 @@ class ExerciseModule extends ZutsumiModule {
   /// Without a plan for the day, the value is the sets logged; with
   /// nothing at all, the first row says when the last workout was.
   @override
-  HomeTile homeTile(AppState appState, DateTime day, DateTime now) {
+  HomeRow homeRow(AppState appState, DateTime day, DateTime now) {
     final log = ExerciseLog.of(appState);
     final date = formatDate(day);
-    final isToday = day == currentDay(now);
     final progress = dayProgress(log, day);
     final planned = progress.where((item) => item.planned > 0).toList();
     final plannedSets = planned.fold(0, (sum, item) => sum + item.planned);
@@ -61,42 +60,26 @@ class ExerciseModule extends ZutsumiModule {
       (sum, item) => sum + math.min(item.done, item.planned),
     );
     final setsToday = progress.fold(0, (sum, item) => sum + item.done);
-    final complete = planned.where((item) => item.done >= item.planned);
     final steps = log.stepsOn(date);
-    final stepsRow = TileRow(
-      'Steps',
-      steps == null ? HomeTile.unknownValue : formatThousands(steps.steps),
-    );
-
+    final stepsText = steps == null
+        ? null
+        : '${formatThousands(steps.steps)} steps';
     if (planned.isNotEmpty) {
-      return HomeTile(
-        value: '$doneOfPlan of $plannedSets',
-        valueNote: 'sets',
-        // One plain bar: the planned sets done so far.
-        mark: _PlanBar(done: doneOfPlan, planned: plannedSets),
-        rows: [
-          TileRow('Exercises done', '${complete.length} of ${planned.length}'),
-          stepsRow,
-        ],
+      return HomeRow(
+        number: '$doneOfPlan / $plannedSets',
+        unit: 'sets',
+        detail: stepsText,
       );
     }
     if (setsToday > 0) {
-      final exercisesDone = progress.where((item) => item.done > 0).length;
-      return HomeTile(
-        value: '$setsToday',
-        valueNote: setsToday == 1 ? 'set' : 'sets',
-        note: 'Nothing planned',
-        rows: [TileRow('Exercises done', '$exercisesDone'), stepsRow],
-      );
+      return HomeRow(number: '$setsToday', unit: 'sets', detail: stepsText);
     }
-    return HomeTile(
-      value: HomeTile.unknownValue,
-      valueNote: 'No sets yet',
-      note: isToday ? 'Nothing planned today' : 'Nothing planned',
-      rows: [
-        TileRow('Last workout', _lastWorkout(log, day, isToday: isToday)),
-        stepsRow,
-      ],
+    final isToday = day == currentDay(now);
+    return HomeRow(
+      detail: [
+        ?stepsText,
+        _lastWorkout(log, day, isToday: isToday),
+      ].join(' · '),
     );
   }
 
@@ -264,8 +247,9 @@ class ExerciseModule extends ZutsumiModule {
   List<DemoEvent> demoEvents(DemoPlan plan) => exerciseDemoEvents(plan);
 }
 
-/// When the last workout before [day] was: "yesterday" (or "the day
-/// before" looking back), "3 days ago", or "none yet".
+/// When the last workout before [day] was, for Home: "Last workout
+/// yesterday" (or "the day before" looking back), "Last workout 3 days
+/// ago", or "No workouts yet".
 String _lastWorkout(ExerciseLog log, DateTime day, {required bool isToday}) {
   DateTime? last;
   for (final set in log.sets) {
@@ -278,13 +262,13 @@ String _lastWorkout(ExerciseLog log, DateTime day, {required bool isToday}) {
     }
   }
   if (last == null) {
-    return 'none yet';
+    return 'No workouts yet';
   }
   final days = day.difference(last).inDays;
   if (days == 1) {
-    return isToday ? 'yesterday' : 'the day before';
+    return isToday ? 'Last workout yesterday' : 'Last workout the day before';
   }
-  return '$days days ${isToday ? 'ago' : 'before'}';
+  return 'Last workout $days days ${isToday ? 'ago' : 'before'}';
 }
 
 /// How many exercises have sets on [date], or null for none.
@@ -323,30 +307,4 @@ List<ExerciseProgress> dayProgress(ExerciseLog log, DateTime day) {
     }
   }
   return [...planned, ...unplanned];
-}
-
-/// The planned sets done so far, as one thin bar, the same as the other
-/// tiles' bars.
-class _PlanBar extends StatelessWidget {
-  const _PlanBar({required this.done, required this.planned});
-
-  final int done;
-  final int planned;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Semantics(
-      label: '$done of $planned planned sets done',
-      child: ClipRRect(
-        borderRadius: BorderRadius.zero,
-        child: LinearProgressIndicator(
-          value: planned == 0 ? 0 : (done / planned).clamp(0, 1).toDouble(),
-          minHeight: 6,
-          color: colors.primary,
-          backgroundColor: colors.primary.withValues(alpha: 0.15),
-        ),
-      ),
-    );
-  }
 }

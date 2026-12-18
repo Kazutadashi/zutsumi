@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The home tab: a quick glance at the day so far.
+/// The home tab: the day at a glance.
 ///
-/// Like a weather app, it is information: a greeting, the date, and a
-/// grid of tiles from every module. The bar at the bottom leads to each
-/// module; the gear opens Settings and the chart button the charts.
+/// A greeting and the date, then one row per module with the day's
+/// figure and its goal marks, then the week as a table. The bar at the
+/// bottom leads to each module; the header's buttons open Charts and
+/// Settings.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -15,13 +16,11 @@ import 'dates.dart';
 import 'day_goals_screen.dart';
 import 'events/event_log.dart';
 import 'module.dart';
-import 'widgets/day_goals_bar.dart';
+import 'ui/screen_header.dart';
+import 'ui/section.dart';
+import 'ui/tokens.dart';
 import 'widgets/follows_today.dart';
-import 'widgets/info_tile.dart';
-import 'widgets/section_card.dart';
-import 'widgets/sky_header.dart';
 import 'widgets/week_grid.dart';
-import 'widgets/iso_void.dart';
 
 /// The home tab.
 class TodayScreen extends StatefulWidget {
@@ -40,67 +39,30 @@ class TodayScreen extends StatefulWidget {
   /// Opens the settings screen.
   final VoidCallback onOpenSettings;
 
-  /// Opens the charts screen, from the chart button and the Lately card.
+  /// Opens the charts screen.
   final VoidCallback onOpenCharts;
 
   /// Opens the tab of the module at this place in `allModules`, when its
-  /// tile is tapped.
+  /// row is pressed.
   final ValueChanged<int> onOpenModule;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
-// FollowsToday redraws the tiles every minute, so "25 min ago" and
-// "Awake for" stay current while the screen is open.
+// FollowsToday redraws the page every minute and moves on at midnight.
 class _TodayScreenState extends State<TodayScreen> with FollowsToday {
   @override
   AppState get dayState => widget.appState;
 
-  // The last of the seven days in the week grid, or null for today. It
-  // stays put while the day shown is among the seven (tapping a day in
-  // the grid moves only the highlight), and moves when it is not.
+  // The last of the seven days in the week table, or null for today. It
+  // stays put while the day shown is among the seven (pressing a day in
+  // the table moves only the highlight), and moves when it is not.
   DateTime? _gridEnd;
 
-  /// The page's scrolling, which the void's grid follows so it stays
-  /// lined up with the landscape's.
-  final ScrollController _scroll = ScrollController();
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
-
-  /// Everything above the open ground, measured after each layout to
-  /// work out [_footGrowth].
-  final GlobalKey _content = GlobalKey();
-
-  /// How much taller than [_leastFoot] the open ground is: on a tall
-  /// phone, the room the page would otherwise leave empty at the bottom,
-  /// so the land fills the screen down to the tab bar.
-  double _footGrowth = 0;
-
-  /// After a layout: makes the open ground fill what the content leaves
-  /// of the [viewport] height. The content's height does not depend on
-  /// the ground's, so this settles after one more frame; and the ground
-  /// is under the content, so nothing above it moves.
-  void _fitFoot(double viewport) {
-    final content = _content.currentContext?.findRenderObject();
-    if (!mounted || content is! RenderBox || !content.hasSize) {
-      return;
-    }
-    final growth = (viewport - content.size.height - _leastFoot).clamp(
-      0.0,
-      double.infinity,
-    );
-    if ((growth - _footGrowth).abs() > 0.5) {
-      setState(() => _footGrowth = growth);
-    }
-  }
-
-  /// The last day of the week grid for showing [day]: the grid's current
-  /// seven days if [day] is one of them, else the seven ending on [day].
+  /// The last day of the week table for showing [day]: the table's
+  /// current seven days if [day] is one of them, else the seven ending
+  /// on [day].
   DateTime _gridEndFor(DateTime day) {
     final end = _gridEnd ?? today();
     final isInGrid = !day.isAfter(end) && !day.isBefore(addDays(end, -6));
@@ -125,217 +87,297 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     final appState = widget.appState;
     final now = DateTime.now();
     final day = shownDay;
-    // One tile per module, the same shape each, in a grid.
-    final tiles = [
-      for (final (index, module) in allModules.indexed)
-        _tileFor(module, appState, day, now, () => widget.onOpenModule(index)),
-    ];
-    // The modules' rows of the week grid, for those that have any.
     final gridEnd = _gridEndFor(day);
     final weekRows = <WeekGridRow>[
       for (final module in allModules)
         for (final row in module.weekRows(appState, gridEnd))
           (title: module.title, icon: module.icon, row: row),
     ];
-    // Every module's goals for the day: the thin bar, and the gold
-    // finish once all are met.
+    // Each module's goals that count on the day, for its marks.
     final goals = [
-      for (final module in allModules) ...module.dayGoals(appState, day),
+      for (final module in allModules)
+        module.dayGoals(appState, day).where((goal) => goal.counts).toList(),
     ];
-    final isFull = isFullDay(goals);
-    final topInset = MediaQuery.paddingOf(context).top;
-    final foot = _leastFoot + _footGrowth;
+    final allGoals = goals.expand((list) => list).toList();
+    final metCount = allGoals.where((goal) => goal.isMet).length;
+    // The marks' column is as wide as the most marks of any row, so the
+    // figures line up.
+    final mostMarks = goals.fold(
+      0,
+      (most, list) => list.length > most ? list.length : most,
+    );
     return Scaffold(
-      body: IsoVoid(
-        scroll: _scroll,
-        // The tab floats in the isometric void (see iso_void.dart).
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            // Measured after this frame, to fit the open ground to the
-            // screen.
-            WidgetsBinding.instance.addPostFrameCallback(
-              (_) => _fitFoot(constraints.maxHeight),
-            );
-            return RefreshIndicator(
-              // Pull down to read the data folder again, for example after a
-              // sync.
-              onRefresh: appState.reloadEvents,
-              child: ListView(
-                controller: _scroll,
-                // Pull to refresh works even when the content is short.
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.zero,
+      body: LandscapePage(
+        headerHeight: _HomeHeader.heightFor(context),
+        header: _HomeHeader(
+          heading: showsToday ? greetingFor(now) : 'Looking back',
+          day: day,
+          showsToday: showsToday,
+          onDayChanged: showDay,
+          staleDevice: _staleDevice(appState, now),
+          onExplainStale: (stale) =>
+              _explainStaleDevice(context, appState, stale),
+          onOpenCharts: widget.onOpenCharts,
+          onOpenSettings: widget.onOpenSettings,
+        ),
+        body: RefreshIndicator(
+          // Pull down to read the data folder again, for example after a
+          // sync.
+          onRefresh: appState.reloadEvents,
+          child: ListView(
+            // Pull to refresh works even when the content is short.
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: Space.x32),
+            children: [
+              Section(
+                label: showsToday ? 'Today' : formatShortDate(day),
+                isFirst: true,
                 children: [
-                  // The landscape behind the whole page, as on every tab:
-                  // the sky at the top with the greeting on it, the land
-                  // in shadow under the cards, and at the foot the open
-                  // ground, the land in full, under everything.
-                  Stack(
-                    children: [
-                      Positioned.fill(
-                        child: SkyHeader.forPage(context, openFoot: foot),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Column(
-                            key: _content,
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              SizedBox(height: topInset),
-                              _header(context, day, now, appState),
-                              // On a full day the page itself changes:
-                              // every accent fades to gold and the cards
-                              // get a gold edge.
-                              AnimatedTheme(
-                                duration: const Duration(milliseconds: 900),
-                                data: isFull
-                                    ? fullDayTheme(Theme.of(context))
-                                    : Theme.of(context),
-                                child: Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    _pageMargin,
-                                    Spacing.small,
-                                    _pageMargin,
-                                    0,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      // How much of the day's goals is
-                                      // done; it opens the Day goals.
-                                      DayGoalsBar(
-                                        goals: goals,
-                                        date: formatDate(day),
-                                        onPressed: () => _openDayGoals(day),
-                                      ),
-                                      const SizedBox(height: tileGap),
-                                      // The day, module by module.
-                                      _TileGrid(tiles: tiles),
-                                      // Then the wider view: the week.
-                                      if (weekRows.isNotEmpty) ...[
-                                        const SizedBox(height: tileGap),
-                                        // Built as a tile is: the same
-                                        // padding, and its title in the
-                                        // corner over the row names, in
-                                        // the tiles' header style.
-                                        Card(
-                                          margin: EdgeInsets.zero,
-                                          child: Padding(
-                                            padding: const EdgeInsets.fromLTRB(
-                                              tilePadding - 4,
-                                              10,
-                                              tilePadding - 4,
-                                              tilePadding,
-                                            ),
-                                            child: WeekGrid(
-                                              end: gridEnd,
-                                              day: day,
-                                              rows: weekRows,
-                                              onDaySelected: showDay,
-                                              corner: const TileHeader(
-                                                icon: Icon(Icons.date_range),
-                                                title: 'Week',
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          // The open ground: at least [_leastFoot], and
-                          // whatever the screen has left, so the land
-                          // always ends the page.
-                          SizedBox(height: foot),
-                        ],
-                      ),
-                    ],
+                  for (final (index, module) in allModules.indexed)
+                    _ModuleRow(
+                      module: module,
+                      row: module.homeRow(appState, day, now),
+                      goals: goals[index],
+                      marksWidth: mostMarks * _markStep,
+                      onTap: () => widget.onOpenModule(index),
+                    ),
+                  // The day's goals, all together: how many are met, and
+                  // the screen to set them.
+                  ListRow(
+                    icon: Icons.flag_outlined,
+                    name: 'Day goals',
+                    opens: true,
+                    trailing: allGoals.isEmpty
+                        ? null
+                        : Figure(number: '$metCount / ${allGoals.length}'),
+                    onTap: () => _openDayGoals(day),
                   ),
                 ],
               ),
-            );
-          },
+              if (weekRows.isNotEmpty)
+                Section(
+                  label: 'Week',
+                  children: [
+                    WeekGrid(
+                      end: gridEnd,
+                      day: day,
+                      rows: weekRows,
+                      onDaySelected: showDay,
+                    ),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  /// The greeting and the date on the sky (pressed, the date picks
-  /// another day), and the app's places, Charts and Settings.
-  Widget _header(
-    BuildContext context,
-    DateTime day,
-    DateTime now,
-    AppState appState,
-  ) {
-    final staleDevice = _staleDevice(appState, now);
-    return Padding(
-      padding: const EdgeInsets.only(
-        top: 2,
-        left: Spacing.screen,
-        right: Spacing.tight,
+/// The room each goal mark takes in the marks' column: the mark and the
+/// gap before it.
+const double _markStep = 14;
+
+/// One module's row on Home: its icon and name with its [row]'s detail
+/// line, then its figure, then a mark per goal that counts on the day:
+/// filled when met, an outline when not. Pressed, it opens the module.
+class _ModuleRow extends StatelessWidget {
+  const _ModuleRow({
+    required this.module,
+    required this.row,
+    required this.goals,
+    required this.marksWidth,
+    required this.onTap,
+  });
+
+  final ZutsumiModule module;
+  final HomeRow row;
+
+  /// The module's goals that count on the day.
+  final List<DayGoal> goals;
+
+  /// The width of the marks' column, the same on every row.
+  final double marksWidth;
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = Palette.of(context);
+    final detail = row.detail;
+    final met = goals.where((goal) => goal.isMet).length;
+    return Semantics(
+      label: goals.isEmpty ? null : '$met of ${goals.length} goals met',
+      child: ListRow(
+        icon: module.icon,
+        name: module.title,
+        detail: detail == null || detail.isEmpty ? null : detail,
+        onTap: onTap,
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Figure(number: row.number, unit: row.unit),
+            SizedBox(
+              width: marksWidth,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  for (final goal in goals) ...[
+                    const SizedBox(width: _markStep - 8),
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: goal.isMet ? palette.accent : null,
+                        border: Border.all(
+                          color: goal.isMet ? palette.accent : palette.text3,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Home's header on the landscape: the greeting (or "Looking back") and
+/// the date under it, which opens the calendar; looking back, a Today
+/// button. At the right: a warning when another device is behind, then
+/// Charts and Settings.
+class _HomeHeader extends StatelessWidget {
+  const _HomeHeader({
+    required this.heading,
+    required this.day,
+    required this.showsToday,
+    required this.onDayChanged,
+    required this.staleDevice,
+    required this.onExplainStale,
+    required this.onOpenCharts,
+    required this.onOpenSettings,
+  });
+
+  /// The header's height: the greeting's line and the date's, both
+  /// growing with the text size, under a small margin.
+  static double heightFor(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final dateLine = scaler.scale(21);
+    return Space.x8 +
+        scaler.scale(34) +
+        (dateLine > Space.row ? dateLine : Space.row);
+  }
+
+  final String heading;
+  final DateTime day;
+  final bool showsToday;
+  final ValueChanged<DateTime> onDayChanged;
+  final ({DeviceLastSeen device, int days})? staleDevice;
+  final ValueChanged<({DeviceLastSeen device, int days})> onExplainStale;
+  final VoidCallback onOpenCharts;
+  final VoidCallback onOpenSettings;
+
+  Future<void> _pickDay(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: day,
+      firstDate: DateTime(2000),
+      // Only days that have been: there is no data ahead.
+      lastDate: today(),
+    );
+    if (picked != null) {
+      onDayChanged(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final type = TypeScale.of(context);
+    final palette = Palette.of(context);
+    final stale = staleDevice;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.x16, Space.x8, Space.x4, 0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Expanded(
-            child: DayHeading(
-              heading: showsToday ? greetingFor(now) : 'Looking back',
-              day: day,
-              showsToday: showsToday,
-              onDayChanged: showDay,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  heading,
+                  style: type.title.copyWith(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w300,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Semantics(
+                        button: true,
+                        label: 'Pick a day, ${describeToday(day)} shown',
+                        excludeSemantics: true,
+                        child: InkWell(
+                          onTap: () => _pickDay(context),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: Space.row,
+                            ),
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              widthFactor: 1,
+                              child: Text(
+                                describeToday(day),
+                                style: type.body.copyWith(color: palette.text2),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (!showsToday)
+                      TextButton(
+                        onPressed: () => onDayChanged(today()),
+                        child: const Text('Today'),
+                      ),
+                  ],
+                ),
+              ],
             ),
           ),
-          // Only when another device has not been heard from in a
-          // while, so missing entries are not a surprise: a small
-          // warning that says what to do.
-          if (staleDevice != null)
-            IconButton(
+          // Only when another device has not been heard from in a while,
+          // so missing entries are not a surprise.
+          if (stale != null)
+            HeaderAction(
+              icon: Icons.sync_problem,
               tooltip:
-                  '${staleDevice.device.deviceName} is '
-                  '${staleDevice.days} days behind',
-              color: Colors.white,
-              icon: const Icon(Icons.sync_problem),
-              onPressed: () =>
-                  _explainStaleDevice(context, appState, staleDevice),
+                  '${stale.device.deviceName} is ${stale.days} days behind',
+              onPressed: () => onExplainStale(stale),
             ),
-          IconButton(
+          HeaderAction(
+            icon: Icons.insights,
             tooltip: 'Charts',
-            color: Colors.white,
-            icon: const Icon(Icons.insights),
-            onPressed: widget.onOpenCharts,
+            onPressed: onOpenCharts,
           ),
-          IconButton(
+          HeaderAction(
+            icon: Icons.settings_outlined,
             tooltip: 'Settings',
-            color: Colors.white,
-            icon: const Icon(Icons.settings_outlined),
-            onPressed: widget.onOpenSettings,
+            onPressed: onOpenSettings,
           ),
         ],
       ),
     );
   }
 }
-
-/// The side margin of Home's cards, so their edges line up.
-const double _pageMargin = 12;
-
-/// The least height of the open ground at the foot of Home: a strip of
-/// land at the end of the page. Mostly it is taller, filling what the
-/// screen leaves under the cards, so Home stays one screen, not a
-/// scroll.
-const double _leastFoot = 40;
-
-/// A soft shadow under white text on the landscape, so it stays
-/// readable on light snow or a pale sky.
-const List<Shadow> _onLandscape = [
-  Shadow(color: Colors.black38, blurRadius: 6),
-];
 
 /// How long another device can be quiet before Home mentions it: a few
 /// days, so a device used now and then does not warn all the time.
@@ -411,76 +453,6 @@ Future<void> _explainStaleDevice(
   }
 }
 
-/// The tile of [module] for [day]; tapping it calls [onTap].
-Widget _tileFor(
-  ZutsumiModule module,
-  AppState appState,
-  DateTime day,
-  DateTime now,
-  VoidCallback onTap,
-) {
-  final tile = module.homeTile(appState, day, now);
-  return HomeTileCard(
-    onTap: onTap,
-    icon: module.buildIcon(),
-    title: module.title,
-    value: tile.value,
-    valueNote: tile.valueNote,
-    mark: tile.mark,
-    note: tile.note,
-    rows: tile.rows,
-  );
-}
-
-/// Lays out the tiles in rows, with every tile in a row as tall as the
-/// tallest: two per row on a phone, more on a wide screen, and one per
-/// row when the user has chosen large text.
-class _TileGrid extends StatelessWidget {
-  const _TileGrid({required this.tiles});
-
-  final List<Widget> tiles;
-
-  @override
-  Widget build(BuildContext context) {
-    final largeText = MediaQuery.textScalerOf(context).scale(10) > 13;
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // About 180 dp per tile, at least two and at most four.
-        final perRow = largeText
-            ? 1
-            : (constraints.maxWidth / 180).floor().clamp(2, 4);
-        return Column(
-          children: [
-            for (var start = 0; start < tiles.length; start += perRow)
-              Padding(
-                padding: EdgeInsets.only(top: start == 0 ? 0 : tileGap),
-                child: _row(tiles.skip(start).take(perRow).toList(), perRow),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  /// One row of [columns] equal places; empty places stay empty.
-  Widget _row(List<Widget> row, int columns) {
-    // IntrinsicHeight gives every tile in the row one height.
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var column = 0; column < columns; column++) ...[
-            if (column > 0) const SizedBox(width: tileGap),
-            Expanded(
-              child: column < row.length ? row[column] : const SizedBox(),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
 /// A greeting for the time of day: `Good morning` from 05:00, `Good
 /// afternoon` from noon and `Good evening` from 18:00 through the small
 /// hours (nobody says good morning at 01:00).
@@ -493,107 +465,4 @@ String greetingFor(DateTime moment) {
     return 'Good afternoon';
   }
   return 'Good evening';
-}
-
-/// The greeting (or "Looking back") and, under it, the date shown. The
-/// date is a button with a small arrow: it opens the calendar to look
-/// back at another day. Looking back, "Back to today" follows it.
-class DayHeading extends StatelessWidget {
-  /// Creates the heading.
-  const DayHeading({
-    super.key,
-    required this.heading,
-    required this.day,
-    required this.showsToday,
-    required this.onDayChanged,
-  });
-
-  /// The greeting, or "Looking back".
-  final String heading;
-
-  /// The day shown.
-  final DateTime day;
-
-  /// Whether [day] is today.
-  final bool showsToday;
-
-  /// Called with a day picked, or today.
-  final ValueChanged<DateTime> onDayChanged;
-
-  Future<void> _pickDay(BuildContext context) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: day,
-      firstDate: DateTime(2000),
-      // Only days that have been: there is no data ahead.
-      lastDate: today(),
-    );
-    if (picked != null) {
-      onDayChanged(picked);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final dateStyle = textTheme.bodyMedium?.copyWith(
-      color: Colors.white,
-      shadows: _onLandscape,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            heading,
-            style: textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-              fontWeight: FontWeight.w500,
-              shadows: _onLandscape,
-            ),
-          ),
-        ),
-        // A Wrap, so with very large text "Back to today" goes under the
-        // date rather than off the screen.
-        Wrap(
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Semantics(
-              button: true,
-              label: 'Pick a day, ${describeToday(day)} shown',
-              excludeSemantics: true,
-              child: InkWell(
-                borderRadius: BorderRadius.zero,
-                onTap: () => _pickDay(context),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 48),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(describeToday(day), style: dateStyle),
-                      ),
-                      const Icon(
-                        Icons.arrow_drop_down,
-                        color: Colors.white,
-                        shadows: _onLandscape,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            if (!showsToday) ...[
-              TextButton(
-                onPressed: () => onDayChanged(today()),
-                style: TextButton.styleFrom(foregroundColor: Colors.white),
-                child: const Text('Back to today'),
-              ),
-            ],
-          ],
-        ),
-      ],
-    );
-  }
 }

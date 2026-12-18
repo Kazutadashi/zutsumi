@@ -170,11 +170,11 @@ void main() {
       expect(habit.displayColor(theme), theme.colorScheme.primary);
     });
 
-    test('home tile: done today, the streak, and the usual', () async {
+    test('home row: done today, the streak, and the usual', () async {
       const module = HabitsModule();
       final now = DateTime(2026, 11, 17, 20);
       expect(
-        describeTile(module.homeTile(appState, currentDay(now), now)),
+        describeRow(module.homeRow(appState, currentDay(now), now)),
         '– | No habits yet',
       );
       expect(module.weekRows(appState, currentDay(now)), isEmpty);
@@ -195,8 +195,8 @@ void main() {
 
       // The week before: 2 done on the 16th and 1 on the 15th.
       expect(
-        describeTile(module.homeTile(appState, currentDay(now), now)),
-        '1 of 3 done | Best streak 3 days, Avg (7 days) 50 % done',
+        describeRow(module.homeRow(appState, currentDay(now), now)),
+        '1 / 3 | Streak 3 days · avg 50 %',
       );
       final row = module.weekRows(appState, currentDay(now)).single;
       expect(row.label, 'Habits (%)');
@@ -263,8 +263,7 @@ void main() {
   });
 }
 
-/// Writes a home tile as `value note | its note, then each row as
-/// "label value"`, for comparing.
-String describeTile(HomeTile tile) =>
-    '${tile.value}${tile.valueNote == null ? '' : ' ${tile.valueNote}'} | '
-    '${[if (tile.note != null) tile.note!, for (final row in tile.rows) '${row.label} ${row.value}'].join(', ')}';
+/// Writes a Home row as `number unit | detail`, for comparing.
+String describeRow(HomeRow row) =>
+    '${row.number ?? '–'}${row.unit == null ? '' : ' ${row.unit}'} | '
+    '${row.detail ?? ''}';

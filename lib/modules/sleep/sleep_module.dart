@@ -14,9 +14,6 @@ import '../../core/widgets/moon_icon.dart';
 import 'screens/sleep_goal_fields.dart';
 import 'screens/sleep_screen.dart';
 import 'sleep_goal.dart';
-import 'nap.dart';
-import 'time_span_bar.dart';
-import 'sleep_moment.dart';
 import 'sleep_log.dart';
 import 'sleep_charts.dart';
 import 'sleep_demo.dart';
@@ -79,49 +76,26 @@ class SleepModule extends ZutsumiModule {
   /// waking up; then how long you have been awake (or naps), and the
   /// nightly average over the week before.
   @override
-  HomeTile homeTile(AppState appState, DateTime day, DateTime now) {
+  HomeRow homeRow(AppState appState, DateTime day, DateTime now) {
     final log = SleepLog.of(appState);
     final date = formatDate(day);
     final sleptBefore = log.sleepBefore(date);
     final bedtimeBefore = log.fellAsleepOf(formatDate(addDays(day, -1)));
     final wakeUp = log.wakeUpOn(date);
-    final average = log.averageSleepBefore(day);
-    final averageRow = average == null
-        ? null
-        : TileRow('Avg (7 nights)', formatDuration(average));
     if (sleptBefore == null || bedtimeBefore == null || wakeUp == null) {
       // Say exactly what is missing, so it is easy to fill in.
-      final missing = wakeUp != null
-          ? 'Fell asleep not logged'
-          : bedtimeBefore != null
-          ? 'Wake-up not logged'
-          : 'Not logged yet';
-      return HomeTile(
-        value: HomeTile.unknownValue,
-        // The empty bar in the mark's place, saying what is missing
-        // where the times would be: the tile looks the same as on a
-        // night that was logged, only waiting to be filled.
-        mark: TimeSpanBar.empty(
-          trackStartHour: TimeSpanBar.nightStartHour,
-          trackHours: TimeSpanBar.nightHours,
-          description: missing,
-          emptyLabel: missing,
-        ),
-        rows: [if (averageRow != null) averageRow],
+      return HomeRow(
+        detail: wakeUp != null
+            ? 'Fell asleep not logged'
+            : bedtimeBefore != null
+            ? 'Wake-up not logged'
+            : 'Not logged yet',
       );
     }
-    final dayRow = _dayRow(
-      log,
-      date,
-      wakeUp,
-      now,
-      isToday: day == currentDay(now),
-    );
-    return HomeTile(
-      value: formatDuration(sleptBefore),
-      valueNote: 'slept',
-      mark: _SleepBar(bedtime: bedtimeBefore, wakeUp: wakeUp),
-      rows: [if (dayRow != null) dayRow, if (averageRow != null) averageRow],
+    return HomeRow(
+      number: (sleptBefore.inMinutes / 60).toStringAsFixed(1),
+      unit: 'h',
+      detail: '${bedtimeBefore.clock} – ${wakeUp.clock}',
     );
   }
 
@@ -194,58 +168,6 @@ class SleepModule extends ZutsumiModule {
 
   @override
   List<DemoEvent> demoEvents(DemoPlan plan) => sleepDemoEvents(plan);
-}
-
-/// One fact about the day after the night: how long you have been awake
-/// (today, before bed), or the day's naps; null for neither.
-TileRow? _dayRow(
-  SleepLog log,
-  String date,
-  SleepMoment wakeUp,
-  DateTime now, {
-  required bool isToday,
-}) {
-  final bedtime = log.fellAsleepOf(date);
-  final awake = now.toUtc().difference(wakeUp.atUtc);
-  if (isToday && bedtime == null && !awake.isNegative) {
-    return TileRow('Awake for', formatDuration(awake));
-  }
-  final naps = log.napsOn(date);
-  if (naps.isNotEmpty) {
-    return TileRow('Naps', formatDuration(_totalOf(naps)));
-  }
-  return null;
-}
-
-/// The total time of [naps].
-Duration _totalOf(List<Nap> naps) {
-  var total = Duration.zero;
-  for (final nap in naps) {
-    total += nap.duration;
-  }
-  return total;
-}
-
-/// The night, from bedtime to waking up, in the theme's accent color.
-class _SleepBar extends StatelessWidget {
-  const _SleepBar({required this.bedtime, required this.wakeUp});
-
-  final SleepMoment bedtime;
-  final SleepMoment wakeUp;
-
-  @override
-  Widget build(BuildContext context) {
-    return TimeSpanBar(
-      start: bedtime.clock,
-      end: wakeUp.clock,
-      trackStartHour: TimeSpanBar.nightStartHour,
-      trackHours: TimeSpanBar.nightHours,
-      startLabel: bedtime.clock.shown,
-      endLabel: wakeUp.clock.shown,
-      description:
-          'Asleep at ${bedtime.clock.shown}, woke at ${wakeUp.clock.shown}',
-    );
-  }
 }
 
 /// The night's times in short, such as `23:40 to 06:50`, or what is

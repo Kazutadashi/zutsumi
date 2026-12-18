@@ -10,7 +10,6 @@ import '../../core/dates.dart';
 import '../../core/module.dart';
 import 'habit.dart';
 import 'habit_log.dart';
-import 'habit_marks.dart';
 import 'screens/habits_screen.dart';
 import 'habits_demo.dart';
 import 'habit_order.dart';
@@ -36,32 +35,26 @@ class HabitsModule extends ZutsumiModule {
   /// best streak of any habit, and how many were done a day on average
   /// over the week before.
   @override
-  HomeTile homeTile(AppState appState, DateTime day, DateTime now) {
+  HomeRow homeRow(AppState appState, DateTime day, DateTime now) {
     final log = HabitLog.of(appState);
     final habits = habitsInOrder(appState, log);
     if (habits.isEmpty) {
-      return const HomeTile(
-        value: HomeTile.unknownValue,
-        note: 'No habits yet',
-      );
+      return const HomeRow(detail: 'No habits yet');
     }
     final date = formatDate(day);
     final streak = _longestStreak(log, habits, day);
     final average = _averagePercent(log, habits, day);
-    return HomeTile(
+    return HomeRow(
       // Of the habits that count today: due, or done anyway. A habit
       // waiting for its next turn is not "not done".
-      value:
-          '${_doneOn(log, habits, date)} of ${_countingOn(log, habits, date)}',
-      valueNote: 'done',
-      mark: HabitBar(habits: habits, log: log, date: date),
-      rows: [
-        // The longest run of days in a row of any habit; one day is not a
-        // run yet.
-        if (streak.days >= 2) TileRow('Best streak', '${streak.days} days'),
-        if (average != null)
-          TileRow('Avg (7 days)', '${average.round()} % done'),
-      ],
+      number:
+          '${_doneOn(log, habits, date)} / ${_countingOn(log, habits, date)}',
+      detail: [
+        // The longest run of days in a row of any habit; one day is not
+        // a run yet.
+        if (streak.days >= 2) 'Streak ${streak.days} days',
+        if (average != null) 'avg ${average.round()} %',
+      ].join(' · '),
     );
   }
 

@@ -16,14 +16,12 @@ import 'day_goal.dart';
 import 'demo/demo_plan.dart';
 import 'tables/object_table.dart';
 import 'trends.dart';
-import 'widgets/info_tile.dart';
 
 export 'charts/chart_data.dart';
 export 'day_goal.dart';
 export 'demo/demo_plan.dart' show DemoEvent, DemoPlan;
 export 'tables/object_table.dart' show TableSpec;
 export 'trends.dart' show TrendMeasure;
-export 'widgets/info_tile.dart' show LabeledValues, TileDetail, TileRow;
 
 /// A module: one area of the app, such as the food diary.
 abstract class ZutsumiModule {
@@ -53,18 +51,17 @@ abstract class ZutsumiModule {
   /// Builds the module's main screen.
   Widget buildScreen(AppState appState);
 
-  /// The module's tile on Home for [day]: today's value, one small mark,
-  /// and a line or two of gray text, the 7-day average last. See
-  /// [HomeTile].
+  /// The module's row on Home for [day]: one figure and one quiet line
+  /// (see [HomeRow]). The goal marks beside it come from [dayGoals].
   ///
   /// [day] is today (see `currentDay` in `dates.dart`) unless the user
   /// looks back at another day on Home; then values worked out from the
   /// time ("3 h ago") become clock times. [now] is the current time;
   /// tests pass a fixed one.
   ///
-  /// The tile keeps its shape whether or not anything was logged, with
-  /// "–" as the value until something is, so Home never jumps.
-  HomeTile homeTile(AppState appState, DateTime day, DateTime now);
+  /// The row is always there, with no figure until something is
+  /// logged, so Home never jumps.
+  HomeRow homeRow(AppState appState, DateTime day, DateTime now);
 
   /// The module's rows in Home's week grid, usually one: one value for
   /// each of the seven days ending on [day], oldest first. Empty for no
@@ -110,47 +107,23 @@ abstract class ZutsumiModule {
   List<DemoEvent> demoEvents(DemoPlan plan) => const [];
 }
 
-/// A module's tile on Home. Every tile has the same parts in the same
-/// places, so tiles side by side line up: the module's icon and title
-/// (from the module), then [value], then [mark], then [rows].
-///
-/// For example, Food: "1007 kcal" "so far", Protein / Carbs / Fat as the
-/// mark, then the rows "Left today 993 kcal" and "Avg (7 days)
-/// 1326 kcal".
-class HomeTile {
-  /// Creates a tile's content.
-  const HomeTile({
-    required this.value,
-    this.valueNote,
-    this.mark,
-    this.note,
-    this.rows = const [],
-  });
+/// A module's row on Home: [number] with its [unit] at the right, such
+/// as `1,702` `kcal`, and under the module's name one quiet [detail]
+/// line, such as `298 left · P 107 C 237 F 31`.
+class HomeRow {
+  /// Creates a row's content.
+  const HomeRow({this.number, this.unit, this.detail});
 
-  /// The text shown for a value that is not known yet.
-  static const String unknownValue = unknownTileValue;
+  /// The day's figure, such as `9 / 9` or `7.6`; null while nothing is
+  /// logged (shown as a quiet dash, never 0).
+  final String? number;
 
-  /// Today's value, shown large, for example `4 of 5` or `7 h 8 min`, or
-  /// [unknownValue].
-  final String value;
+  /// The figure's unit, small after it, such as `kcal` or `h`.
+  final String? unit;
 
-  /// A word or two after the value that says what it is, such as
-  /// `so far` or `done`.
-  final String? valueNote;
-
-  /// One small picture under the value, such as one dot per habit or
-  /// last night as a bar. Built by the module, so it can draw its data.
-  final Widget? mark;
-
-  /// A short note in the mark's place when there is nothing to draw,
-  /// saying exactly what is missing, such as `Fell asleep not logged`.
-  final String? note;
-
-  /// Up to two rows of a label and a number, the numbers lined up at the
-  /// right edge: one fact about today, then the usual, such as "Daily
-  /// avg (7 days)". Labels say plainly what the number is, so anyone can
-  /// read the tile without asking.
-  final List<TileRow> rows;
+  /// One short line on the day, or what is missing, such as
+  /// `23:09 – 06:45` or `Wake-up not logged`.
+  final String? detail;
 }
 
 /// A module's row in Home's week grid: one short value per day.
