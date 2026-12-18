@@ -1,37 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The exercise module's main screen, the tracker: the day's exercises,
-/// each with a number field per set to type what was done.
+/// The exercise module's main screen, the tracker: the day's steps, then
+/// the day's exercises, each with a number field per set to type what
+/// was done.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
-import '../../../core/links.dart';
-import '../../../core/widgets/link_buttons.dart';
 import '../../../core/dates.dart';
+import '../../../core/links.dart';
+import '../../../core/number_input.dart';
+import '../../../core/ui/screen_header.dart';
+import '../../../core/ui/section.dart';
+import '../../../core/ui/tokens.dart';
 import '../../../core/widgets/follows_today.dart';
-import '../../../core/widgets/section_card.dart';
-import '../../../core/widgets/tab_app_bar.dart';
+import '../../../core/widgets/link_buttons.dart';
+import '../../../core/widgets/section_card.dart' show ProblemText;
 import '../exercise.dart';
 import '../exercise_log.dart';
 import 'exercise_form_screen.dart';
 import 'exercise_list_screen.dart';
 import 'set_fields.dart';
-import 'steps_card.dart';
-import '../../../core/widgets/buttons.dart';
-import '../../../core/widgets/iso_void.dart';
-import '../../../core/widgets/iso_block_border.dart';
+import 'steps_row.dart';
 
 /// The tracker. Exercises are built in their own form (see
 /// [ExerciseFormScreen]) and listed on [ExerciseListScreen]; here they
 /// are only used.
 ///
-/// The exercises planned for the day shown come first, in a "Planned"
-/// card, each with a field per planned set. The others follow in "Other
-/// exercises", hidden until "Show" is pressed (except any with sets on
-/// the day), each with one field. Typing a number into a field logs a
-/// set of exactly that.
+/// Steps come first. Then the exercises planned for the day shown, each
+/// with a field per planned set, and "New exercise". The others follow
+/// under "Other", hidden until "Show" is pressed (except any with sets
+/// on the day), each with one field. Typing a number into a field logs
+/// a set of exactly that.
 class ExerciseHomeScreen extends StatefulWidget {
   /// Creates the screen.
   const ExerciseHomeScreen({super.key, required this.appState});
@@ -60,24 +61,19 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    return IsoBackdrop(
-      // The tab in Home's world: its sky behind the title, its land
-      // under the page (see iso_void.dart).
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        appBar: tabAppBar(
-          context,
-          title: const Text('Exercise'),
+    return Scaffold(
+      body: LandscapePage(
+        headerHeight: ScreenHeader.heightFor(hasDay: true),
+        header: ScreenHeader(
+          title: 'Exercise',
+          action: HeaderAction(
+            icon: Icons.format_list_bulleted,
+            tooltip: 'Exercises',
+            onPressed: () =>
+                _open(ExerciseListScreen(appState: widget.appState)),
+          ),
           day: shownDay,
           onDayChanged: showDay,
-          actions: [
-            ActionButton(
-              icon: Icons.format_list_bulleted,
-              label: 'Exercises',
-              onPressed: () =>
-                  _open(ExerciseListScreen(appState: widget.appState)),
-            ),
-          ],
         ),
         body: RefreshIndicator(
           // Pull down to read the data folder again, for example after a
@@ -85,227 +81,227 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
           onRefresh: widget.appState.reloadEvents,
           child: ListenableBuilder(
             listenable: widget.appState,
-            builder: (context, _) {
-              final log = ExerciseLog.of(widget.appState);
-              final date = formatDate(shownDay);
-              bool isPlanned(Exercise exercise) =>
-                  log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
-              final planned = log.activeExercises.where(isPlanned).toList();
-              final others = log.activeExercises
-                  .where((exercise) => !isPlanned(exercise))
-                  .toList();
-              final newExercise = ActionButton(
-                icon: Icons.add,
-                label: 'New',
-                onPressed: () =>
-                    _open(ExerciseFormScreen(appState: widget.appState)),
-              );
-              return ListView(
-                // Pull to refresh works even when the content is short.
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: pagePadding,
-                children: [
-                  if (log.invalidCount > 0)
-                    ProblemText(
-                      '${log.invalidCount} items in the data could not be read '
-                      'and are not shown.',
-                    ),
-                  // The day's steps first: one number, typed in once a day.
-                  StepsCard(
-                    appState: widget.appState,
-                    date: date,
-                    saved: log.stepsOn(date),
-                  ),
-                  // The day's plan first, always: a day with nothing
-                  // planned says so, and shows no other day's exercises.
-                  SectionCard(
-                    children: [
-                      CardHeader(
-                        icon: Icons.event_available,
-                        title: 'Planned',
-                        action: newExercise,
-                      ),
-                      if (planned.isEmpty)
-                        NoteText(
-                          log.activeExercises.isEmpty
-                              ? 'No exercises yet.'
-                              : 'Nothing planned for '
-                                    '${fullWeekdayNames[shownDay.weekday - 1]}.',
-                        ),
-                      for (final (index, exercise) in planned.indexed)
-                        _row(
-                          log,
-                          exercise,
-                          date,
-                          isPlanned: true,
-                          isFirst: index == 0,
-                        ),
-                    ],
-                  ),
-                  // The rest, hidden unless asked for: only those with
-                  // sets on the day stay in view, so nothing logged hides.
-                  if (others.isNotEmpty)
-                    SectionCard(
-                      children: [
-                        CardHeader(
-                          icon: Icons.format_list_bulleted,
-                          title: 'Other exercises',
-                          action: TextButton.icon(
-                            onPressed: () =>
-                                setState(() => _showsOthers = !_showsOthers),
-                            icon: Icon(
-                              _showsOthers
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                            ),
-                            label: Text(
-                              _showsOthers ? 'Hide' : 'Show ${others.length}',
-                            ),
-                          ),
-                        ),
-                        for (final (index, exercise) in [
-                          for (final exercise in others)
-                            if (_showsOthers ||
-                                log.setsOn(date, exercise.id).isNotEmpty)
-                              exercise,
-                        ].indexed)
-                          _row(
-                            log,
-                            exercise,
-                            date,
-                            isPlanned: false,
-                            isFirst: index == 0,
-                          ),
-                      ],
-                    ),
-                ],
-              );
-            },
+            builder: (context, _) => _page(ExerciseLog.of(widget.appState)),
           ),
         ),
       ),
     );
   }
 
-  /// One exercise: its name, its goal (or its unit) and a chevron, which
-  /// together open the exercise's form; then the set fields. A hairline
-  /// above it unless it is [isFirst] in its card.
-  Widget _row(
-    ExerciseLog log,
-    Exercise exercise,
-    String date, {
-    required bool isPlanned,
-    bool isFirst = false,
-  }) {
-    final textTheme = Theme.of(context).textTheme;
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+  Widget _page(ExerciseLog log) {
+    final date = formatDate(shownDay);
+    bool isPlanned(Exercise exercise) =>
+        log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
+    final planned = log.activeExercises.where(isPlanned).toList();
+    final others = log.activeExercises
+        .where((exercise) => !isPlanned(exercise))
+        .toList();
+    // The others in view: all once shown, else those with sets that
+    // day, so nothing logged hides.
+    final othersShown = [
+      for (final exercise in others)
+        if (_showsOthers || log.setsOn(date, exercise.id).isNotEmpty) exercise,
+    ];
+    final stepsGoal = log.stepsGoalOn(date);
+    return ListView(
+      // Pull to refresh works even when the content is short.
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(bottom: Space.x32),
+      children: [
+        if (log.invalidCount > 0)
+          ProblemText(
+            '${log.invalidCount} items in the data could not be read '
+            'and are not shown.',
+          ),
+        Section(
+          label: 'Steps',
+          figure: stepsGoal == null
+              ? null
+              : 'Goal ${formatThousands(stepsGoal)}',
+          isFirst: true,
+          children: [
+            StepsRow(
+              appState: widget.appState,
+              date: date,
+              saved: log.stepsOn(date),
+            ),
+          ],
+        ),
+        // The day's plan, always: a day with nothing planned says so,
+        // and shows no other day's exercises.
+        Section(
+          label: 'Planned',
+          figure: planned.isEmpty ? null : '${planned.length}',
+          children: [
+            if (planned.isEmpty)
+              ListRow(
+                name: log.activeExercises.isEmpty
+                    ? 'No exercises yet'
+                    : 'Nothing planned for '
+                          '${fullWeekdayNames[shownDay.weekday - 1]}',
+                isMuted: true,
+              ),
+            for (final exercise in planned)
+              _ExerciseRow(
+                // A key per exercise and day, so typed numbers stay with
+                // the right exercise and a new day starts clean.
+                key: ValueKey('${exercise.id}/$date'),
+                appState: widget.appState,
+                log: log,
+                exercise: exercise,
+                date: date,
+                isPlanned: true,
+                onOpen: () => _open(
+                  ExerciseFormScreen(
+                    appState: widget.appState,
+                    exercise: exercise,
+                  ),
+                ),
+              ),
+            ListRow.action(
+              name: 'New exercise',
+              onTap: () => _open(ExerciseFormScreen(appState: widget.appState)),
+            ),
+          ],
+        ),
+        if (others.isNotEmpty)
+          Section(
+            label: 'Other',
+            figure: '${others.length}',
+            children: [
+              for (final exercise in othersShown)
+                _ExerciseRow(
+                  key: ValueKey('${exercise.id}/$date'),
+                  appState: widget.appState,
+                  log: log,
+                  exercise: exercise,
+                  date: date,
+                  isPlanned: false,
+                  onOpen: () => _open(
+                    ExerciseFormScreen(
+                      appState: widget.appState,
+                      exercise: exercise,
+                    ),
+                  ),
+                ),
+              ListRow.action(
+                icon: _showsOthers ? Icons.expand_less : Icons.expand_more,
+                name: _showsOthers ? 'Hide' : 'Show ${others.length}',
+                onTap: () => setState(() => _showsOthers = !_showsOthers),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// One exercise: its name and goal (or its unit) at the left, which
+/// open the exercise's form; its set fields at the right; and the links
+/// in its notes under it, if any.
+class _ExerciseRow extends StatelessWidget {
+  const _ExerciseRow({
+    super.key,
+    required this.appState,
+    required this.log,
+    required this.exercise,
+    required this.date,
+    required this.isPlanned,
+    required this.onOpen,
+  });
+
+  final AppState appState;
+  final ExerciseLog log;
+  final Exercise exercise;
+  final String date;
+
+  /// Whether the exercise is planned for the day: then it has a field
+  /// per planned set, else one.
+  final bool isPlanned;
+
+  /// Opens the exercise's form.
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final type = TypeScale.of(context);
     final goal = log.goalOn(exercise.id, date);
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
-    final colors = Theme.of(context).colorScheme;
     final links = findLinks(exercise.description ?? '');
-    // Each exercise is a block of its own, on the page's tint inside the
-    // white card, so the card reads as a list of separate exercises,
-    // each with its sets, not one run of fields.
-    return Container(
-      // A key per exercise and day, so typed numbers stay with the right
-      // exercise and a new day starts clean.
-      key: ValueKey('${exercise.id}/$date'),
-      margin: EdgeInsets.only(top: isFirst ? 0 : Spacing.small),
-      // Tight above and below: the name's row is already a full tap
-      // target tall, and the sets under it are the block's bulk.
-      padding: const EdgeInsets.fromLTRB(
-        Spacing.medium,
-        0,
-        Spacing.tight,
-        Spacing.small + Spacing.tight,
+    final name = InkWell(
+      onTap: onOpen,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: Space.row),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Two lines if it is long, never cut short.
+            Text(
+              exercise.name,
+              style: type.body,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            Text(
+              sameUnit ? goal.describe() : exercise.measuredIn.unit,
+              style: type.small,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
       ),
-      // A small block in the card, on the void's color.
-      decoration: isoBlock(context, color: colors.surface, depth: 3),
+    );
+    final sets = SetFields(
+      appState: appState,
+      exercise: exercise,
+      date: date,
+      sets: log.setsOn(date, exercise.id),
+      slots: isPlanned && sameUnit ? goal.sets : 1,
+      hint: sameUnit ? goal.value : null,
+      lastTime: log.lastSessionBefore(exercise.id, date),
+      weightHint: exercise.withWeight
+          ? log.lastWeight(exercise.id, date)
+          : null,
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.x16, Space.x4, Space.x8, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The name and its goal open the exercise itself, as the
-          // chevron says: one press, one level.
-          InkWell(
-            borderRadius: BorderRadius.zero,
-            onTap: () => _open(
-              ExerciseFormScreen(appState: widget.appState, exercise: exercise),
+          // The sets beside the name; with weight, their two lines of
+          // fields need the row's width, so they go under it.
+          if (exercise.withWeight) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: Space.x8),
+              child: name,
             ),
-            child: Row(
+            sets,
+          ] else
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // The name, two lines if it is long (never cut short),
-                // then the goal (or the unit) on the same line at the
-                // right: one row, so the block is mostly its sets.
                 Expanded(
-                  child: Text(
-                    exercise.name,
-                    style: textTheme.titleMedium,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: Space.x8),
+                    child: name,
                   ),
                 ),
-                const SizedBox(width: Spacing.small),
-                // At most about half the row, so with very large text
-                // it gives way rather than run off.
+                const SizedBox(width: Space.x8),
                 ConstrainedBox(
                   constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.45,
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.62,
                   ),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        if (sameUnit)
-                          TextSpan(
-                            text: 'Goal ',
-                            style: textTheme.labelMedium?.copyWith(
-                              color: muted,
-                            ),
-                          ),
-                        TextSpan(
-                          text: sameUnit
-                              ? goal.describe()
-                              : (exercise.measuredIn == MeasuredIn.reps
-                                    ? 'reps'
-                                    : 'seconds'),
-                          style: sameUnit
-                              ? textTheme.titleSmall
-                              : textTheme.bodyMedium?.copyWith(color: muted),
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Tooltip(
-                  message: 'Edit ${exercise.name}',
-                  child: SizedBox(
-                    width: 32,
-                    height: 48,
-                    child: Icon(Icons.chevron_right, color: muted),
-                  ),
+                  child: sets,
                 ),
               ],
             ),
-          ),
           // The links in its notes, ready to open at a press, without
           // going into the exercise.
-          if (links.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: Spacing.tight),
-              child: LinkButtons(links: links),
-            ),
-          SetFields(
-            appState: widget.appState,
-            exercise: exercise,
-            date: date,
-            sets: log.setsOn(date, exercise.id),
-            slots: isPlanned && sameUnit ? goal.sets : 1,
-            hint: sameUnit ? goal.value : null,
-            weightHint: exercise.withWeight
-                ? log.lastWeight(exercise.id, date)
-                : null,
-          ),
+          if (links.isNotEmpty) LinkButtons(links: links),
+          const SizedBox(height: Space.x8),
         ],
       ),
     );

@@ -110,10 +110,7 @@ void main() {
           size: const Size(393, 852),
           textScaler: TextScaler.linear(textScale),
         ),
-        child: MaterialApp(
-          theme: buildAppTheme(brightness),
-          home: screen(),
-        ),
+        child: MaterialApp(theme: buildAppTheme(brightness), home: screen()),
       ),
     );
     await tester.pump(const Duration(seconds: 1));

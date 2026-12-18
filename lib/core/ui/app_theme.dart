@@ -83,7 +83,7 @@ ThemeData buildAppTheme(Brightness brightness, {bool trueBlack = false}) {
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       filled: false,
-      contentPadding: const EdgeInsets.symmetric(vertical: 10),
+      contentPadding: const EdgeInsets.symmetric(vertical: 14),
       border: underline(palette.text3, 1),
       enabledBorder: underline(palette.text3, 1),
       focusedBorder: underline(palette.accent, 2),

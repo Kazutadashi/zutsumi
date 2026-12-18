@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../links.dart';
+import '../ui/tokens.dart';
 
 /// [links] side by side, left to right, wrapping onto more lines as
 /// needed: each a small button with the link's name ("Back stretches",
@@ -34,7 +35,7 @@ class LinkButtons extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return Wrap(
-      spacing: 4,
+      spacing: Space.x16,
       children: [
         for (final link in links)
           // At most most of the row, so a long name is cut short rather
@@ -46,9 +47,11 @@ class LinkButtons extends StatelessWidget {
             child: Tooltip(
               message: link.url,
               child: TextButton.icon(
+                // Small text, but a full tap target.
                 style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 48),
+                  padding: EdgeInsets.zero,
+                  textStyle: TypeScale.of(context).small,
                 ),
                 onPressed: () => _open(context, link.url),
                 icon: const Icon(Icons.open_in_new, size: 14),

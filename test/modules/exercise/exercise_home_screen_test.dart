@@ -127,7 +127,7 @@ void main() {
 
   /// The set fields of the tracker, in order.
   Finder setFields() => find.descendant(
-    of: find.byType(CommitField),
+    of: find.byType(SetFields),
     matching: find.byType(TextField),
   );
 
@@ -144,9 +144,9 @@ void main() {
         },
       );
 
-      expect(find.text('Planned'), findsOneWidget);
-      expect(find.text('Other exercises'), findsOneWidget);
-      expect(find.text('Goal 3 × 12 reps', findRichText: true), findsOneWidget);
+      expect(find.text('PLANNED'), findsOneWidget);
+      expect(find.text('OTHER'), findsOneWidget);
+      expect(find.text('3 × 12 reps'), findsOneWidget);
       // Only the plan at first: Push-up and Plank wait behind "Show 2".
       expect(find.text('Push-up'), findsNothing);
       expect(setFields(), findsNWidgets(3));
@@ -555,5 +555,83 @@ void main() {
     final steps = tester.getTopLeft(find.text('Steps').first).dy;
     final exercises = tester.getTopLeft(find.text('Push-up')).dy;
     expect(steps, lessThan(exercises));
+  });
+
+  testWidgets('a ghost is saved only when accepted with Done', (tester) async {
+    final ids = await setUpExercises(
+      tester,
+      ['Lunge'],
+      goals: {
+        'Lunge': (days: [todayWeekday], sets: 2, value: 12),
+      },
+    );
+    List<ExerciseSet> sets() => currentLog().setsOn(todayDate, ids['Lunge']!);
+
+    // Pressed, the field takes the ghost; left, it puts nothing in.
+    await tester.tap(setFields().first);
+    await tester.pump();
+    expect(tester.widget<TextField>(setFields().first).controller!.text, '12');
+    await tester.runAsync(() async {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(sets(), isEmpty);
+    expect(tester.widget<TextField>(setFields().first).controller!.text, '');
+
+    // Pressed, then Next on the keyboard: the ghost is the set.
+    await tester.tap(setFields().first);
+    await tester.pump();
+    await tester.runAsync(() async {
+      await tester.testTextInput.receiveAction(TextInputAction.next);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(sets().map((set) => set.value), [12]);
+  });
+
+  test('last time is the last earlier day with sets', () {
+    final log = ExerciseLog.fromEvents(const []);
+    expect(log.lastSessionBefore('missing', todayDate), isEmpty);
+  });
+
+  testWidgets('the ghosts are last time\'s sets, else the goal', (
+    tester,
+  ) async {
+    final ids = await setUpExercises(
+      tester,
+      ['Lunge'],
+      goals: {
+        'Lunge': (days: [1, 2, 3, 4, 5, 6, 7], sets: 3, value: 12),
+      },
+    );
+    final yesterday = formatDate(addDays(today(), -1));
+    final weekAgo = formatDate(addDays(today(), -7));
+    await tester.runAsync(() async {
+      final actions = ExerciseActions(appState);
+      final lunge = currentLog().exercises[ids['Lunge']]!;
+      for (final (number, value) in [(1, 9), (2, 9), (3, 9)]) {
+        await actions.recordSet(
+          date: weekAgo,
+          exercise: lunge,
+          setNumber: number,
+          value: value,
+        );
+      }
+      for (final (number, value) in [(1, 14), (2, 13)]) {
+        await actions.recordSet(
+          date: yesterday,
+          exercise: lunge,
+          setNumber: number,
+          value: value,
+        );
+      }
+    });
+    await tester.pumpAndSettle();
+
+    final hints = tester
+        .widgetList<TextField>(setFields())
+        .map((field) => field.decoration!.hintText);
+    expect(hints, ['14', '13', '12']);
   });
 }
