@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// One chart as a card: its title and unit, four summary numbers for the
+/// One chart as a section of its screen: four summary numbers for the
 /// period shown, the plot, and a legend that names every mark.
 library;
 
@@ -9,7 +9,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
-import '../widgets/section_card.dart';
+import '../ui/section.dart';
+import '../ui/tokens.dart';
 import 'chart_data.dart';
 import 'chart_math.dart';
 import 'chart_painter.dart';
@@ -19,19 +20,19 @@ import 'chart_painter.dart';
 /// change.
 const double chartPlotHeight = 128;
 
-/// A card showing [spec] from [first] to [last].
+/// A section showing [spec] from [first] to [last], labeled with how
+/// many days it covers.
 ///
 /// Under the title, four numbers sum up the period: the mean, the
 /// standard deviation (how much the values vary), the change per week
 /// (the slope of the straight line that fits best), and how many values
 /// there are. Tapping or dragging across the plot reads out one day in
 /// their place; tapping that day again goes back to the summary.
-class ChartCard extends StatefulWidget {
+class ChartView extends StatefulWidget {
   /// Creates the card.
-  const ChartCard({
+  const ChartView({
     super.key,
     required this.spec,
-    required this.icon,
     required this.first,
     required this.last,
     this.plotHeight = chartPlotHeight,
@@ -39,9 +40,6 @@ class ChartCard extends StatefulWidget {
 
   /// The chart.
   final ChartSpec spec;
-
-  /// The icon before the title: the icon of the chart's module.
-  final Widget icon;
 
   /// The first day shown.
   final DateTime first;
@@ -53,15 +51,15 @@ class ChartCard extends StatefulWidget {
   final double plotHeight;
 
   @override
-  State<ChartCard> createState() => _ChartCardState();
+  State<ChartView> createState() => _ChartViewState();
 }
 
-class _ChartCardState extends State<ChartCard> {
+class _ChartViewState extends State<ChartView> {
   /// The day read out, or null to show the summary.
   DateTime? _selectedDay;
 
   @override
-  void didUpdateWidget(ChartCard oldWidget) {
+  void didUpdateWidget(ChartView oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Another period: the day read out may not be in it.
     if (oldWidget.first != widget.first || oldWidget.last != widget.last) {
@@ -81,62 +79,74 @@ class _ChartCardState extends State<ChartCard> {
   @override
   Widget build(BuildContext context) {
     final spec = widget.spec;
-    final theme = Theme.of(context);
     final unit = spec.unit;
     final title = unit == null ? spec.title : '${spec.title} ($unit)';
     final spanDays = daysBetween(widget.first, widget.last) + 1;
     final window = meanWindowFor(spanDays);
     final plot = chartPlotFor(spec, widget.first, widget.last, window);
     final selectedDay = _selectedDay;
-    return SectionCard(
+    final type = TypeScale.of(context);
+    return Section(
+      label: selectedDay == null ? '$spanDays days' : 'One day',
+      isFirst: true,
       children: [
-        CardHeader(
-          iconWidget: spec.icon == null ? widget.icon : Icon(spec.icon),
-          title: title,
-        ),
-        if (plot == null)
-          SizedBox(
-            height: widget.plotHeight,
-            child: const Center(
-              child: NoteText('Nothing logged in this period.'),
-            ),
-          )
-        else ...[
-          selectedDay == null
-              ? _SummaryRow(spec: spec, summary: summarize(plot.countedValues))
-              : _ReadoutRow(
-                  spec: spec,
-                  plot: plot,
-                  day: selectedDay,
-                  windowDays: window,
-                ),
-          const SizedBox(height: Spacing.small),
-          _plotArea(context, plot, title),
-          const SizedBox(height: Spacing.small),
-          _Legend(
-            spec: spec,
-            windowDays: window,
-            hasPartialDay: plot.values.any(
-              (value) => value.date == plot.partialDay,
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            Space.x16,
+            Space.x12,
+            Space.x16,
+            Space.x16,
           ),
-          if (spec.note != null) ...[
-            const SizedBox(height: Spacing.tight),
-            Text(
-              spec.note!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
+          child: plot == null
+              ? SizedBox(
+                  height: widget.plotHeight,
+                  child: Center(
+                    child: Text(
+                      'Nothing logged in these days',
+                      style: type.body.copyWith(
+                        color: Palette.of(context).text3,
+                      ),
+                    ),
+                  ),
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    selectedDay == null
+                        ? _SummaryRow(
+                            spec: spec,
+                            summary: summarize(plot.countedValues),
+                          )
+                        : _ReadoutRow(
+                            spec: spec,
+                            plot: plot,
+                            day: selectedDay,
+                            windowDays: window,
+                          ),
+                    const SizedBox(height: Space.x16),
+                    _plotArea(context, plot, title),
+                    const SizedBox(height: Space.x12),
+                    _Legend(
+                      spec: spec,
+                      windowDays: window,
+                      hasPartialDay: plot.values.any(
+                        (value) => value.date == plot.partialDay,
+                      ),
+                    ),
+                    if (spec.note != null) ...[
+                      const SizedBox(height: Space.x8),
+                      Text(spec.note!, style: type.small),
+                    ],
+                  ],
+                ),
+        ),
       ],
     );
   }
 
   Widget _plotArea(BuildContext context, ChartPlot plot, String title) {
     final theme = Theme.of(context);
-    final labelStyle = theme.textTheme.labelSmall ?? const TextStyle();
+    final labelStyle = TypeScale.of(context).small;
     // Axis labels grow with the phone's text size, but only so far: at
     // twice the size they would leave no room for the data.
     final textScaler = MediaQuery.textScalerOf(context)
@@ -332,8 +342,8 @@ String _valueText(ChartSpec spec, ChartPlot plot, DayValue? value) {
   return value.date == plot.partialDay ? '$text so far' : text;
 }
 
-/// Small numbers side by side, each with a gray label above: the label
-/// says what the number is, so none needs explaining.
+/// Small numbers side by side, each with its label in capitals above:
+/// the label says what the number is, so none needs explaining.
 class _StatRow extends StatelessWidget {
   const _StatRow({required this.stats});
 
@@ -341,38 +351,50 @@ class _StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final labelStyle = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+    final type = TypeScale.of(context);
+    final valueStyle = type.body.copyWith(
+      color: Palette.of(context).text1,
+      fontWeight: FontWeight.w500,
     );
-    final valueStyle = theme.textTheme.titleSmall;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final (label, value) in stats)
-          Expanded(
-            child: MergeSemantics(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    style: labelStyle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
+    // Side by side; with large text, two to a line, so they never run
+    // into each other.
+    final perLine = MediaQuery.textScalerOf(context).scale(1) > 1.3
+        ? 2
+        : stats.length;
+    return LayoutBuilder(
+      builder: (context, constraints) => Wrap(
+        runSpacing: Space.x12,
+        children: [
+          for (final (label, value) in stats)
+            SizedBox(
+              width: constraints.maxWidth / perLine,
+              child: Padding(
+                padding: const EdgeInsets.only(right: Space.x8),
+                child: MergeSemantics(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Labels in capitals, like a table's column names.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(label.toUpperCase(), style: type.label),
+                      ),
+                      const SizedBox(height: Space.x4),
+                      // A long value shrinks a little rather than being
+                      // cut.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(value, style: valueStyle),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  // A long value shrinks a little rather than being cut.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(value, style: valueStyle),
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -394,9 +416,7 @@ class _Legend extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final style = TypeScale.of(context).small;
     final items = <(_Swatch, String)>[
       if (spec.ranges.isNotEmpty && spec.rangeLabel != null)
         (_Swatch.range, spec.rangeLabel!),
@@ -417,8 +437,8 @@ class _Legend extends StatelessWidget {
       if (spec.reference != null) (_Swatch.band, spec.reference!.label),
     ];
     return Wrap(
-      spacing: Spacing.medium,
-      runSpacing: Spacing.tight,
+      spacing: Space.x16,
+      runSpacing: Space.x4,
       children: [
         for (final (swatch, label) in items)
           Row(
@@ -431,7 +451,7 @@ class _Legend extends StatelessWidget {
                   ChartColors.of(theme.colorScheme),
                 ),
               ),
-              const SizedBox(width: Spacing.tight),
+              const SizedBox(width: Space.x8),
               Text(label, style: style),
             ],
           ),

@@ -16,7 +16,7 @@ import '../ui/screen_header.dart';
 import '../ui/section.dart';
 import '../ui/tokens.dart';
 import '../widgets/section_card.dart';
-import 'chart_card.dart';
+import 'chart_view.dart';
 import 'chart_math.dart';
 import 'chart_screen.dart';
 import 'chart_sparkline.dart';

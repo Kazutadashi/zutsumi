@@ -10,7 +10,8 @@ import 'package:material_ui/material_ui.dart';
 import 'tokens.dart';
 
 /// The words to choose from, in a line. Pressing one calls [onChanged]
-/// with its value. Each word is at least [Space.row] square to press.
+/// with its value. Each word is at least [Space.row] square to press;
+/// words that do not fit in a line wrap to the next.
 class ChoiceTabs<T> extends StatelessWidget {
   /// Creates the tabs.
   const ChoiceTabs({
@@ -33,8 +34,9 @@ class ChoiceTabs<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     final type = TypeScale.of(context);
     final palette = Palette.of(context);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
+    // Words that do not fit on one line go on to the next, rather than
+    // shrinking below a finger's size.
+    return Wrap(
       children: [
         for (final (value, word) in choices)
           Semantics(
