@@ -430,12 +430,6 @@ void main() {
     expect(find.text('example.org/video'), findsOneWidget);
   });
 
-  testWidgets('missing steps say so', (tester) async {
-    await setUpExercises(tester, []);
-    // An empty field alone could read as nothing to do.
-    expect(find.text('Not logged yet'), findsOneWidget);
-  });
-
   testWidgets('the form lists the description\'s links', (tester) async {
     await setUpExercises(
       tester,

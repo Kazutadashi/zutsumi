@@ -92,6 +92,10 @@ class EntryValue extends StatelessWidget {
 /// Next or Done on the keyboard accepts it and typing replaces it.
 /// Leaving the field any other way puts nothing in: nothing is saved
 /// that was not typed or accepted.
+///
+/// While nothing is saved in it, the field is a lightly filled box, so
+/// a missing value always looks like a place to type, never like a
+/// value.
 class EntryField extends StatefulWidget {
   /// Creates the field.
   const EntryField({
@@ -268,8 +272,12 @@ class _EntryFieldState extends State<EntryField> {
             isDense: true,
             hintText: widget.hint,
             hintStyle: type.value.copyWith(color: palette.text3),
-            filled: false,
-            contentPadding: const EdgeInsets.only(top: 17, bottom: 7),
+            // Empty, the field is a box to type in, faintly in the
+            // accent (what can be acted on), so it never reads as a
+            // value or as nothing to do; filled, only its line.
+            filled: !isFilled,
+            fillColor: palette.accent.withValues(alpha: 0.12),
+            contentPadding: const EdgeInsets.fromLTRB(4, 17, 4, 7),
             enabledBorder: line(isFilled ? palette.text2 : palette.text3),
             focusedBorder: line(palette.accent, 2),
             border: line(palette.text3),

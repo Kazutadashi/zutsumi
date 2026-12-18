@@ -202,9 +202,23 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
             '${diary.invalidCount} foods or entries in the data '
             'could not be read and are not shown.',
           ),
+        // The day's weight first, typed in each morning: at the same place
+        // as the steps on Exercise, so the day's figures are entered down
+        // one line across the tabs.
+        Section(
+          label: 'Weight',
+          isFirst: true,
+          children: [
+            WeightRow(
+              key: ValueKey('weight $date'),
+              appState: widget.appState,
+              log: body,
+              date: date,
+            ),
+          ],
+        ),
         Section(
           label: 'Total',
-          isFirst: true,
           children: [
             _EnergyHero(eaten: total.energyKcal, target: energyTarget),
             NutrientTable(
@@ -237,18 +251,6 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
               name: 'Daily goals',
               opens: true,
               onTap: _openGoals,
-            ),
-          ],
-        ),
-        // The day's weight: typed in each morning.
-        Section(
-          label: 'Weight',
-          children: [
-            WeightRow(
-              key: ValueKey('weight $date'),
-              appState: widget.appState,
-              log: body,
-              date: date,
             ),
           ],
         ),
